@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { from, Observable, of, Subject } from 'rxjs';
+import { forkJoin, from, Observable, of, Subject } from 'rxjs';
 import {
   catchError,
   concatMap,
@@ -46,9 +46,13 @@ import type {
 import { AgendamentoService } from '../../services/agendamento.service';
 import { JanelaAgendamentoService } from '../../services/janela-agendamento.service';
 import { JanelaDisponibilidadeRealtimeService } from '../../services/janela-disponibilidade-realtime.service';
+import { VagaDisponibilidadeService } from '../../services/vaga-disponibilidade.service';
 import { ResponsavelFaturamentoLookupFieldComponent } from '../../../cadastro/components/responsavel-faturamento-lookup-field/responsavel-faturamento-lookup-field.component';
 import { StatusConfiguracaoCobranca } from '../../../financeiro/models/configuracao-cobranca.models';
 import { ConfiguracaoCobrancaService } from '../../../financeiro/services/configuracao-cobranca.service';
+import { reservaCobreDia } from '../../pages/destinacao-page/destinar/destinacao.mapper';
+import { aplicarTransferenciaSaldo } from '../../pages/destinacao-page/destinar/transferencia-saldo.util';
+import type { VagaReservaTransportadoraItem } from '../../models/vaga-disponibilidade.models';
 
 /** Serviço do agendamento. Os dois juntos = modalidade Ambos (1 vaga de cada por placa). */
 export type ServicoAgendamento = 'estacionamento' | 'limpeza';
@@ -110,6 +114,14 @@ const normHora = (raw: string | null | undefined) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(raw ?? '').trim());
   return m ? `${pad(Number(m[1]))}:${m[2]}` : '';
 };
+/** Slot ainda agendável: usa fim do horário (não o início). Ex.: 15:30–16:00 às 15:43 ainda vale. */
+const slotAindaAberto = (
+  s: Pick<JanelaSlotDisponivel, 'horaInicio' | 'horaFim'>,
+  agora: string,
+): boolean => {
+  const fim = normHora(s.horaFim) || normHora(s.horaInicio);
+  return !!fim && fim > agora;
+};
 const slotKey = (s: JanelaSlotDisponivel) =>
   `${s.janelaAgendamentoId}|${s.horaInicio}|${s.horaFim}`;
 /** Placa antiga (ABC1234) ou Mercosul (ABC1D23). */
@@ -157,6 +169,7 @@ export class AgendamentoNovoModalComponent {
   private readonly auth = inject(AuthService);
   private readonly api = inject(AgendamentoService);
   private readonly janelasApi = inject(JanelaAgendamentoService);
+  private readonly vagasApi = inject(VagaDisponibilidadeService);
   private readonly realtime = inject(JanelaDisponibilidadeRealtimeService);
   private readonly veiculoApi = inject(VeiculoService);
   private readonly toast = inject(ToastService);
@@ -377,7 +390,11 @@ export class AgendamentoNovoModalComponent {
           this.carregandoMes.set(true);
           this.erroMes.set(null);
           return this.janelasApi.disponibilidadePeriodo(ini, fim, mod, tid).pipe(
-            map((dias) => ({ dias, erro: null as string | null })),
+            switchMap((dias) =>
+              this.enriquecerDiasDestinacaoSemSaldo(dias, mod, tid ?? 0).pipe(
+                map((ajustados) => ({ dias: ajustados, erro: null as string | null })),
+              ),
+            ),
             catchError((e) =>
               of({
                 dias: [] as JanelaDisponibilidadeDia[],
@@ -420,7 +437,19 @@ export class AgendamentoNovoModalComponent {
           return this.janelasApi
             .disponibilidade(dia, mod, tid, { incluirEsgotados: mod !== 3 })
             .pipe(
-              map((d) => ({ dia, slots: d.slots ?? [], erro: null as string | null })),
+              switchMap((d) => {
+                const slots = d.slots ?? [];
+                const ajuste = tid
+                  ? this.aplicarTransferenciaNosSlots(slots, dia, tid, mod)
+                  : of(slots);
+                return ajuste.pipe(
+                  map((ajustados) => ({
+                    dia,
+                    slots: ajustados,
+                    erro: null as string | null,
+                  })),
+                );
+              }),
               catchError((e) =>
                 of({
                   dia,
@@ -434,9 +463,16 @@ export class AgendamentoNovoModalComponent {
       )
       .subscribe(({ dia, slots, erro }) => {
         this.carregandoSlots.set(false);
-        this.erroSlots.set(erro);
         const agora = horaAgora();
-        const futuros = slots.filter((s) => dia !== hojeIso() || normHora(s.horaInicio) >= agora);
+        const futuros = slots.filter((s) => dia !== hojeIso() || slotAindaAberto(s, agora));
+        const soPassados =
+          !erro && dia === hojeIso() && slots.length > 0 && futuros.length === 0;
+        this.erroSlots.set(
+          erro ??
+            (soPassados
+              ? 'Os horários destinados para hoje já passaram (saldo não usado expira no fim do dia). Escolha outro dia.'
+              : null),
+        );
         this.slots.set(futuros);
         const atual = this.slot();
         const mantido = atual
@@ -540,7 +576,8 @@ export class AgendamentoNovoModalComponent {
     const fim = isoDe(f);
     const consulta = (mod: 1 | 2) =>
       this.janelasApi.disponibilidadePeriodo(ini, fim, mod, tid).pipe(
-        map((dias) => dias.some((d) => d.usouDestinacao)),
+        // Badge = há destinação com saldo livre (não só a regra cadastrada).
+        map((dias) => dias.some((d) => d.usouDestinacao && d.totalDisponiveis > 0)),
         catchError(() => of(false)),
       );
     consulta(1)
@@ -653,6 +690,260 @@ export class AgendamentoNovoModalComponent {
 
   diaSemana(iso: string): string {
     return SEMANA_LONGA[(new Date(`${iso}T12:00:00`).getDay() + 6) % 7];
+  }
+
+  /**
+   * Fluxo: cobrança → janela → destinação → agendar.
+   * Com destinação ativa: só horários destinados; saldo vem da destinação
+   * (a disponibilidade pode omitir/zerar e ainda assim a vaga existe).
+   */
+  private aplicarTransferenciaNosSlots(
+    slots: JanelaSlotDisponivel[],
+    dia: string,
+    tid: number,
+    modalidade: ModalidadeAgendamento,
+  ): Observable<JanelaSlotDisponivel[]> {
+    return this.vagasApi.listarReservas(dia).pipe(
+      catchError(() => of([] as VagaReservaTransportadoraItem[])),
+      switchMap((reservas) => {
+        const dest = reservas.filter(
+          (r) =>
+            r.ativo &&
+            Number(r.transportadoraId) === tid &&
+            reservaCobreDia(r, dia) &&
+            (modalidade === 3 || r.modalidade === modalidade || r.modalidade === 3) &&
+            !!normHora(r.horaInicio) &&
+            !!normHora(r.horaFim),
+        );
+        if (!dest.length) return of(slots);
+
+        // Grade do pátio para casar janelaAgendamentoId quando a API omitiu o horário.
+        const grade$ =
+          slots.some((s) => Number(s.janelaAgendamentoId) > 0)
+            ? of(slots)
+            : this.janelasApi.disponibilidade(dia, modalidade, null, { incluirEsgotados: true }).pipe(
+                map((d) => d.slots ?? []),
+                catchError(() => of([] as JanelaSlotDisponivel[])),
+              );
+
+        return grade$.pipe(
+          map((grade) => {
+            const ehHoje = dia === hojeIso();
+            const agora = horaAgora();
+            const comTransfer = dest.some((r) => r.transferenciaAutomaticaSaldo);
+            const saldos = aplicarTransferenciaSaldo(
+              dest.map((r) => ({
+                horaInicio: r.horaInicio ?? '',
+                horaFim: r.horaFim ?? '',
+                vagas: r.quantidade,
+                usadas: r.usadasNoDia ?? 0,
+              })),
+              ehHoje ? agora : '00:00',
+            );
+            const porKey = new Map(
+              saldos.map((s) => [`${normHora(s.horaInicio)}|${normHora(s.horaFim)}`, s]),
+            );
+            const gradePorKey = new Map(
+              [...slots, ...grade].map((s) => [
+                `${normHora(s.horaInicio)}|${normHora(s.horaFim)}`,
+                s,
+              ]),
+            );
+
+            const out: JanelaSlotDisponivel[] = [];
+            for (const saldo of saldos) {
+              if (ehHoje && saldo.encerrado) continue;
+              const minimo = comTransfer ? saldo.saldoEfetivo : saldo.livresProprios;
+              if (minimo <= 0) continue;
+              const key = `${normHora(saldo.horaInicio)}|${normHora(saldo.horaFim)}`;
+              const base = gradePorKey.get(key);
+              const slot: JanelaSlotDisponivel = base
+                ? {
+                    ...base,
+                    disponiveis: minimo,
+                    viaDestinacao: true,
+                  }
+                : {
+                    janelaAgendamentoId: 0,
+                    horaInicio: saldo.horaInicio,
+                    horaFim: saldo.horaFim,
+                    capacidade: saldo.vagas,
+                    ocupadas: saldo.usadas,
+                    noPatio: 0,
+                    disponiveis: minimo,
+                    viaDestinacao: true,
+                    label: `${saldo.horaInicio} - ${saldo.horaFim}`,
+                    tipoPagador: 'transportadora',
+                    pagadorNome: null,
+                    pagadores: [],
+                  };
+              if (ehHoje && !slotAindaAberto(slot, agora)) continue;
+              out.push(slot);
+            }
+
+            return out.sort(
+              (a, b) =>
+                normHora(a.horaInicio).localeCompare(normHora(b.horaInicio)) ||
+                normHora(a.horaFim).localeCompare(normHora(b.horaFim)),
+            );
+          }),
+        );
+      }),
+    );
+  }
+
+  /**
+   * Cruza período × destinações da transportadora e reconsulta a grade do dia.
+   * Ignora horários já passados de hoje (ex.: destinação 12h–13h vista às 15h).
+   */
+  private enriquecerDiasDestinacaoSemSaldo(
+    dias: JanelaDisponibilidadeDia[],
+    mod: ModalidadeAgendamento,
+    tid: number,
+  ): Observable<JanelaDisponibilidadeDia[]> {
+    if (!(tid > 0)) return of(dias);
+    const hoje = hojeIso();
+    const agora = horaAgora();
+
+    return this.vagasApi.listarReservas(hoje).pipe(
+      catchError(() => of([] as VagaReservaTransportadoraItem[])),
+      map((reservas) => {
+        const destinos = reservas.filter(
+          (r) =>
+            r.ativo &&
+            Number(r.transportadoraId) === tid &&
+            (mod === 3 || r.modalidade === mod || r.modalidade === 3),
+        );
+        const cobertas = new Set<string>();
+        // Dias do período + próximos 14 a partir de hoje (se a destinação cobre e o período omitiu).
+        const baseDatas = new Set(dias.map((d) => d.data).filter((d) => d >= hoje));
+        for (let i = 0; i < 14; i++) {
+          const d = new Date(`${hoje}T12:00:00`);
+          d.setDate(d.getDate() + i);
+          baseDatas.add(isoDe(d));
+        }
+        for (const iso of baseDatas) {
+          if (destinos.some((r) => reservaCobreDia(r, iso))) cobertas.add(iso);
+        }
+        return { destinos, cobertas };
+      }),
+      switchMap(({ destinos, cobertas }) => {
+        const candidatos = new Set<string>();
+        for (const d of dias) {
+          if (d.data < hoje) continue;
+          if (d.usouDestinacao || cobertas.has(d.data) || d.totalDisponiveis > 0) {
+            candidatos.add(d.data);
+          }
+        }
+        for (const iso of cobertas) candidatos.add(iso);
+        const lista = [...candidatos].sort().slice(0, 14);
+        if (!lista.length) return of(dias);
+
+        /** Saldo utilizável da destinação no dia (respeita transferência e fim do horário). */
+        const saldoDestinoNoDia = (data: string): { total: number; horarios: number } => {
+          const doDia = destinos.filter((r) => reservaCobreDia(r, data));
+          if (!doDia.length) return { total: 0, horarios: 0 };
+          const ehHoje = data === hoje;
+          const comTransfer = doDia.some((r) => r.transferenciaAutomaticaSaldo);
+          const saldos = aplicarTransferenciaSaldo(
+            doDia.map((r) => ({
+              horaInicio: r.horaInicio ?? '',
+              horaFim: r.horaFim ?? '',
+              vagas: r.quantidade,
+              // usadasNoDia da listagem é do dia consultado (hoje).
+              usadas: ehHoje ? Math.max(0, r.usadasNoDia ?? 0) : 0,
+            })),
+            ehHoje ? agora : '00:00',
+          );
+          const abertos = saldos.filter(
+            (s) =>
+              !s.encerrado &&
+              (!ehHoje || slotAindaAberto({ horaInicio: s.horaInicio, horaFim: s.horaFim }, agora)),
+          );
+          const comSaldo = abertos.filter((s) =>
+            comTransfer ? s.saldoEfetivo > 0 : s.livresProprios > 0,
+          );
+          const total = comSaldo.reduce(
+            (acc, s) => acc + (comTransfer ? s.saldoEfetivo : s.livresProprios),
+            0,
+          );
+          return { total, horarios: comSaldo.length };
+        };
+
+        return forkJoin(
+          lista.map((data) =>
+            this.janelasApi.disponibilidade(data, mod, tid, { incluirEsgotados: true }).pipe(
+              map((disp) => {
+                const destinacaoAtiva = !!disp.usouDestinacao || cobertas.has(data);
+                if (destinacaoAtiva) {
+                  // Fonte do fluxo: destinação (não a disponibilidade, que pode omitir saldo).
+                  const fb = saldoDestinoNoDia(data);
+                  return {
+                    data,
+                    total: fb.total,
+                    horarios: fb.horarios,
+                    usouDestinacao: true,
+                  };
+                }
+                const slots = (disp.slots ?? []).filter(
+                  (s) => data !== hoje || slotAindaAberto(s, agora),
+                );
+                const livres = slots.reduce(
+                  (acc, x) => acc + Math.max(0, Math.trunc(Number(x.disponiveis) || 0)),
+                  0,
+                );
+                const horarios = slots.filter((x) => (x.disponiveis ?? 0) > 0).length;
+                return {
+                  data,
+                  total: livres,
+                  horarios,
+                  usouDestinacao: false,
+                };
+              }),
+              catchError(() => {
+                const fb = cobertas.has(data)
+                  ? saldoDestinoNoDia(data)
+                  : { total: 0, horarios: 0 };
+                return of({
+                  data,
+                  total: fb.total,
+                  horarios: fb.horarios,
+                  usouDestinacao: cobertas.has(data),
+                });
+              }),
+            ),
+          ),
+        ).pipe(
+          map((ajustes) => {
+            const byData = new Map(ajustes.map((a) => [a.data, a]));
+            const out = dias.map((d) => {
+              const a = byData.get(d.data);
+              if (!a) return d;
+              return {
+                ...d,
+                usouDestinacao: d.usouDestinacao || a.usouDestinacao,
+                totalDisponiveis: a.total,
+                horariosDisponiveis: a.horarios,
+                possuiJanelas: a.horarios > 0 || d.possuiJanelas,
+              };
+            });
+            for (const a of ajustes) {
+              if (out.some((d) => d.data === a.data)) continue;
+              if (a.total <= 0 && !a.usouDestinacao) continue;
+              out.push({
+                data: a.data,
+                possuiJanelas: a.horarios > 0,
+                usouDestinacao: a.usouDestinacao,
+                totalDisponiveis: a.total,
+                horariosDisponiveis: a.horarios,
+              });
+            }
+            return out;
+          }),
+        );
+      }),
+      catchError(() => of(dias)),
+    );
   }
 
   /** Dia escolhido sumiu (lotou/mudou serviço): limpa a seleção. */
@@ -960,6 +1251,28 @@ export class AgendamentoNovoModalComponent {
     if (!dataAgendamento) {
       this.toast.error('Data/hora inválida.');
       return;
+    }
+    // Destinação no horário: CIF/FOB precisa casar com o pagador da vaga destinada.
+    const opcoesPag = (s.pagadores ?? []).filter((p) => (p.disponiveis ?? 0) > 0);
+    if (s.viaDestinacao && opcoesPag.length) {
+      const frete = this.frete();
+      const pagadorIdSel = this.pagadorId();
+      const casa =
+        frete === 'CIF'
+          ? opcoesPag.some((p) => !(p.responsavelFaturamentoId && p.responsavelFaturamentoId > 0))
+          : opcoesPag.some(
+              (p) =>
+                !!pagadorIdSel &&
+                Number(p.responsavelFaturamentoId) === Number(pagadorIdSel),
+            );
+      if (!casa) {
+        this.toast.error(
+          frete === 'CIF'
+            ? 'Neste horário a vaga destinada é FOB. Selecione o pagador terceiro.'
+            : 'Neste horário não há vaga destinada para esse pagador. Ajuste o FOB ou escolha outro horário.',
+        );
+        return;
+      }
     }
     const observacao = this.observacao().trim() || null;
     const isTransportadora = this.auth.isTransportadoraRole();

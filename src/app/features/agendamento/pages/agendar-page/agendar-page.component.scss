@@ -102,7 +102,12 @@
   }
 }
 
-.ma__only-mobile,
+.ma__novo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .ma__fab-bar {
   display: none;
 }
@@ -124,6 +129,84 @@
   padding: 14px 16px;
   font-size: 13px;
   color: var(--gts-muted);
+}
+
+.lista__meta {
+  margin: 0;
+  font-size: 13px;
+}
+
+// ═══ Toolbar (mesma gramática do Painel do pátio) ═══════════════════════
+.card.tb {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+}
+
+.tb__main {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 2 1 280px;
+  min-width: 0;
+}
+
+.tb__busca {
+  flex: 1;
+  height: 40px;
+}
+
+.tb__only-mobile {
+  display: none;
+}
+
+.tb__filtros-btn {
+  position: relative;
+}
+
+.tb__badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--gts-primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tb__filtros {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.tb__select {
+  width: 190px;
+  height: 40px;
+}
+
+.tb__acoes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
 }
 
 // ═══ Painel ═════════════════════════════════════════════════════════════
@@ -397,93 +480,16 @@
 
 .lista__head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 16px 0;
+  gap: 8px 12px;
+  padding: 14px 16px 10px;
 }
 
 .lista__title {
   @include tk.t-section;
   margin: 0;
-}
-
-// Chips grandes de período: mais fácil que um select para quem usa pouco sistema.
-.chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-}
-
-.chip {
-  flex-shrink: 0;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--gts-border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--gts-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--gts-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--gts-primary);
-    outline-offset: 2px;
-  }
-
-  &.is-active {
-    border-color: var(--gts-primary);
-    background: var(--gts-primary);
-    color: #fff;
-  }
-}
-
-.lista__filtros {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px 16px;
-}
-
-.lista__busca {
-  flex: 1 1 280px;
-  max-width: 420px;
-  height: 40px;
-}
-
-.lista__filtros-btn {
-  display: none;
-}
-
-.badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--gts-primary);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.lista__mais {
-  display: flex;
-  gap: 8px;
-
-  .input {
-    width: 190px;
-    height: 40px;
-  }
 }
 
 // Tabela
@@ -730,12 +736,6 @@
     display: none;
   }
 
-  .ma__only-mobile {
-    display: inline-grid;
-    width: 44px;
-    height: 44px;
-  }
-
   .ma__fab-bar {
     position: fixed;
     z-index: 30;
@@ -751,6 +751,50 @@
       height: 48px;
       font-size: 15px;
     }
+  }
+
+  .tb {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .tb__main {
+    flex: 1 1 100%;
+  }
+
+  .tb__busca {
+    height: 44px;
+  }
+
+  .tb__only-mobile {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+  }
+
+  .tb__acoes {
+    display: none;
+  }
+
+  .tb__filtros {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+
+    &.is-open {
+      display: flex;
+    }
+  }
+
+  .tb__select {
+    width: 100%;
+    height: 44px;
+  }
+
+  .tb__filtros .seg {
+    width: 100%;
+    overflow-x: auto;
   }
 
   // Painel: próxima vaga + hoje; o resto fica compacto.
@@ -778,47 +822,7 @@
   }
 
   .lista__head {
-    padding: 12px 12px 0;
-  }
-
-  .chips {
-    width: 100%;
-    margin: 0 -12px;
-    padding: 0 12px 2px;
-  }
-
-  .chip {
-    height: 40px;
-  }
-
-  .lista__filtros {
-    padding: 10px 12px;
-  }
-
-  .lista__busca {
-    flex-basis: calc(100% - 120px);
-    max-width: none;
-    height: 44px;
-  }
-
-  .lista__filtros-btn {
-    display: inline-flex;
-    height: 44px;
-  }
-
-  .lista__mais {
-    display: none;
-    flex-basis: 100%;
-    flex-direction: column;
-
-    &.is-open {
-      display: flex;
-    }
-
-    .input {
-      width: 100%;
-      height: 44px;
-    }
+    padding: 12px;
   }
 
   // Tabela → cartões: horário + placa em cima, frete + situação embaixo.

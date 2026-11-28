@@ -264,17 +264,37 @@ export function montarPayloadJanela(form: JanelaAgendamentoPayload): JanelaAgend
   };
 }
 
+/** Aceita array puro ou envelopes `{ items|results|dias }`. */
+function coercePeriodoRows(source: unknown): Row[] {
+  if (Array.isArray(source)) return source.filter(isRow);
+  if (!isRow(source)) return [];
+  for (const key of ['items', 'results', 'dias', 'data']) {
+    const v = pick(source, key);
+    if (Array.isArray(v)) return v.filter(isRow);
+  }
+  return [];
+}
+
 /** `GET /JanelaAgendamento/disponibilidade/periodo` → um item por dia. */
 export function mapJanelaDisponibilidadePeriodo(source: unknown): JanelaDisponibilidadeDia[] {
-  const rows = Array.isArray(source) ? source.filter(isRow) : [];
+  const rows = coercePeriodoRows(source);
   return rows
-    .map((r) => ({
-      data: toIsoDate(pick(r, 'data')),
-      possuiJanelas: bool(r, 'possuiJanelas', false),
-      usouDestinacao: bool(r, 'usouDestinacao', false),
-      totalDisponiveis: Math.max(0, num(r, 'totalDisponiveis')),
-      horariosDisponiveis: Math.max(0, num(r, 'horariosDisponiveis')),
-    }))
+    .map((r) => {
+      const total =
+        numOrNull(r, 'totalDisponiveis') ??
+        numOrNull(r, 'disponiveis') ??
+        numOrNull(r, 'vagasDisponiveis') ??
+        0;
+      const horarios =
+        numOrNull(r, 'horariosDisponiveis') ?? numOrNull(r, 'horarios') ?? 0;
+      return {
+        data: toIsoDate(pick(r, 'data')),
+        possuiJanelas: bool(r, 'possuiJanelas', false),
+        usouDestinacao: bool(r, 'usouDestinacao', false),
+        totalDisponiveis: Math.max(0, total),
+        horariosDisponiveis: Math.max(0, horarios),
+      };
+    })
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.data));
 }
 

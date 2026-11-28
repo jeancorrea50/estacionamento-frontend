@@ -1,6 +1,6 @@
 <div class="page-container">
   <div class="page-content ma">
-    <!-- ═══ Cabeçalho ═══════════════════════════════════════════════════ -->
+    <!-- ═══ Cabeçalho (padrão Painel do pátio) ═══════════════════════════ -->
     <header class="ma__head" aria-labelledby="agendar-title">
       <div class="ma__head-copy">
         <h1 id="agendar-title" class="ma__title">Meus agendamentos</h1>
@@ -15,14 +15,6 @@
       </div>
       @if (canVisualizar) {
         <div class="ma__head-actions no-print">
-          <button type="button" class="btn btn-ghost ma__only-desktop" (click)="imprimir()">
-            <span class="material-symbols-outlined" aria-hidden="true">print</span>Imprimir
-            relatório
-          </button>
-          <button type="button" class="btn btn-ghost ma__only-desktop" (click)="exportarExcel()">
-            <span class="material-symbols-outlined" aria-hidden="true">table_view</span>Exportar
-            Excel
-          </button>
           <button
             type="button"
             class="btn btn-primary ma__novo"
@@ -31,26 +23,6 @@
           >
             <span class="material-symbols-outlined" aria-hidden="true">add</span>Novo agendamento
           </button>
-          <!-- Celular: imprimir/Excel no menu -->
-          <button
-            type="button"
-            class="icon-btn ma__only-mobile"
-            aria-label="Imprimir ou exportar"
-            [matMenuTriggerFor]="maisMenu"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
-          </button>
-          <mat-menu #maisMenu="matMenu" xPosition="before" yPosition="below">
-            <button mat-menu-item (click)="imprimir()">
-              <span class="material-symbols-outlined ma-menu-ico" aria-hidden="true">print</span
-              >Imprimir relatório
-            </button>
-            <button mat-menu-item (click)="exportarExcel()">
-              <span class="material-symbols-outlined ma-menu-ico" aria-hidden="true"
-                >table_view</span
-              >Exportar Excel
-            </button>
-          </mat-menu>
         </div>
       }
     </header>
@@ -85,7 +57,114 @@
         }
       </div>
     } @else {
-      <!-- ═══ Painel da transportadora ════════════════════════════════════ -->
+      <!-- ═══ Toolbar: busca → filtros → período → ações ═════════════════ -->
+      <form
+        class="card tb no-print"
+        role="search"
+        aria-label="Filtrar agendamentos"
+        (ngSubmit)="$event.preventDefault()"
+      >
+        <div class="tb__main">
+          <label class="input input--search tb__busca">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <input
+              type="search"
+              name="busca"
+              inputmode="search"
+              autocomplete="off"
+              placeholder="Buscar placa ou motorista"
+              aria-label="Buscar placa ou motorista"
+              [ngModel]="busca()"
+              (ngModelChange)="busca.set($event)"
+            />
+          </label>
+          <button
+            type="button"
+            class="icon-btn tb__only-mobile tb__filtros-btn"
+            aria-controls="ma-tb-filtros"
+            [attr.aria-expanded]="filtrosAbertos()"
+            [attr.aria-label]="
+              'Filtros' + (filtrosAtivos() ? ' (' + filtrosAtivos() + ' ativos)' : '')
+            "
+            (click)="filtrosAbertos.set(!filtrosAbertos())"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+            @if (filtrosAtivos()) {
+              <span class="tb__badge" aria-hidden="true">{{ filtrosAtivos() }}</span>
+            }
+          </button>
+          <button
+            type="button"
+            class="icon-btn tb__only-mobile"
+            aria-label="Mais ações"
+            [matMenuTriggerFor]="maisMenu"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
+          </button>
+        </div>
+
+        <div id="ma-tb-filtros" class="tb__filtros" [class.is-open]="filtrosAbertos()">
+          <select
+            class="input tb__select"
+            aria-label="Situação"
+            [ngModel]="situacao()"
+            (ngModelChange)="situacao.set($event)"
+            name="situacao"
+          >
+            <option value="todas">Todas as situações</option>
+            @for (s of situacoes; track s) {
+              <option [value]="s">{{ SITUACAO[s].label }}</option>
+            }
+          </select>
+          <select
+            class="input tb__select"
+            aria-label="Modalidade"
+            [ngModel]="frete()"
+            (ngModelChange)="frete.set($event)"
+            name="frete"
+          >
+            <option value="todos">CIF e FOB</option>
+            <option value="CIF">Só CIF</option>
+            <option value="FOB">Só FOB</option>
+          </select>
+          <div class="seg" role="radiogroup" aria-label="Período">
+            @for (p of periodos; track p.id) {
+              <button
+                type="button"
+                role="radio"
+                class="seg__item"
+                [class.is-active]="periodo() === p.id"
+                [attr.aria-checked]="periodo() === p.id"
+                (click)="setPeriodo(p.id)"
+              >
+                {{ p.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="tb__acoes">
+          <button type="button" class="btn btn-ghost" (click)="imprimir()">
+            <span class="material-symbols-outlined" aria-hidden="true">print</span>Imprimir
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="exportarExcel()">
+            <span class="material-symbols-outlined" aria-hidden="true">table_view</span>Excel
+          </button>
+        </div>
+
+        <mat-menu #maisMenu="matMenu" xPosition="before" yPosition="below">
+          <button mat-menu-item (click)="imprimir()">
+            <span class="material-symbols-outlined ma-menu-ico" aria-hidden="true">print</span
+            >Imprimir relatório
+          </button>
+          <button mat-menu-item (click)="exportarExcel()">
+            <span class="material-symbols-outlined ma-menu-ico" aria-hidden="true">table_view</span
+            >Exportar Excel
+          </button>
+        </mat-menu>
+      </form>
+
+      <!-- ═══ KPIs ═══════════════════════════════════════════════════════ -->
       <section class="kpis no-print" aria-label="Resumo da sua transportadora">
         @if (!podeEscolherTransportadora) {
           <article class="kpi kpi--hero">
@@ -180,75 +259,19 @@
         </article>
       </section>
 
-      <!-- ═══ Lista ═══════════════════════════════════════════════════════ -->
+      <!-- ═══ Lista / grade ══════════════════════════════════════════════ -->
       <section class="card lista" aria-labelledby="lista-title">
         <header class="lista__head no-print">
           <h2 id="lista-title" class="lista__title">Agendamentos</h2>
-          <div class="chips" role="radiogroup" aria-label="Período">
-            @for (p of periodos; track p.id) {
-              <button
-                type="button"
-                role="radio"
-                class="chip"
-                [class.is-active]="periodo() === p.id"
-                [attr.aria-checked]="periodo() === p.id"
-                (click)="setPeriodo(p.id)"
-              >
-                {{ p.label }}
-              </button>
-            }
-          </div>
-        </header>
-
-        <div class="lista__filtros no-print">
-          <label class="input input--search lista__busca">
-            <span class="material-symbols-outlined" aria-hidden="true">search</span>
-            <input
-              type="search"
-              placeholder="Buscar placa ou motorista"
-              aria-label="Buscar placa ou motorista"
-              [ngModel]="busca()"
-              (ngModelChange)="busca.set($event)"
-            />
-          </label>
-          <button
-            type="button"
-            class="btn btn-ghost lista__filtros-btn"
-            aria-controls="lista-mais-filtros"
-            [attr.aria-expanded]="filtrosAbertos()"
-            (click)="filtrosAbertos.set(!filtrosAbertos())"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">tune</span>Filtros
-            @if (filtrosAtivos()) {
-              <span class="badge" [attr.aria-label]="filtrosAtivos() + ' ativos'">{{
-                filtrosAtivos()
-              }}</span>
-            }
-          </button>
-          <div id="lista-mais-filtros" class="lista__mais" [class.is-open]="filtrosAbertos()">
-            <select
-              class="input"
-              aria-label="Situação"
-              [ngModel]="situacao()"
-              (ngModelChange)="situacao.set($event)"
-            >
-              <option value="todas">Todas as situações</option>
-              @for (s of situacoes; track s) {
-                <option [value]="s">{{ SITUACAO[s].label }}</option>
+          @if (linhas().length) {
+            <p class="lista__meta muted">
+              {{ plural(linhas().length, 'registro', 'registros') }}
+              @if (limitado()) {
+                · de {{ totalCount() }}
               }
-            </select>
-            <select
-              class="input"
-              aria-label="Modalidade"
-              [ngModel]="frete()"
-              (ngModelChange)="frete.set($event)"
-            >
-              <option value="todos">CIF e FOB</option>
-              <option value="CIF">Só CIF</option>
-              <option value="FOB">Só FOB</option>
-            </select>
-          </div>
-        </div>
+            </p>
+          }
+        </header>
 
         @if (loading() && !linhas().length) {
           <p class="lista__estado" role="status">Carregando agendamentos…</p>
@@ -350,7 +373,6 @@
           </div>
         }
 
-        <!-- Legenda: o que cada situação e CIF/FOB quer dizer -->
         <footer class="legenda">
           <h3 class="legenda__title">Legenda</h3>
           <ul>
@@ -378,7 +400,6 @@
     }
   </div>
 
-  <!-- Celular: ação principal sempre à mão -->
   @if (canVisualizar && podeCriar) {
     <div class="ma__fab-bar no-print">
       <button type="button" class="btn btn-primary" (click)="abrirNovo()">

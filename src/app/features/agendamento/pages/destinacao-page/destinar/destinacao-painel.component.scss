@@ -36,6 +36,10 @@
   color: var(--dst-warning);
 }
 
+.tone-ok {
+  color: var(--dst-success, #36c98f);
+}
+
 .is-spinning {
   animation: dst-spin 0.9s linear infinite;
 }
@@ -277,6 +281,13 @@
 
   .num {
     text-align: right !important;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  td,
+  th {
+    vertical-align: middle;
   }
 
   .actions {

@@ -250,19 +250,33 @@
                             <th scope="col" class="num">
                               Usadas {{ ehHoje() ? 'hoje' : 'no dia' }}
                             </th>
+                            @if (d.transferenciaSaldo && ehHoje()) {
+                              <th scope="col" class="num">Saldo hoje</th>
+                            }
                             <th scope="col">Quem paga</th>
                             <th scope="col">Situação</th>
                             <th scope="col" class="actions"><span class="sr-only">Ações</span></th>
                           </tr>
                         </thead>
                         <tbody>
-                          @for (i of d.itens; track i.id) {
+                          @for (i of d.itens; track i.id; let idx = $index) {
+                            @let saldo = saldoItem(d, i);
                             <tr [class.is-paused]="i.status !== 'ativa'">
                               <td class="mono strong">{{ i.janela }}</td>
                               <td class="num mono">{{ i.vagas }}</td>
                               <td class="num mono" [class.tone-warn]="i.usadasHoje >= i.vagas">
                                 {{ i.usadasHoje }}<span class="muted">/{{ i.vagas }}</span>
                               </td>
+                              @if (d.transferenciaSaldo && ehHoje()) {
+                                <td
+                                  class="num mono"
+                                  [class.tone-ok]="!!saldo && !saldo.encerrado && saldo.saldoEfetivo > 0"
+                                  [class.tone-warn]="!!saldo && saldo.encerrado && saldo.transferido > 0"
+                                  [attr.title]="labelSaldoTransferencia(d, i, idx)"
+                                >
+                                  {{ labelSaldoTransferencia(d, i, idx) }}
+                                </td>
+                              }
                               <td>
                                 @if (i.faturamento.tipo === 'terceiro') {
                                   <span class="payer">
@@ -343,7 +357,14 @@
                             <td class="num mono">
                               {{ usadasHoje(d) }}<span class="muted">/{{ vagasAtivas(d) }}</span>
                             </td>
-                            <td colspan="3"></td>
+                            @if (d.transferenciaSaldo && ehHoje()) {
+                              <td class="num mono">
+                                {{ totalSaldoUtilizavel(d) }}
+                              </td>
+                            }
+                            <td></td>
+                            <td></td>
+                            <td></td>
                           </tr>
                         </tfoot>
                       </table>

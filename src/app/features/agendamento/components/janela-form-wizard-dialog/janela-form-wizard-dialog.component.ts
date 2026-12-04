@@ -228,19 +228,12 @@ export class JanelaFormWizardDialogComponent {
     this.patchRecorrencia(patch);
   }
 
-  onVagasLinha(uid: number, event: Event): void {
-    const el = event.target as HTMLInputElement;
-    const digits = el.value.replace(/\D/g, '');
-    const n = digits ? Number(digits) : 0;
-    const valor = n > 0 ? n : null;
-    el.value = valor == null ? '' : String(valor);
-    // Contrato API: uma capacidade única (`vagasPorSlot`) — propaga para todas as faixas.
-    this.vagasPorSlot.set(valor);
-    this.horarios.update((lista) => lista.map((h) => ({ ...h, vagas: valor })));
-    this.erros.update((lista) => [
-      ...lista.filter((e) => e.aba !== 'capacidade'),
-      ...this.errosCapacidadePatio(valor, this.modalidade()),
-    ]);
+  /**
+   * Contrato API: um único `vagasPorSlot` para a janela.
+   * Qualquer edição (topo ou linha) aplica a mesma quantidade em todos os horários.
+   */
+  onVagasLinha(_uid: number, event: Event): void {
+    this.aplicarVagasUnicas(this.lerVagasInput(event));
   }
 
   onPeriodicidadeTipo(raw: string): void {
@@ -318,12 +311,26 @@ export class JanelaFormWizardDialogComponent {
   }
 
   onGerarVagas(event: Event): void {
+    this.aplicarVagasUnicas(this.lerVagasInput(event));
+  }
+
+  private lerVagasInput(event: Event): number | null {
     const el = event.target as HTMLInputElement;
     const digits = el.value.replace(/\D/g, '');
     const n = digits ? Number(digits) : 0;
     const valor = n > 0 ? n : null;
     el.value = valor == null ? '' : String(valor);
+    return valor;
+  }
+
+  private aplicarVagasUnicas(valor: number | null): void {
     this.gerarVagas.set(valor);
+    this.vagasPorSlot.set(valor);
+    this.horarios.update((lista) => lista.map((h) => ({ ...h, vagas: valor })));
+    this.erros.update((lista) => [
+      ...lista.filter((e) => e.aba !== 'capacidade'),
+      ...this.errosCapacidadePatio(valor, this.modalidade()),
+    ]);
   }
 
   /**

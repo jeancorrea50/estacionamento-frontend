@@ -231,15 +231,16 @@
             </select>
           </div>
           <div class="jn-field jn-gerar__vagas">
-            <label class="jn-label" for="jn-gerar-vagas">Vagas</label>
+            <label class="jn-label" for="jn-gerar-vagas">Vagas por horário</label>
             <input
               id="jn-gerar-vagas"
               class="jn-input jn-input--vagas"
               type="text"
               inputmode="numeric"
               maxlength="5"
-              [value]="gerarVagas() ?? ''"
+              [value]="gerarVagas() ?? vagasPorSlot() ?? ''"
               (input)="onGerarVagas($event)"
+              aria-describedby="jn-vagas-hint"
             />
           </div>
           <div class="jn-gerar__acoes">
@@ -305,9 +306,10 @@
                         type="text"
                         inputmode="numeric"
                         maxlength="5"
-                        [value]="h.vagas ?? ''"
+                        [value]="vagasPorSlot() ?? h.vagas ?? ''"
                         (input)="onVagasLinha(h.uid, $event)"
-                        [attr.aria-label]="'Vagas do horário ' + (i + 1)"
+                        [attr.aria-label]="'Vagas por horário (aplica a todos)'"
+                        [attr.title]="'Mesma quantidade em todos os horários desta janela'"
                       />
                     </td>
                     <td class="jn-table__col-acoes">
@@ -339,6 +341,11 @@
           </table>
         </div>
 
+        <p id="jn-vagas-hint" class="jn-vagas-hint">
+          A quantidade é a mesma para todos os horários desta janela. Para valores diferentes
+          (ex.: 2 num horário e 5 noutro), cadastre outra janela só com esses horários.
+        </p>
+
         <div class="jn-sum" aria-label="Resumo de vagas">
           <span class="jn-sum__item">
             <span class="material-symbols-outlined" aria-hidden="true">directions_car</span>
@@ -348,7 +355,7 @@
           <span class="jn-sum__sep" aria-hidden="true">·</span>
           <span class="jn-sum__item">
             <span class="material-symbols-outlined" aria-hidden="true">layers</span>
-            Por período:
+            Por horário:
             <strong>{{ vagasPorSlot() ?? '—' }}</strong>
           </span>
         </div>

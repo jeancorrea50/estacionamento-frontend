@@ -36,6 +36,7 @@ import {
   type OcupacaoHorario,
   type PainelModalidade,
 } from './destinacao-dia/destinacao-dia.component';
+import { janelaCobreDia } from './cota-acordo.util';
 import {
   Destinacao,
   DestinacaoFormData,
@@ -61,6 +62,15 @@ import {
   DESTINACAO_DIALOG_CONFIG,
   DestinacaoFormDialogComponent,
 } from './destinacao-form/destinacao-form-dialog.component';
+import {
+  agregarSlotsCapacidade,
+  janelaAplicaNoDia,
+  slotsFromJanelaDetalhe,
+} from './janela-slots-dia.util';
+import {
+  aplicarTransferenciaSaldo,
+  type SlotTransferenciaResultado,
+} from './transferencia-saldo.util';
 
 type FiltroStatus = StatusRegra | 'todas';
 type ModalidadeVisao = 'estacionamento' | 'limpeza';
@@ -225,10 +235,7 @@ export class DestinacaoPainelComponent implements OnInit {
           this.carregando.set(true);
           this.horaAtual.set(horaLocal());
           const slots = (m: ModalidadeAgendamento) =>
-            this.janelasApi.disponibilidade(data, m).pipe(
-              map((d) => d.slots ?? []),
-              catchError(() => of([] as SlotDia[])),
-            );
+            this.slotsDaModalidade(data, m);
           return forkJoin({
             resumo: this.api.resumoParaTransportadora(data).pipe(catchError(() => of(null))),
             resumoOntem: this.api
@@ -261,6 +268,54 @@ export class DestinacaoPainelComponent implements OnInit {
     return d.itens.filter((i) => i.status === 'ativa').reduce((s, i) => s + i.usadasHoje, 0);
   }
 
+  /** Saldo com transferência automática (só faz sentido no dia corrente). */
+  saldosTransferencia(d: Destinacao): SlotTransferenciaResultado[] {
+    if (!d.transferenciaSaldo || !this.ehHoje()) return [];
+    return aplicarTransferenciaSaldo(
+      d.itens.map((i) => ({
+        horaInicio: i.horaInicio,
+        horaFim: i.horaFim,
+        vagas: i.vagas,
+        usadas: i.usadasHoje,
+      })),
+      this.horaAtual(),
+    );
+  }
+
+  saldoItem(d: Destinacao, item: ItemDestinacao): SlotTransferenciaResultado | null {
+    const lista = this.saldosTransferencia(d);
+    if (!lista.length) return null;
+    const ini = this.normHoraItem(item.horaInicio);
+    const fim = this.normHoraItem(item.horaFim);
+    return lista.find((s) => s.horaInicio === ini && s.horaFim === fim) ?? null;
+  }
+
+  /** Uma linha só — evita quebrar a altura das linhas da tabela. */
+  labelSaldoTransferencia(d: Destinacao, item: ItemDestinacao, idx: number): string {
+    const s = this.saldoItem(d, item);
+    if (!s) return '—';
+    let t = String(s.saldoEfetivo);
+    if (s.recebido > 0) t += ` (+${s.recebido})`;
+    if (s.encerrado && s.transferido > 0) {
+      t += idx < d.itens.length - 1 ? ' →' : ' · fim';
+    }
+    return t;
+  }
+
+  totalSaldoUtilizavel(d: Destinacao): number {
+    return this.saldosTransferencia(d)
+      .filter((s) => !s.encerrado)
+      .reduce((a, s) => a + s.saldoEfetivo, 0);
+  }
+
+  private normHoraItem(raw: string | null | undefined): string {
+    const m = String(raw ?? '')
+      .trim()
+      .match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return '';
+    return `${String(Number(m[1])).padStart(2, '0')}:${m[2]}`;
+  }
+
   plural(n: number, um: string, varios: string): string {
     return `${n} ${n === 1 ? um : varios}`;
   }
@@ -282,6 +337,51 @@ export class DestinacaoPainelComponent implements OnInit {
 
   atualizar(): void {
     this.recarregar$.next();
+  }
+
+  /**
+   * Slots do dia: disponibilidade com grade completa; se vier vazia, monta a
+   * partir do cadastro de janelas (faixas × vagasPorSlot) que cobrem o dia.
+   */
+  private slotsDaModalidade(data: string, m: ModalidadeAgendamento): Observable<SlotDia[]> {
+    return this.janelasApi.disponibilidade(data, m, null, { incluirEsgotados: true }).pipe(
+      map((d) =>
+        (d.slots ?? []).map(
+          (s): SlotDia => ({
+            horaInicio: s.horaInicio,
+            horaFim: s.horaFim,
+            capacidade: s.capacidade,
+          }),
+        ),
+      ),
+      catchError(() => of([] as SlotDia[])),
+      switchMap((slots) => (slots.length ? of(slots) : this.slotsDoCadastro(data, m))),
+    );
+  }
+
+  private slotsDoCadastro(data: string, m: ModalidadeAgendamento): Observable<SlotDia[]> {
+    return this.janelasApi.buscar({ ativo: true, modalidade: m, tamanhoPagina: 100 }).pipe(
+      switchMap((page) => {
+        const candidatos = (page.items ?? []).filter(
+          (j) => janelaCobreDia(j, data) && (j.modalidade === m || j.modalidade === 3),
+        );
+        if (!candidatos.length) return of([] as SlotDia[]);
+        return forkJoin(
+          candidatos.map((j) => this.janelasApi.obterPorId(j.id).pipe(catchError(() => of(null)))),
+        ).pipe(
+          map((detalhes) => {
+            const bruto: SlotDia[] = [];
+            for (const d of detalhes) {
+              if (!d || !janelaAplicaNoDia(d, data)) continue;
+              if (d.modalidade !== m && d.modalidade !== 3) continue;
+              bruto.push(...slotsFromJanelaDetalhe(d));
+            }
+            return agregarSlotsCapacidade(bruto);
+          }),
+        );
+      }),
+      catchError(() => of([] as SlotDia[])),
+    );
   }
 
   // ─── Filtros / paginação ──────────────────────────────────────────────

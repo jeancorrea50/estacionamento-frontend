@@ -249,7 +249,9 @@ export class DestinacaoCalendarioPanelComponent implements OnInit, OnDestroy {
           (iso) =>
             forkJoin({
               resumo: this.vagasApi.resumoParaTransportadora(iso).pipe(catchError(() => of(null))),
-              disp: this.janelasApi.disponibilidade(iso, this.modalidade()).pipe(
+              disp: this.janelasApi.disponibilidade(iso, this.modalidade(), null, {
+                incluirEsgotados: true,
+              }).pipe(
                 catchError(() => of(null))
               ),
             }).pipe(
@@ -334,7 +336,7 @@ export class DestinacaoCalendarioPanelComponent implements OnInit, OnDestroy {
     const transportadoraId = this.transportadoraFiltroId();
 
     this.janelasApi
-      .disponibilidade(iso, modalidade, transportadoraId)
+      .disponibilidade(iso, modalidade, transportadoraId, { incluirEsgotados: true })
       .pipe(
         catchError(() =>
           of({

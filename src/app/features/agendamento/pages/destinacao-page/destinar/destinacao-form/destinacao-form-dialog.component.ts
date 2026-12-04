@@ -45,9 +45,18 @@ import {
 import type { ConfigCobrancaVagasAcordo } from '../../../../../financeiro/pages/faturamento-page/config-cobranca/faturamento-config-cobranca.types';
 import { ConfiguracaoCobrancaService } from '../../../../../financeiro/services/configuracao-cobranca.service';
 import { JANELAS_ROUTE } from '../../../../agendamento-rotas';
-import { calcularCotaDia } from '../cota-acordo.util';
+import { calcularCotaDia, janelaCobreDia } from '../cota-acordo.util';
+import {
+  agregarSlotsCapacidade,
+  janelaAplicaNoDia,
+  slotsFromJanelaDetalhe,
+  type SlotCapacidadeDia,
+} from '../janela-slots-dia.util';
 import { QtyStepperComponent } from './qty-stepper.component';
-import type { ModalidadeAgendamento } from '../../../../models/janela-agendamento.models';
+import type {
+  ModalidadeAgendamento,
+  ModalidadeJanela,
+} from '../../../../models/janela-agendamento.models';
 import type { VagaReservaTransportadoraInput } from '../../../../models/vaga-disponibilidade.models';
 import { JanelaAgendamentoService } from '../../../../services/janela-agendamento.service';
 import { VagaDisponibilidadeService } from '../../../../services/vaga-disponibilidade.service';
@@ -468,12 +477,70 @@ export class DestinacaoFormDialogComponent {
       modalidade === 'ambos' ? [1, 2] : [modalidadeParaApi(modalidade) as ModalidadeAgendamento];
     return forkJoin(
       mods.map((m) =>
-        this.janelasApi.disponibilidade(dia, m).pipe(
-          map((disp) => disp.slots ?? []),
-          catchError(() => of([])),
+        this.janelasApi.disponibilidade(dia, m, null, { incluirEsgotados: true }).pipe(
+          map((disp) =>
+            (disp.slots ?? []).map(
+              (s): SlotDia => ({
+                horaInicio: s.horaInicio,
+                horaFim: s.horaFim,
+                capacidade: s.capacidade,
+              }),
+            ),
+          ),
+          catchError(() => of([] as SlotDia[])),
         ),
       ),
-    ).pipe(map((listas) => (modalidade === 'ambos' ? intersecao(listas) : listas.flat())));
+    ).pipe(
+      map((listas) => (modalidade === 'ambos' ? intersecao(listas) : listas.flat())),
+      switchMap((slots) => (slots.length ? of(slots) : this.slotsDoCadastro(dia, modalidade))),
+    );
+  }
+
+  /**
+   * Fallback quando `/disponibilidade` omite slots (ex.: disponiveis=0 sem incluirEsgotados
+   * no BE, ou janela ainda não materializada). Usa faixas × vagasPorSlot do cadastro.
+   */
+  private slotsDoCadastro(dia: string, modalidade: Modalidade): Observable<SlotDia[]> {
+    const filtroMod: ModalidadeJanela | undefined =
+      modalidade === 'ambos' ? undefined : (modalidadeParaApi(modalidade) as ModalidadeJanela);
+    return this.janelasApi
+      .buscar({
+        ativo: true,
+        tamanhoPagina: 100,
+        ...(filtroMod != null ? { modalidade: filtroMod } : {}),
+      })
+      .pipe(
+        switchMap((page) => {
+          const candidatos = (page.items ?? []).filter((j) => {
+            if (!janelaCobreDia(j, dia)) return false;
+            if (filtroMod == null) return true;
+            return j.modalidade === filtroMod || j.modalidade === 3;
+          });
+          if (!candidatos.length) return of([] as SlotDia[]);
+          return forkJoin(
+            candidatos.map((j) =>
+              this.janelasApi.obterPorId(j.id).pipe(catchError(() => of(null))),
+            ),
+          ).pipe(
+            map((detalhes) => {
+              const bruto: SlotCapacidadeDia[] = [];
+              for (const d of detalhes) {
+                if (!d || !janelaAplicaNoDia(d, dia)) continue;
+                if (
+                  filtroMod != null &&
+                  d.modalidade !== filtroMod &&
+                  d.modalidade !== 3
+                ) {
+                  continue;
+                }
+                bruto.push(...slotsFromJanelaDetalhe(d));
+              }
+              return agregarSlotsCapacidade(bruto);
+            }),
+          );
+        }),
+        catchError(() => of([] as SlotDia[])),
+      );
   }
 
   private montarJanelas(slots: SlotDia[], dia: string, modalidade: Modalidade): Janela[] {

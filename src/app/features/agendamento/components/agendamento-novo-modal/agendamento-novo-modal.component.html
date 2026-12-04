@@ -208,7 +208,12 @@
                 } @else if (!carregandoMes() && !diasComVaga()) {
                   <p class="cal__vazio" role="status">
                     <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
-                    Nenhum dia com vaga neste mês. Use a seta › para ver o próximo.
+                    @if (usouDestinacao()) {
+                      Há destinação, mas os horários livres deste mês já passaram ou estão
+                      esgotados. Avance o mês (›) ou confira a vigência na Destinação.
+                    } @else {
+                      Nenhum dia com vaga neste mês. Use a seta › para ver o próximo.
+                    }
                   </p>
                 }
 

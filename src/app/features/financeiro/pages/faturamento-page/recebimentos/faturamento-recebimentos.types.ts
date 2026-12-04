@@ -55,6 +55,8 @@ export interface RecebimentoListaItem {
   comprovante: RecebimentoComprovanteEstado;
   status: RecebimentoPagamentoStatus;
   historico: RecebimentoHistoricoItem[];
+  /** Versão da fatura (rowversion) vista na listagem. */
+  rowVersion?: string | null;
 }
 
 export interface RecebimentoResumo {

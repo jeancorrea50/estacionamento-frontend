@@ -54,6 +54,8 @@ export interface FaturaSearchOutput {
   dataEmissao: string;
   dataVencimento: string;
   dataPagamento: string | null;
+  /** Versão da fatura (rowversion, base64) — devolver ao registrar pagamento. */
+  rowVersion?: string | null;
 }
 
 export interface FaturaOutput {

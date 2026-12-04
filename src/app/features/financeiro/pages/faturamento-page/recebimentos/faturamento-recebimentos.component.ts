@@ -588,7 +588,7 @@ export class FaturamentoRecebimentosComponent implements OnInit {
       if (!ok) return;
       this.loading.set(true);
       this.api
-        .excluir(pagamentoId)
+        .excluir(pagamentoId, row.rowVersion)
         .pipe(finalize(() => this.loading.set(false)))
         .subscribe({
           next: () => {
@@ -599,6 +599,7 @@ export class FaturamentoRecebimentosComponent implements OnInit {
             this.snack.open(this.mensagemErro(err, 'Falha ao estornar pagamento.'), 'Fechar', {
               duration: 5500
             });
+            this.recarregarSeConflito(err);
           }
         });
     });
@@ -632,11 +633,12 @@ export class FaturamentoRecebimentosComponent implements OnInit {
 
     ref.afterClosed().subscribe((result: RecebimentoPagamentoDialogResult | undefined) => {
       if (!result) return;
-      this.persistirPagamento(result);
+      this.persistirPagamento(result, row.rowVersion);
     });
   }
 
-  private persistirPagamento(result: RecebimentoPagamentoDialogResult): void {
+  /** `rowVersion`: versão da fatura vista na lista; se mudou desde então, a API devolve 409. */
+  private persistirPagamento(result: RecebimentoPagamentoDialogResult, rowVersion?: string | null): void {
     const dataPagamento = toApiDateTime(result.dataPagamento) || `${result.dataPagamento}T00:00:00`;
     this.loading.set(true);
 
@@ -647,14 +649,16 @@ export class FaturamentoRecebimentosComponent implements OnInit {
             valorRecebido: result.valorRecebido,
             dataPagamento,
             modalidadeRecebimento: result.modalidadeRecebimento,
-            observacao: result.observacao
+            observacao: result.observacao,
+            rowVersion: rowVersion ?? null
           })
         : this.api.gravar({
             faturaId: result.faturaId,
             valorRecebido: result.valorRecebido,
             dataPagamento,
             modalidadeRecebimento: result.modalidadeRecebimento,
-            observacao: result.observacao
+            observacao: result.observacao,
+            rowVersion: rowVersion ?? null
           });
 
     req$.pipe(finalize(() => this.loading.set(false))).subscribe({
@@ -672,8 +676,20 @@ export class FaturamentoRecebimentosComponent implements OnInit {
           'Fechar',
           { duration: 5500 }
         );
+        this.recarregarSeConflito(err);
       }
     });
+  }
+
+  /** 409 = outro usuário alterou a fatura: recarrega a lista para trazer valores e versão atuais. */
+  private recarregarSeConflito(err: unknown): void {
+    const status =
+      err instanceof HttpErrorResponse
+        ? err.status
+        : err && typeof err === 'object' && 'status' in err
+          ? (err as ApiError).status
+          : undefined;
+    if (status === 409) this.carregarLista();
   }
 
   private formaCodigoFromLabel(label: string | null | undefined): ModalidadeRecebimento | null {

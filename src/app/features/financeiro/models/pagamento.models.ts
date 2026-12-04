@@ -37,6 +37,8 @@ export interface PagamentoItemOutput {
   tipoFatura: TipoFatura;
   status: StatusFatura;
   comprovante: string | null;
+  /** Versão da fatura (rowversion, base64) — devolver no POST/PUT/DELETE. */
+  rowVersion?: string | null;
 }
 
 export interface PagamentoBuscarOutput {
@@ -56,6 +58,8 @@ export interface PagamentoPostInput {
   dataPagamento: string;
   modalidadeRecebimento: ModalidadeRecebimento;
   observacao?: string | null;
+  /** Versão vista na tela; se a fatura mudou, a API responde 409. */
+  rowVersion?: string | null;
 }
 
 /** PUT `/api/financeiro/pagamento` */
@@ -65,4 +69,6 @@ export interface PagamentoPutInput {
   dataPagamento: string;
   modalidadeRecebimento: ModalidadeRecebimento;
   observacao?: string | null;
+  /** Versão vista na tela; se a fatura mudou, a API responde 409. */
+  rowVersion?: string | null;
 }

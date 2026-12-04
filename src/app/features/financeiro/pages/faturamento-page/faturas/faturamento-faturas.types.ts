@@ -57,6 +57,8 @@ export interface FaturaListaItem {
   valorMulta: number;
   /** true = veio só da listagem (sem detalhes completos). */
   parcial: boolean;
+  /** Versão da fatura (rowversion) vista na listagem; enviada no pagamento para detectar conflito. */
+  rowVersion?: string | null;
   itens?: FaturaItemLista[];
   valorTotalExcedente?: number;
 }

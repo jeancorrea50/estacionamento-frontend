@@ -83,7 +83,8 @@ export function mapRawPagamentoItem(row: Record<string, unknown>): PagamentoItem
       | null,
     tipoFatura: parseTipoFatura(pickNumber(row, 'tipoFatura', 'TipoFatura')),
     status: pickNumber(row, 'status', 'Status') as StatusFatura,
-    comprovante: pickStringOrNull(row, 'comprovante', 'Comprovante')
+    comprovante: pickStringOrNull(row, 'comprovante', 'Comprovante'),
+    rowVersion: pickStringOrNull(row, 'rowVersion', 'RowVersion')
   };
 }
 
@@ -108,7 +109,8 @@ export function mapPagamentoItemToLista(dto: PagamentoItemOutput): RecebimentoLi
     formaPagamento: mapPagamentoFormaPagamento(dto.formaPagamento),
     comprovante: mapPagamentoComprovante(dto.comprovante),
     status: mapPagamentoStatus(dto.status),
-    historico: []
+    historico: [],
+    rowVersion: dto.rowVersion ?? null
   };
 }
 

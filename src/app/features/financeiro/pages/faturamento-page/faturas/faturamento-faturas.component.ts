@@ -375,7 +375,9 @@ export class FaturamentoFaturasComponent implements OnInit {
           valorRecebido: result.valorRecebido,
           dataPagamento,
           modalidadeRecebimento: result.modalidadeRecebimento,
-          observacao: result.observacao
+          observacao: result.observacao,
+          // Versão vista na lista: se outro usuário alterou a fatura, a API devolve 409.
+          rowVersion: row.rowVersion ?? null
         })
         .pipe(finalize(() => this.salvando.set(false)))
         .subscribe({
@@ -389,6 +391,7 @@ export class FaturamentoFaturasComponent implements OnInit {
             this.snack.open(this.mensagemErro(err, 'Falha ao registrar pagamento.'), 'Fechar', {
               duration: 5500
             });
+            if (this.statusHttp(err) === 409) this.carregarLista();
           }
         });
     });
@@ -678,6 +681,12 @@ export class FaturamentoFaturasComponent implements OnInit {
         }
         return { descricao: q };
     }
+  }
+
+  private statusHttp(err: unknown): number | undefined {
+    if (err instanceof HttpErrorResponse) return err.status;
+    if (err && typeof err === 'object' && 'status' in err) return (err as ApiError).status;
+    return undefined;
   }
 
   private mensagemErro(err: unknown, fallback: string): string {

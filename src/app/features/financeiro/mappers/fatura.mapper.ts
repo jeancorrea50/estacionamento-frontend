@@ -159,7 +159,8 @@ export function mapSearchToListaItem(dto: FaturaSearchOutput): FaturaListaItem {
     valorAcrescimo: 0,
     valorJuros: 0,
     valorMulta: 0,
-    parcial: true
+    parcial: true,
+    rowVersion: dto.rowVersion ?? null
   };
 }
 
@@ -292,7 +293,8 @@ export function mapRawSearchItem(row: Record<string, unknown>): FaturaSearchOutp
     valorEmAberto: pickNumber(row, 'valorEmAberto', 'ValorEmAberto'),
     dataEmissao: pickString(row, 'dataEmissao', 'DataEmissao'),
     dataVencimento: pickString(row, 'dataVencimento', 'DataVencimento'),
-    dataPagamento: pickStringOrNull(row, 'dataPagamento', 'DataPagamento')
+    dataPagamento: pickStringOrNull(row, 'dataPagamento', 'DataPagamento'),
+    rowVersion: pickStringOrNull(row, 'rowVersion', 'RowVersion')
   };
 }
 

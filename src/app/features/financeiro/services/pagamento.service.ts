@@ -83,9 +83,14 @@ export class PagamentoService {
     );
   }
 
-  /** DELETE `/api/financeiro/pagamento/{id}` */
-  excluir(id: number): Observable<void> {
-    return this.http.delete<unknown>(`${API}/${id}`).pipe(map(() => undefined));
+  /**
+   * DELETE `/api/financeiro/pagamento/{id}?rowVersion=`
+   * `rowVersion` (versão vista na tela) faz a API responder 409 se a fatura mudou.
+   * Codificado à mão: base64 tem `+`, que o HttpParams não codifica (viraria espaço).
+   */
+  excluir(id: number, rowVersion?: string | null): Observable<void> {
+    const query = rowVersion ? `?rowVersion=${encodeURIComponent(rowVersion)}` : '';
+    return this.http.delete<unknown>(`${API}/${id}${query}`).pipe(map(() => undefined));
   }
 
   private buildBuscarParams(filtro: PagamentoFilter): HttpParams {

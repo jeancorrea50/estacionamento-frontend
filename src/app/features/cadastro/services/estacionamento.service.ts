@@ -55,6 +55,7 @@ export interface EstacionamentoFormValue {
   horarioAbertura?: string | null;
   horarioFechamento?: string | null;
   diasFuncionamento?: string | null;
+  observacao?: string | null;
   tipoTaxaMensalidade: 'taxa' | 'mensalidade' | null;
   taxaPercentual: number | null;
   mensalidadeValor: number | null;
@@ -709,6 +710,7 @@ export class EstacionamentoService {
       horarioAbertura: lerHora(raw['horarioAbertura'] ?? raw['HorarioAbertura']),
       horarioFechamento: lerHora(raw['horarioFechamento'] ?? raw['HorarioFechamento']),
       diasFuncionamento: String(raw['diasFuncionamento'] ?? raw['DiasFuncionamento'] ?? '').trim(),
+      observacao: String(raw['observacao'] ?? raw['Observacao'] ?? '').trim(),
       tipoTaxaMensalidade: tipoTaxa,
       taxaPercentual: r.cobrancaPorcentagem != null ? r.cobrancaPorcentagem : null,
       mensalidadeValor: r.cobrancaValor != null ? r.cobrancaValor : null,

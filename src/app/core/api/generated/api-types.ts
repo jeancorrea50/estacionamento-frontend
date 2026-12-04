@@ -7656,6 +7656,7 @@ export interface components {
             /** Format: date-span */
             horarioFechamento?: string | null;
             diasFuncionamento?: string | null;
+            observacao?: string | null;
             ativo?: boolean;
             pessoaJuridica?: components["schemas"]["Estac.Domain.Input.Pessoa.PessoaEstacionamentoInput"];
             contaBancaria?: components["schemas"]["Estac.Domain.Input.ContaBancaria.ContaBancariaInput"];
@@ -7698,6 +7699,7 @@ export interface components {
             /** Format: date-span */
             horarioFechamento?: string | null;
             diasFuncionamento?: string | null;
+            observacao?: string | null;
             ativo?: boolean;
             pessoaJuridica?: components["schemas"]["Estac.Domain.Input.Pessoa.PessoaEstacionamentoInput"];
             contaBancaria?: components["schemas"]["Estac.Domain.Input.ContaBancaria.ContaBancariaInput"];

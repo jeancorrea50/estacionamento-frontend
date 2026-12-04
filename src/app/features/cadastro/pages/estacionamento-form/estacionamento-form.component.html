@@ -116,6 +116,23 @@
                   }
                 </div>
               </div>
+              <div class="est-field est-field--observacao">
+                <label class="est-field__label" for="observacao">Observação</label>
+                <textarea
+                  id="observacao"
+                  class="field__input est-field__control est-field__textarea"
+                  formControlName="observacao"
+                  rows="3"
+                  [attr.maxlength]="observacaoMaxLength"
+                  placeholder="Opcional"
+                ></textarea>
+                <p class="est-field__hint">
+                  {{ (form.get('observacao')?.value ?? '').length }}/{{ observacaoMaxLength }} caracteres
+                </p>
+                @if (form.get('observacao')?.hasError('maxlength')) {
+                  <span class="field__error">Máximo de {{ observacaoMaxLength }} caracteres.</span>
+                }
+              </div>
             </div>
             </section>
 

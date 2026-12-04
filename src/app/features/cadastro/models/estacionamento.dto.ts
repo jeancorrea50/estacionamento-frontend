@@ -100,6 +100,7 @@ export interface EstacionamentoObterPorIdResultDTO {
   horarioAbertura?: string | null;
   horarioFechamento?: string | null;
   diasFuncionamento?: string | null;
+  observacao?: string | null;
   tipoCobranca: number;
   cobrancaPorcentagem: number;
   cobrancaValor: number;

@@ -57,6 +57,8 @@ export interface FormValue {
   horarioFechamento?: string | null;
   /** 1=segunda … 7=domingo, separados por vírgula. */
   diasFuncionamento?: string | null;
+  /** Observação livre do cadastro (até 500 caracteres). */
+  observacao?: string | null;
   banco?: string;
   agenciaNumero?: string;
   agenciaDigito?: string;
@@ -89,6 +91,9 @@ function mapTipoCobranca(tipo: 'taxa' | 'mensalidade' | null | undefined): numbe
   if (tipo === 'mensalidade') return 2;
   return 0;
 }
+
+/** Limite de Estacionamento.Observacao (coluna varchar(500) no backend). */
+export const OBSERVACAO_MAX_LENGTH = 500;
 
 /** Monta string única de agência para o backend: "numero" ou "numero-digito". */
 export function buildAgencia(numero: string | null | undefined, digito: string | null | undefined): string {
@@ -459,6 +464,7 @@ export function montarPayloadEstacionamento(
     horarioAbertura: horaPayload(value.horarioAbertura),
     horarioFechamento: horaPayload(value.horarioFechamento),
     diasFuncionamento: String(value.diasFuncionamento ?? '').trim() || null,
+    observacao: String(value.observacao ?? '').trim() || null,
     /** Tenant GtCentral + flag raiz do contrato EstacionamentoPost/PutInput.Ativo */
     ativo: value.ativoTenant ?? value.pessoa?.ativo ?? true,
   };

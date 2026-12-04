@@ -59,6 +59,7 @@ import {
   montarPayloadSalvarAbaDadosBancarios,
   extrairContaBancariaDaRespostaApi,
   contaBancariaRegistroComDadosRelevantes,
+  OBSERVACAO_MAX_LENGTH,
   type FormValue
 } from './estacionamento-form.mapper';
 import { BANCOS_BRASIL, bancoToOption } from '../../data/bancos-brasil';
@@ -159,6 +160,7 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
   private stepService = inject(EstacionamentoFormStepService);
   private destroyRef = inject(DestroyRef);
   private enderecoGeo = inject(EnderecoGeolocalizacaoService);
+  readonly observacaoMaxLength = OBSERVACAO_MAX_LENGTH;
   readonly diasSemana = [
     { valor: 1, sigla: 'Seg' },
     { valor: 2, sigla: 'Ter' },
@@ -398,6 +400,7 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
       horarioAbertura: [''],
       horarioFechamento: [''],
       diasFuncionamento: ['1,2,3,4,5'],
+      observacao: ['', [Validators.maxLength(OBSERVACAO_MAX_LENGTH)]],
       tipoTaxaMensalidade: [null as 'taxa' | 'mensalidade' | null],
       taxaPercentual: [{ value: null as number | null, disabled: true }, [Validators.min(0), Validators.max(100)]],
       mensalidadeValor: [{ value: null as number | null, disabled: true }, [Validators.min(0)]],
@@ -1042,6 +1045,7 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
               horarioAbertura: horaFormulario(dto.horarioAbertura),
               horarioFechamento: horaFormulario(dto.horarioFechamento),
               diasFuncionamento: dto.diasFuncionamento ?? '',
+              observacao: dto.observacao ?? '',
               tipoTaxaMensalidade: dto.tipoTaxaMensalidade,
               taxaPercentual: dto.taxaPercentual,
               mensalidadeValor: dto.mensalidadeValor,

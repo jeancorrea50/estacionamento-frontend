@@ -157,6 +157,19 @@ describe('Estacionamento-form.mapper', () => {
     expect(pessoa['ativo']).toBe(false);
   });
 
+  it('deve enviar observacao sem espaços nas bordas', () => {
+    const payload = formValueToEstacionamentoPayload({
+      ...baseFormValue,
+      observacao: '  Portão lateral fecha às 22h  '
+    });
+    expect(payload['observacao']).toBe('Portão lateral fecha às 22h');
+  });
+
+  it('deve enviar observacao null quando vazia ou ausente', () => {
+    expect(formValueToEstacionamentoPayload({ ...baseFormValue, observacao: '   ' })['observacao']).toBeNull();
+    expect(formValueToEstacionamentoPayload({ ...baseFormValue })['observacao']).toBeNull();
+  });
+
   it('deve enviar pessoa com enderecos e contatos vazios quando telefone vazio', () => {
     const value: FormValue = {
       ...baseFormValue,

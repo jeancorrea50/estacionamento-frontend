@@ -1097,6 +1097,20 @@ select.field__input.ng-invalid.ng-touched {
   }
 }
 
+.est-field--observacao {
+  margin-top: var(--space-12, 12px);
+}
+
+/* Textarea reaproveita .field__input, mas sem altura fixa de input. */
+.field__input.est-field__textarea {
+  height: auto;
+  min-height: calc(var(--input-height) * 2);
+  padding: 8px var(--input-padding-x);
+  line-height: 1.4;
+  resize: vertical;
+  font-family: inherit;
+}
+
 .est-field__hint {
   margin: 6px 0 0;
   font-size: 0.75rem;

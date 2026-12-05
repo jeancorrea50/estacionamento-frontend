@@ -11,7 +11,7 @@ export interface SlotTransferenciaResultado extends SlotTransferenciaInput {
   livresProprios: number;
   /** Saldo recebido do horário anterior (já encerrado). */
   recebido: number;
-  /** Livre efetivo no horário (= livresProprios + recebido). */
+  /** Livre efetivo no horário (= vagas + recebido − usadas, mínimo 0). */
   saldoEfetivo: number;
   /** Quanto deste saldo efetivo foi passado adiante (horário já encerrou). */
   transferido: number;
@@ -51,10 +51,12 @@ export function aplicarTransferenciaSaldo(
     const inicio = normHora(s.horaInicio);
     const fim = normHora(s.horaFim);
     const vagas = Math.max(0, Math.trunc(Number(s.vagas) || 0));
-    const usadas = Math.max(0, Math.min(vagas, Math.trunc(Number(s.usadas) || 0)));
+    const usadas = Math.max(0, Math.trunc(Number(s.usadas) || 0));
     const livresProprios = Math.max(0, vagas - usadas);
     const recebido = carry;
-    const saldoEfetivo = livresProprios + recebido;
+    // Usos acima do destinado consomem o saldo recebido (mesma regra do backend:
+    // TransferenciaSaldoCalculator).
+    const saldoEfetivo = Math.max(0, vagas + recebido - usadas);
     const encerrado = !fim || agora >= fim;
     const transferido = encerrado ? saldoEfetivo : 0;
     carry = transferido;

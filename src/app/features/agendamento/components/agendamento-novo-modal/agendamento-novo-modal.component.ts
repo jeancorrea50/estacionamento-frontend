@@ -750,6 +750,9 @@ export class AgendamentoNovoModalComponent {
               ]),
             );
 
+            // Com janelas no dia, o backend valida o agendamento pela própria disponibilidade
+            // (que já soma o saldo transferido): nunca oferecer mais do que ele aceita.
+            const temGrade = gradePorKey.size > 0;
             const out: JanelaSlotDisponivel[] = [];
             for (const saldo of saldos) {
               if (ehHoje && saldo.encerrado) continue;
@@ -757,10 +760,15 @@ export class AgendamentoNovoModalComponent {
               if (minimo <= 0) continue;
               const key = `${normHora(saldo.horaInicio)}|${normHora(saldo.horaFim)}`;
               const base = gradePorKey.get(key);
+              if (!base && temGrade) continue;
+              const disponiveis = base
+                ? Math.min(minimo, Math.max(0, Math.trunc(Number(base.disponiveis) || 0)))
+                : minimo;
+              if (disponiveis <= 0) continue;
               const slot: JanelaSlotDisponivel = base
                 ? {
                     ...base,
-                    disponiveis: minimo,
+                    disponiveis,
                     viaDestinacao: true,
                   }
                 : {
@@ -875,19 +883,35 @@ export class AgendamentoNovoModalComponent {
             this.janelasApi.disponibilidade(data, mod, tid, { incluirEsgotados: true }).pipe(
               map((disp) => {
                 const destinacaoAtiva = !!disp.usouDestinacao || cobertas.has(data);
-                if (destinacaoAtiva) {
-                  // Fonte do fluxo: destinação (não a disponibilidade, que pode omitir saldo).
-                  const fb = saldoDestinoNoDia(data);
-                  return {
-                    data,
-                    total: fb.total,
-                    horarios: fb.horarios,
-                    usouDestinacao: true,
-                  };
-                }
                 const slots = (disp.slots ?? []).filter(
                   (s) => data !== hoje || slotAindaAberto(s, agora),
                 );
+                if (destinacaoAtiva) {
+                  if (!(disp.slots ?? []).length) {
+                    // Dia sem janelas: o saldo vem só da destinação.
+                    const fb = saldoDestinoNoDia(data);
+                    return {
+                      data,
+                      total: fb.total,
+                      horarios: fb.horarios,
+                      usouDestinacao: true,
+                    };
+                  }
+                  // Com janelas, a disponibilidade do backend já traz o saldo transferido
+                  // e é a mesma regra que valida o agendamento.
+                  const comVaga = slots.filter((x) => (x.disponiveis ?? 0) > 0);
+                  const soma = comVaga.reduce(
+                    (acc, x) => acc + Math.max(0, Math.trunc(Number(x.disponiveis) || 0)),
+                    0,
+                  );
+                  const cota = disp.totalDisponiveis;
+                  return {
+                    data,
+                    total: typeof cota === 'number' ? Math.min(soma, Math.max(0, cota)) : soma,
+                    horarios: comVaga.length,
+                    usouDestinacao: true,
+                  };
+                }
                 const livres = slots.reduce(
                   (acc, x) => acc + Math.max(0, Math.trunc(Number(x.disponiveis) || 0)),
                   0,

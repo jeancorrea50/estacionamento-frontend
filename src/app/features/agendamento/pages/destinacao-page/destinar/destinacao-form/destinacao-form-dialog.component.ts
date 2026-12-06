@@ -45,7 +45,7 @@ import {
 import type { ConfigCobrancaVagasAcordo } from '../../../../../financeiro/pages/faturamento-page/config-cobranca/faturamento-config-cobranca.types';
 import { ConfiguracaoCobrancaService } from '../../../../../financeiro/services/configuracao-cobranca.service';
 import { JANELAS_ROUTE } from '../../../../agendamento-rotas';
-import { calcularCotaDia, janelaCobreDia } from '../cota-acordo.util';
+import { calcularCotaDia, escolherPagadorPadrao, janelaCobreDia } from '../cota-acordo.util';
 import {
   agregarSlotsCapacidade,
   janelaAplicaNoDia,
@@ -602,15 +602,7 @@ export class DestinacaoFormDialogComponent {
         switchMap((page) => {
           const items = page.items ?? [];
           const regra = items[0] ?? null;
-          const pagadorPadrao =
-            regra && regra.tipoPagador === 'terceiro' && regra.responsavelFaturamentoId
-              ? {
-                  id: regra.responsavelFaturamentoId,
-                  nome:
-                    regra.responsavelFaturamentoNome ||
-                    `Pagador #${regra.responsavelFaturamentoId}`,
-                }
-              : null;
+          const pagadorPadrao = escolherPagadorPadrao(regra, null);
           const base = { semCobranca: items.length === 0, pagadorPadrao };
           const acordo = items.find(
             (i) => Number(i.modalidadeCobranca) === ModalidadeCobranca.Acordo,
@@ -619,6 +611,8 @@ export class DestinacaoFormDialogComponent {
           return this.cobrancaApi.obterListaItemPorId(acordo.id).pipe(
             map((item) => ({
               ...base,
+              // Terceiro do acordo vem antes do pagador da regra.
+              pagadorPadrao: escolherPagadorPadrao(regra, item?.acordo),
               cota: calc(
                 (item?.acordo?.vagas ?? null) as ConfigCobrancaVagasAcordo | null,
                 !!item && Number(item.modalidadeCobranca) === ModalidadeCobranca.Acordo,

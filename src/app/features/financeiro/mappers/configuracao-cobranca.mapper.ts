@@ -193,6 +193,10 @@ function acordoFromDto(dto: ConfiguracaoCobrancaOutput): ConfigCobrancaAcordo {
   acordo.tipoCobrancaExcedente = Number(dto.tipoCobrancaExcedente) || TipoCobrancaExcedente.PorVaga;
   acordo.dataInicio = toIsoDate(dto.dataInicioAcordo);
   acordo.dataFim = toIsoDate(dto.dataFimAcordo);
+  acordo.terceiroId = dto.responsavelFaturamentoAcordoId && dto.responsavelFaturamentoAcordoId > 0
+    ? Number(dto.responsavelFaturamentoAcordoId)
+    : null;
+  acordo.terceiroNome = (dto.responsavelFaturamentoAcordoNome ?? '').trim();
   acordo.listagens = listagensAPartirDasVagas(acordo.vagas, acordo.vagasCif);
   return acordo;
 }
@@ -238,7 +242,8 @@ function acordoToPayload(item: ConfigCobrancaListaItem, isAcordo: boolean): Conf
     custoExcedente: isAcordo ? origem.custoExcedente : null,
     tipoCobrancaExcedente: isAcordo ? origem.tipoCobrancaExcedente : null,
     dataInicioAcordo: isAcordo ? origem.dataInicio || null : null,
-    dataFimAcordo: isAcordo ? origem.dataFim || null : null
+    dataFimAcordo: isAcordo ? origem.dataFim || null : null,
+    responsavelFaturamentoAcordoId: isAcordo && origem.terceiroId && origem.terceiroId > 0 ? origem.terceiroId : null
   };
 }
 
@@ -618,6 +623,16 @@ export function mapRawOutput(row: Record<string, unknown>, fallbackId = 0): Conf
       | TipoCobrancaExcedente
       | null,
     dataInicioAcordo: toIsoDate(pickStringOrNull(row, 'dataInicioAcordo', 'DataInicioAcordo')),
-    dataFimAcordo: toIsoDate(pickStringOrNull(row, 'dataFimAcordo', 'DataFimAcordo'))
+    dataFimAcordo: toIsoDate(pickStringOrNull(row, 'dataFimAcordo', 'DataFimAcordo')),
+    responsavelFaturamentoAcordoId: pickNumberOrNull(
+      row,
+      'responsavelFaturamentoAcordoId',
+      'ResponsavelFaturamentoAcordoId',
+    ),
+    responsavelFaturamentoAcordoNome: pickStringOrNull(
+      row,
+      'responsavelFaturamentoAcordoNome',
+      'ResponsavelFaturamentoAcordoNome',
+    )
   };
 }

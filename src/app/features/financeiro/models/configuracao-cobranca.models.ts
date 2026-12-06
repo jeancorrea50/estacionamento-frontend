@@ -70,6 +70,8 @@ export interface ConfiguracaoCobrancaAcordo {
   /** Vigência do acordo; enviada somente na modalidade Acordo. */
   dataInicioAcordo: string | null;
   dataFimAcordo: string | null;
+  /** Terceiro do acordo (opcional). */
+  responsavelFaturamentoAcordoId?: number | null;
 }
 
 /** Serviços adicionais: cada flag habilita o respectivo valor, obrigatório quando ativa. */
@@ -120,6 +122,7 @@ export interface ConfiguracaoCobrancaSearchOutput {
 }
 
 export interface ConfiguracaoCobrancaOutput extends ConfiguracaoCobrancaServicosAdicionais, ConfiguracaoCobrancaAcordo {
+  responsavelFaturamentoAcordoNome?: string | null;
   id: number;
   dataCriacao?: string;
   dataAtualizacao?: string | null;

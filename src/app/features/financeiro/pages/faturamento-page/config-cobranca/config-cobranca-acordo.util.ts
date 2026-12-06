@@ -177,7 +177,9 @@ export function cloneAcordo(origem: ConfigCobrancaAcordo): ConfigCobrancaAcordo 
     vagas: { ...vagasAcordoVazias(), ...origem.vagas },
     vagasCif: { ...vagasAcordoVazias(), ...(origem.vagasCif ?? {}) },
     custoExcedente: origem.custoExcedente,
-    tipoCobrancaExcedente: origem.tipoCobrancaExcedente || TipoCobrancaExcedente.PorVaga
+    tipoCobrancaExcedente: origem.tipoCobrancaExcedente || TipoCobrancaExcedente.PorVaga,
+    terceiroId: origem.terceiroId ?? null,
+    terceiroNome: origem.terceiroNome ?? ''
   };
 }
 

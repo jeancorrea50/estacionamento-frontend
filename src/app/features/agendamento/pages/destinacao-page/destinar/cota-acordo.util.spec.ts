@@ -4,6 +4,7 @@ import {
   coletarFaixasUnicas,
   cotaAcordoDoMes,
   destinadasNoDia,
+  escolherPagadorPadrao,
   faixaKey,
   maxQuantidadePermitida,
   mesDeIso,
@@ -118,5 +119,33 @@ describe('vaga-reserva-lab.util', () => {
     });
     expect(cheia.livres).toBe(0);
     expect(maxQuantidadePermitida(cheia)).toBe(0);
+  });
+});
+
+describe('escolherPagadorPadrao', () => {
+  const regraTerceiro = { tipoPagador: 'terceiro', responsavelFaturamentoId: 5, responsavelFaturamentoNome: 'Regra SA' };
+
+  it('prefere o terceiro do acordo', () => {
+    expect(escolherPagadorPadrao(regraTerceiro, { terceiroId: 9, terceiroNome: 'Acordo Ltda' })).toEqual({
+      id: 9,
+      nome: 'Acordo Ltda',
+    });
+  });
+
+  it('sem terceiro no acordo, usa o terceiro da regra', () => {
+    expect(escolherPagadorPadrao(regraTerceiro, { terceiroId: null })).toEqual({ id: 5, nome: 'Regra SA' });
+  });
+
+  it('regra da própria transportadora e acordo sem terceiro: null', () => {
+    expect(
+      escolherPagadorPadrao({ tipoPagador: 'transportadora', responsavelFaturamentoId: null }, null),
+    ).toBeNull();
+  });
+
+  it('terceiro do acordo vale mesmo com regra da transportadora; nome vazio vira rótulo', () => {
+    expect(escolherPagadorPadrao({ tipoPagador: 'transportadora' }, { terceiroId: 3, terceiroNome: ' ' })).toEqual({
+      id: 3,
+      nome: 'Pagador #3',
+    });
   });
 });

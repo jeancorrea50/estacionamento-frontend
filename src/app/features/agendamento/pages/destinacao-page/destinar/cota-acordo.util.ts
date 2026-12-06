@@ -148,3 +148,37 @@ export function maxQuantidadePermitida(cota: CotaTransportadoraDia | null): numb
   if (!cota?.temAcordo || cota.livres == null) return null;
   return cota.livres;
 }
+
+/** Dados mínimos da regra de cobrança / acordo para escolher o pagador sugerido. */
+export interface PagadorRegraLab {
+  tipoPagador?: string | null;
+  responsavelFaturamentoId?: number | null;
+  responsavelFaturamentoNome?: string | null;
+}
+
+export interface PagadorAcordoLab {
+  terceiroId?: number | null;
+  terceiroNome?: string | null;
+}
+
+/**
+ * "Quem paga" sugerido na destinação: o terceiro do acordo, se houver; senão o terceiro da
+ * regra de cobrança; senão null (a própria transportadora). O usuário ainda pode trocar.
+ */
+export function escolherPagadorPadrao(
+  regra: PagadorRegraLab | null | undefined,
+  acordo: PagadorAcordoLab | null | undefined,
+): { id: number; nome: string } | null {
+  const terceiroAcordo = Number(acordo?.terceiroId);
+  if (terceiroAcordo > 0) {
+    return { id: terceiroAcordo, nome: (acordo?.terceiroNome || '').trim() || `Pagador #${terceiroAcordo}` };
+  }
+  const terceiroRegra = Number(regra?.responsavelFaturamentoId);
+  if (regra?.tipoPagador === 'terceiro' && terceiroRegra > 0) {
+    return {
+      id: terceiroRegra,
+      nome: (regra.responsavelFaturamentoNome || '').trim() || `Pagador #${terceiroRegra}`,
+    };
+  }
+  return null;
+}

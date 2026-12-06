@@ -2,7 +2,7 @@
   <header class="cfg-acordo-dlg__header">
     <div class="cfg-acordo-dlg__titles">
       <h2 class="cfg-acordo-dlg__title" mat-dialog-title>{{ titulo }}</h2>
-      <p class="cfg-acordo-dlg__subtitle">Defina o período e as listagens de vagas por mês.</p>
+      <p class="cfg-acordo-dlg__subtitle">Defina o período, as vagas por mês e, se houver, o terceiro que paga.</p>
     </div>
     <button type="button" class="cfg-acordo-dlg__close" aria-label="Fechar" (click)="cancelar()">
       <span class="material-symbols-outlined" aria-hidden="true">close</span>
@@ -17,7 +17,36 @@
     </div>
   }
 
+  <nav class="cfg-acordo-dlg__tabs" role="tablist" aria-label="Seções do acordo">
+    <button
+      type="button"
+      role="tab"
+      class="cfg-acordo-dlg__tab"
+      [class.cfg-acordo-dlg__tab--active]="aba === 'vagas'"
+      [attr.aria-selected]="aba === 'vagas'"
+      (click)="aba = 'vagas'"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+      Período e vagas
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="cfg-acordo-dlg__tab"
+      [class.cfg-acordo-dlg__tab--active]="aba === 'terceiro'"
+      [attr.aria-selected]="aba === 'terceiro'"
+      (click)="aba = 'terceiro'"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">handshake</span>
+      Terceiro
+      @if (acordo.terceiroId) {
+        <span class="cfg-acordo-dlg__tab-dot" aria-label="(informado)"></span>
+      }
+    </button>
+  </nav>
+
   <mat-dialog-content class="cfg-acordo-dlg__body">
+    @if (aba === 'vagas') {
     <div class="cfg-acordo-dlg__periodo">
       <span class="cfg-acordo-dlg__periodo-label">Período</span>
       <app-periodo-data-picker
@@ -97,6 +126,38 @@
       <span class="material-symbols-outlined" aria-hidden="true">add</span>
       Adicionar listagem
     </button>
+    } @else {
+      <section class="cfg-acordo-dlg__terceiro" aria-label="Terceiro do acordo">
+        <p class="cfg-acordo-dlg__hint-text">
+          Use quando o faturamento vai para um terceiro (quem não é transportadora). Ele vem como
+          sugestão de "Quem paga" nas destinações desta transportadora e aparece no PDF do acordo.
+          Cada destinação ainda pode ficar com a própria transportadora.
+        </p>
+        <span class="cfg-acordo-dlg__periodo-label">Terceiro</span>
+        <div class="cfg-acordo-dlg__lookup-row">
+          <app-responsavel-faturamento-lookup-field
+            class="cfg-acordo-dlg__lookup"
+            [responsavelId]="acordo.terceiroId ?? null"
+            [responsavelNome]="acordo.terceiroNome ?? ''"
+            placeholder="Buscar terceiro…"
+            ariaLabel="Selecionar terceiro do acordo"
+            (responsavelIdChange)="onTerceiroId($event)"
+            (responsavelNomeChange)="onTerceiroNome($event)"
+          />
+          <button
+            type="button"
+            class="cfg-acordo-dlg__btn cfg-acordo-dlg__btn--outline"
+            (click)="abrirNovoTerceiro()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            Novo terceiro
+          </button>
+        </div>
+        @if (!acordo.terceiroId) {
+          <p class="cfg-acordo-dlg__hint-text">Sem terceiro: as destinações seguem o pagador da cobrança.</p>
+        }
+      </section>
+    }
   </mat-dialog-content>
 
   <footer class="cfg-acordo-dlg__footer">

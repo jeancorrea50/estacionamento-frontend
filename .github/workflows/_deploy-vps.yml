@@ -1,11 +1,7 @@
-# Deploy na VPS: git pull + docker compose build/up
+# Passos do deploy na VPS (git pull + docker compose build/up + restart do gateway). Não roda sozinho:
+# é chamado por deploy-dev.yml (developer → gtsistema.cloud) e deploy-prod.yml (master → gtsistema.com).
 #
-# Ambientes (Settings → Environments; os secrets ficam em cada environment):
-#   developer → environment "development" (VPS dev, gtsistema.cloud): automático no push.
-#   master    → environment "production"  (VPS prod, gtsistema.com): dispara no push,
-#               mas espera aprovação (required reviewer) no environment production.
-#
-# Secrets por environment:
+# Secrets do environment (development | production):
 #   VPS_HOST       IP da VPS
 #   VPS_USER       usuário SSH
 #   VPS_SSH_KEY    chave privada SSH (PEM completo)
@@ -15,26 +11,19 @@
 #
 # Heap do Node no build: NODE_MAX_OLD_SPACE no .env da VPS (padrão 4096; dev usa menos).
 
-name: Deploy VPS
+name: _Deploy VPS (reutilizável)
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - developer
-      - master
-
-# Serializa deploys na mesma branch. NÃO cancela build em andamento
-# (cancel mid-docker deixa o gateway com 502).
-concurrency:
-  group: deploy-vps-${{ github.ref_name }}
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      environment:
+        description: "development | production"
+        required: true
+        type: string
 
 jobs:
   deploy:
-    # Só developer (dev) ou master (produção). Outras branches não fazem deploy.
-    if: github.ref_name == 'developer' || github.ref_name == 'master'
-    environment: ${{ github.ref_name == 'master' && 'production' || 'development' }}
+    environment: ${{ inputs.environment }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

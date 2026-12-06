@@ -1,0 +1,23 @@
+# PRODUÇÃO: push na master (merge do PR developer → master) → VPS de produção (https://gtsistema.com),
+# environment "production". O environment production deste repo exige aprovação (required reviewers):
+# depois do merge, aprove em Actions. Também dá para rodar à mão: Actions → Run workflow → master.
+name: Prod · Deploy VPS (gtsistema.com)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+# Um deploy de produção por vez. NÃO cancela build em andamento (cancelar no meio do docker deixa o gateway com 502).
+concurrency:
+  group: deploy-vps-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref_name == 'master'
+    uses: ./.github/workflows/_deploy-vps.yml
+    with:
+      environment: production
+    secrets: inherit

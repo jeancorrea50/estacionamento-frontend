@@ -1,0 +1,21 @@
+# DESENVOLVIMENTO: push na developer → VPS de dev (https://gtsistema.cloud), environment "development".
+name: Dev · Deploy VPS (gtsistema.cloud)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - developer
+
+# Um deploy de dev por vez. NÃO cancela build em andamento (cancelar no meio do docker deixa o gateway com 502).
+concurrency:
+  group: deploy-vps-development
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref_name == 'developer'
+    uses: ./.github/workflows/_deploy-vps.yml
+    with:
+      environment: development
+    secrets: inherit

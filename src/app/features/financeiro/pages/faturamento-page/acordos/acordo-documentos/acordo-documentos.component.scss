@@ -1,0 +1,129 @@
+.acordo-docs {
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.acordo-docs__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.acordo-docs__hint {
+  margin: 0;
+  color: var(--muted, #94a3b8);
+  line-height: 1.4;
+}
+
+.acordo-docs__hint--small {
+  font-size: 0.8rem;
+}
+
+.acordo-docs__erro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--danger, #f87171);
+}
+
+.acordo-docs__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.acordo-docs__acoes .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.acordo-docs__acoes .material-symbols-outlined,
+.acordo-docs__status .material-symbols-outlined {
+  font-size: 1.1rem;
+}
+
+/* Não há variante pequena global de .btn: compacta só aqui. */
+.acordo-docs .btn-sm {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.82rem;
+}
+
+.acordo-docs__file {
+  display: none;
+}
+
+.acordo-docs__status {
+  margin: 0.25rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted, #94a3b8);
+}
+
+.acordo-docs__status--ok {
+  color: var(--success, #34d399);
+  font-weight: 650;
+}
+
+.acordo-docs__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.acordo-docs__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.acordo-docs__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.acordo-docs__nome {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acordo-docs__meta {
+  font-size: 0.78rem;
+  color: var(--muted, #94a3b8);
+}
+
+.acordo-docs__item-acoes {
+  display: flex;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .acordo-docs__item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .acordo-docs__acoes .btn,
+  .acordo-docs__item-acoes .btn {
+    min-height: 44px;
+  }
+}

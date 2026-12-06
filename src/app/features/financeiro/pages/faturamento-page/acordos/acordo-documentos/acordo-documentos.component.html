@@ -1,0 +1,88 @@
+<section class="acordo-docs" aria-labelledby="acordo-docs-title">
+  <h3 id="acordo-docs-title" class="acordo-docs__title">Documentos do acordo</h3>
+
+  @if (carregando()) {
+    <p class="acordo-docs__hint" role="status">Carregando documentos…</p>
+  } @else if (erro(); as msg) {
+    <div class="acordo-docs__erro" role="alert">
+      <span>{{ msg }}</span>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="recarregar()">Tentar de novo</button>
+    </div>
+  } @else if (!periodo()) {
+    <p class="acordo-docs__hint">Este acordo ainda não tem período cadastrado.</p>
+  } @else {
+    @let p = periodo()!;
+    <p class="acordo-docs__hint">Período {{ periodoLabel(p) }}</p>
+
+    <div class="acordo-docs__acoes">
+      <button type="button" class="btn btn-secondary" (click)="gerarPdf()" [disabled]="gerandoPdf()">
+        <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
+        {{ gerandoPdf() ? 'Gerando…' : 'Gerar PDF para assinatura' }}
+      </button>
+      @if (podeAlterar()) {
+        <button type="button" class="btn btn-primary" (click)="escolherArquivo()" [disabled]="enviando()">
+          <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+          {{ enviando() ? 'Enviando…' : 'Anexar acordo assinado' }}
+        </button>
+        <input
+          #arquivoInput
+          type="file"
+          class="acordo-docs__file"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          (change)="onArquivo($event)"
+          tabindex="-1"
+          aria-hidden="true"
+        />
+      }
+    </div>
+    @if (podeAlterar()) {
+      <p class="acordo-docs__hint acordo-docs__hint--small">PDF, JPG ou PNG, até 10 MB.</p>
+    }
+
+    @if (documentos().length) {
+      <p class="acordo-docs__status acordo-docs__status--ok">
+        <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+        Acordo assinado anexado
+      </p>
+      <ul class="acordo-docs__lista">
+        @for (doc of documentos(); track doc.id) {
+          <li class="acordo-docs__item">
+            <div class="acordo-docs__info">
+              <span class="acordo-docs__nome" [title]="doc.nomeArquivo">{{ doc.nomeArquivo }}</span>
+              <span class="acordo-docs__meta">
+                {{ tamanhoLabel(doc.tamanhoBytes) }} · {{ doc.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}
+                @if (doc.usuarioCriacao) {
+                  · {{ doc.usuarioCriacao }}
+                }
+              </span>
+            </div>
+            <div class="acordo-docs__item-acoes">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="baixar(doc)"
+                [disabled]="baixandoId() === doc.id"
+                [attr.aria-label]="'Baixar ' + doc.nomeArquivo"
+              >
+                {{ baixandoId() === doc.id ? 'Baixando…' : 'Baixar' }}
+              </button>
+              @if (podeAlterar()) {
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="remover(doc)"
+                  [disabled]="removendoId() !== null"
+                  [attr.aria-label]="'Remover ' + doc.nomeArquivo"
+                >
+                  {{ removendoId() === doc.id ? 'Removendo…' : 'Remover' }}
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="acordo-docs__status">Nenhum documento assinado anexado.</p>
+    }
+  }
+</section>

@@ -96,6 +96,11 @@
               <dd>{{ item.tipoOperacao || '—' }}</dd>
             </div>
           </dl>
+          <app-acordo-documentos
+            [configuracaoId]="item.id"
+            [transportadoraNome]="item.transportadora"
+            [podeAlterar]="podeAlterar()"
+          />
         } @else {
           <p class="acordos-page__empty">Selecione um acordo na lista.</p>
         }

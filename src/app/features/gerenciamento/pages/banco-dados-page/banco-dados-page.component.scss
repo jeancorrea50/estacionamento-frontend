@@ -180,13 +180,13 @@
 
 /*
  * A grade ocupa a altura útil da janela: 100dvh menos topbar, cabeçalho "Gerenciamento",
- * abas e barra de ações (~320px). A rolagem da página continua no main-content do shell;
- * linhas além da altura rolam dentro da própria grade (paginação do AG Grid).
+ * abas e barra de ações (~385px, medido em 1600x900). A rolagem da página continua no
+ * main-content do shell; linhas além da altura rolam dentro da própria grade.
  */
 .bd-grid--conexoes {
   display: block;
   width: 100%;
-  height: max(420px, calc(100dvh - 320px));
+  height: max(420px, calc(100dvh - 385px));
 }
 
 .bd-grid--estacs {

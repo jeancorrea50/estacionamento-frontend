@@ -384,8 +384,19 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   /** Esconde colunas secundárias quando a própria grade fica estreita (evita rolagem horizontal). */
   onConexoesGridSizeChanged(e: GridSizeChangedEvent<BancoDadosConexao>): void {
     const w = e.clientWidth;
-    e.api.setColumnsVisible(['criadoPor', 'alteradoPor'], w >= 980);
-    e.api.setColumnsVisible(['tipo', 'migrations'], w >= 760);
+    const ocultas = new Set<string>([
+      ...(w >= 980 ? [] : ['criadoPor', 'alteradoPor']),
+      ...(w >= 760 ? [] : ['tipo', 'migrations']),
+    ]);
+    // applyOrder mantém a ordem das colunas da definição: mostrar/ocultar uma coluna
+    // não pode jogá-la para o fim da grade.
+    e.api.applyColumnState({
+      state: this.conexoesColumnDefs.map((c) => {
+        const colId = c.colId ?? String(c.field);
+        return { colId, hide: ocultas.has(colId) };
+      }),
+      applyOrder: true,
+    });
   }
 
   private hostPorta(c: BancoDadosConexao): string {

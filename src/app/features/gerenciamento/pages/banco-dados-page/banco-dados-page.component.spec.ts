@@ -135,6 +135,20 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     expect(el().querySelector('ag-grid-angular.bd-grid--conexoes')).not.toBeNull();
   });
 
+  it('oculta colunas secundárias em grade estreita sem mudar a ordem das colunas', () => {
+    const chamadas: any[] = [];
+    const api = { applyColumnState: (p: any) => chamadas.push(p) };
+    component.onConexoesGridSizeChanged({ clientWidth: 700, api } as any);
+
+    const estado = chamadas[0];
+    expect(estado.applyOrder).toBe(true);
+    expect(estado.state.map((s: any) => s.colId)).toEqual(
+      component.conexoesColumnDefs.map((c) => c.colId ?? String(c.field)),
+    );
+    const ocultas = estado.state.filter((s: any) => s.hide).map((s: any) => s.colId);
+    expect(ocultas).toEqual(['tipo', 'migrations', 'criadoPor', 'alteradoPor']);
+  });
+
   it('o contexto da grade de conexões abre o modal Estacionamentos', () => {
     component.closeModalEstacs();
     component.conexoesGridContext.estacionamentos(component.lista()[0]);

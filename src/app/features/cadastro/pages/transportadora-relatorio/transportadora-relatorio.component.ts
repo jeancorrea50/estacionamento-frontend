@@ -1,5 +1,5 @@
-import { CommonModule, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { finalize } from 'rxjs/operators';
@@ -17,6 +17,15 @@ import type {
 import { RELATORIO_ATIVO_OPCOES } from './transportadora-relatorio.types';
 import { CnpjFormatDirective, formatCnpj } from '../../directives/cnpj-format.directive';
 import { formatTelefone } from '../../directives/telefone-format.directive';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 
 @Component({
   selector: 'app-transportadora-relatorio',
@@ -25,9 +34,9 @@ import { formatTelefone } from '../../directives/telefone-format.directive';
     CommonModule,
     FormsModule,
     MatSnackBarModule,
-    DatePipe,
     PeriodoDataPickerComponent,
     CnpjFormatDirective,
+    AgGridAngular,
   ],
   templateUrl: './transportadora-relatorio.component.html',
   styleUrls: ['./transportadora-relatorio.component.scss'],
@@ -35,11 +44,72 @@ import { formatTelefone } from '../../directives/telefone-format.directive';
 export class TransportadoraRelatorioComponent implements OnInit {
   private readonly api = inject(TransportadoraRelatorioService);
   private readonly snack = inject(MatSnackBar);
+  private readonly locale = inject(LOCALE_ID);
 
   readonly formatCnpj = formatCnpj;
   readonly formatTelefone = formatTelefone;
 
   readonly ativoOpcoes = RELATORIO_ATIVO_OPCOES;
+
+  /* ---------- Grade padrão (shared/grid) — resultado inteiro, paginação no cliente ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly gridOptions = gtsGridOptions<TransportadoraRelatorioItem>(
+    { emptyMessage: 'Nenhuma transportadora encontrada com os filtros informados.', pageSize: 20 },
+    { getRowId: (p) => String(p.data.id) },
+  );
+  readonly columnDefs: ColDef<TransportadoraRelatorioItem>[] = [
+    {
+      headerName: 'Razão social',
+      colId: 'razaoSocial',
+      flex: 2,
+      minWidth: 200,
+      valueGetter: (p) => p.data?.razaoSocial || '—',
+      tooltipValueGetter: (p) => p.data?.razaoSocial || null,
+    },
+    { headerName: 'Fantasia', colId: 'fantasia', flex: 1.5, minWidth: 160, valueGetter: (p) => p.data?.fantasia || '—' },
+    {
+      headerName: 'CNPJ',
+      colId: 'cnpj',
+      width: 170,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => (p.data?.cnpj ? this.formatCnpj(p.data.cnpj) : '—'),
+    },
+    {
+      headerName: 'E-mail',
+      colId: 'email',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) => p.data?.email || '—',
+      tooltipValueGetter: (p) => p.data?.email || null,
+    },
+    gtsPillColumn<TransportadoraRelatorioItem>(
+      'Ativo',
+      (r) => (r.ativo ? { label: 'Sim', tone: 'success' } : { label: 'Não', tone: 'danger' }),
+      { width: 100, minWidth: 90 },
+    ),
+    {
+      headerName: 'Responsável',
+      colId: 'responsavelLegal',
+      flex: 1.5,
+      minWidth: 170,
+      valueGetter: (p) => gtsDash(p.data?.responsavelLegal),
+    },
+    {
+      headerName: 'Telefone',
+      colId: 'responsavelTelefone',
+      width: 150,
+      valueGetter: (p) => (p.data?.responsavelTelefone ? this.formatTelefone(p.data.responsavelTelefone) : '—'),
+    },
+    { headerName: 'Veículos', field: 'quantidadeVeiculo', width: 110, cellClass: 'gts-grid__num' },
+    {
+      headerName: 'Atualização',
+      colId: 'dataAtualizacao',
+      width: 160,
+      valueGetter: (p) => p.data?.dataAtualizacao ?? '',
+      valueFormatter: (p) => (p.value ? formatDate(String(p.value), 'dd/MM/yyyy HH:mm', this.locale) : '—'),
+    },
+  ];
 
   readonly loading = signal(false);
   readonly exportando = signal(false);

@@ -19,11 +19,21 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { ApiError } from '../../../../core/api/models';
 import { EstSummaryMetricComponent } from '../../components/est-summary-metric/est-summary-metric.component';
-import { EstStatusPillEstacionamentoComponent } from '../../components/est-status-pill-estacionamento/est-status-pill-estacionamento.component';
 import { CadastroConfirmDialogComponent } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { CadastroViewDialogComponent } from '../../components/cadastro-view-dialog/cadastro-view-dialog.component';
 import { cpfCompletoValidator, celularCompletoValidator } from '../../validators/cpf-celular.validator';
 import { CADASTRO_TRANSPORTADORAS_ROUTE } from '../../cadastro-rotas';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
+import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
 
 type MotoristaSearchField = 'geral' | 'cpf';
 
@@ -37,8 +47,9 @@ type MotoristaSearchField = 'geral' | 'cpf';
     CpfFormatDirective,
     TelefoneFormatDirective,
     EstSummaryMetricComponent,
-    EstStatusPillEstacionamentoComponent,
     MatDialogModule,
+    AgGridAngular,
+    TransportadoraLookupFieldComponent,
   ],
   templateUrl: './cadastro-motoristas-page.component.html',
   styleUrls: ['./cadastro-motoristas-page.component.scss'],
@@ -74,6 +85,73 @@ export class CadastroMotoristasPageComponent implements OnInit {
   private dialog = inject(MatDialog);
 
   condutores: MotoristaListItemDTO[] = [];
+
+  /* ---------- Grade padrão (shared/grid) — paginação pela API ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<MotoristaListItemDTO>({
+    emptyMessage: 'Nenhum motorista encontrado.',
+  }, { getRowId: (p) => String(p.data.id) });
+  readonly columnDefs: ColDef<MotoristaListItemDTO>[] = [
+    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' },
+    { headerName: 'Nome', field: 'nomeCompleto', flex: 2, minWidth: 200 },
+    {
+      headerName: 'CPF',
+      colId: 'cpf',
+      width: 150,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => (p.data ? this.formatCpfCondutor(p.data.cpf) : ''),
+    },
+    {
+      headerName: 'Telefone',
+      colId: 'telefone',
+      width: 160,
+      valueGetter: (p) => (p.data ? this.formatTelefoneCondutor(p.data.celular) : ''),
+    },
+    {
+      headerName: 'E-mail',
+      colId: 'email',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) => p.data?.email || '—',
+      tooltipValueGetter: (p) => p.data?.email || null,
+    },
+    {
+      headerName: 'Transportadora',
+      colId: 'transportadora',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) =>
+        p.data ? this.transportadoraLabel(p.data.transportadoraId, p.data.transportadoraNome) : '',
+    },
+    gtsPillColumn<MotoristaListItemDTO>('Status', (r) => gtsAtivoPill(r.ativo)),
+    gtsActionsColumn<MotoristaListItemDTO>({
+      rowLabel: (r) => 'do motorista ' + r.id,
+      actions: [
+        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarCondutor(r) },
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          variant: 'accent',
+          hidden: () => !this.canAlterar,
+          run: (r) => this.editarCondutor(r),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          hidden: () => !this.canExcluir,
+          run: (r) => this.excluirCondutor(r),
+        },
+      ],
+    }),
+  ];
+
+  /** Nomes escolhidos nos campos de busca de transportadora (id → rótulo). */
+  private readonly nomesTransportadora: Record<number, string> = {};
+  private ultimoNomeTransportadora = '';
   transportadoras: TransportadoraListItemDTO[] = [];
   loadingList = false;
   erroList: string | null = null;
@@ -240,6 +318,38 @@ export class CadastroMotoristasPageComponent implements OnInit {
     const digits = raw.replace(/\D/g, '');
     if (!digits) return '—';
     return formatTelefone(digits);
+  }
+
+  /** Rótulo exibido nos campos de busca de transportadora para o id atual. */
+  nomeTransportadora(id: number | null | undefined): string {
+    if (id == null || id <= 0) return '';
+    return this.nomesTransportadora[id] ?? this.transportadoraLabel(id);
+  }
+
+  onTransportadoraNomeSelecionado(nome: string): void {
+    this.ultimoNomeTransportadora = nome;
+  }
+
+  private lembrarTransportadora(id: number | null): number | null {
+    if (id != null && id > 0 && this.ultimoNomeTransportadora) {
+      this.nomesTransportadora[id] = this.ultimoNomeTransportadora;
+    }
+    this.ultimoNomeTransportadora = '';
+    return id;
+  }
+
+  onFiltroTransportadoraChange(id: number | null): void {
+    this.filtroTransportadoraId = this.lembrarTransportadora(id);
+  }
+
+  onFormTransportadoraChange(id: number | null): void {
+    const ctrl = this.motoristaForm.get('transportadoraId');
+    ctrl?.setValue(this.lembrarTransportadora(id));
+    ctrl?.markAsTouched();
+  }
+
+  onImportTransportadoraChange(id: number | null): void {
+    this.importTransportadoraId = this.lembrarTransportadora(id);
   }
 
   transportadoraLabel(id: number | null | undefined, nome?: string): string {

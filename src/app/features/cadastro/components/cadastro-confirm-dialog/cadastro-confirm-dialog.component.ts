@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { map, type Observable } from 'rxjs';
 
 export interface CadastroConfirmDialogData {
   titulo: string;
@@ -117,4 +118,22 @@ export interface CadastroConfirmDialogData {
 export class CadastroConfirmDialogComponent {
   readonly ref = inject(MatDialogRef<CadastroConfirmDialogComponent, boolean>);
   readonly data = inject<CadastroConfirmDialogData>(MAT_DIALOG_DATA);
+}
+
+/**
+ * Confirmação padrão do cadastro (substitui `window.confirm`). Emite `true` só quando o usuário confirma.
+ */
+export function abrirConfirmacaoCadastro(
+  dialog: MatDialog,
+  data: CadastroConfirmDialogData,
+): Observable<boolean> {
+  return dialog
+    .open<CadastroConfirmDialogComponent, CadastroConfirmDialogData, boolean>(CadastroConfirmDialogComponent, {
+      width: '420px',
+      autoFocus: 'dialog',
+      panelClass: 'cad-confirm-dialog-panel',
+      data,
+    })
+    .afterClosed()
+    .pipe(map((ok) => ok === true));
 }

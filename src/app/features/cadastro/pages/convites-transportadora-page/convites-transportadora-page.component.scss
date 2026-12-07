@@ -607,3 +607,43 @@
     justify-content: center;
   }
 }
+
+/* Grade AG Grid: células em HTML (renderizadas fora do escopo encapsulado da página). */
+:host ::ng-deep .cvl-grid .cvl-grid__stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+:host ::ng-deep .cvl-grid .cvl-grid__sub {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--text-muted, #94a3b8);
+}
+
+:host ::ng-deep .cvl-grid .cvl-grid__etapa {
+  gap: 0.35rem;
+  width: 100%;
+}
+
+:host ::ng-deep .cvl-grid .cvl-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text, #0f172a) 10%, transparent);
+  overflow: hidden;
+}
+
+:host ::ng-deep .cvl-grid .cvl-progress__bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2563eb, #22c55e);
+}
+
+/* Botões da linha de filtros com a mesma altura dos campos. */
+.cvl-filters__actions .cvl-btn {
+  min-height: 2.35rem;
+  box-sizing: border-box;
+}

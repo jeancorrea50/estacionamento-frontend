@@ -150,48 +150,14 @@
       }
 
       <div class="rel-results-card">
-        <div class="rel-results-card__scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Razão social</th>
-                <th>Fantasia</th>
-                <th>CNPJ</th>
-                <th>E-mail</th>
-                <th>Ativo</th>
-                <th>Responsável</th>
-                <th>Telefone</th>
-                <th>Veículos</th>
-                <th>Atualização</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of itens(); track item.id) {
-                <tr>
-                  <td>{{ item.razaoSocial || '—' }}</td>
-                  <td>{{ item.fantasia || '—' }}</td>
-                  <td>{{ item.cnpj ? formatCnpj(item.cnpj) : '—' }}</td>
-                  <td>{{ item.email || '—' }}</td>
-                  <td>{{ item.ativo ? 'Sim' : 'Não' }}</td>
-                  <td>{{ item.responsavelLegal || '—' }}</td>
-                  <td>{{ item.responsavelTelefone ? formatTelefone(item.responsavelTelefone) : '—' }}</td>
-                  <td>{{ item.quantidadeVeiculo }}</td>
-                  <td>
-                    {{
-                      item.dataAtualizacao ? (item.dataAtualizacao | date: 'dd/MM/yyyy HH:mm') : '—'
-                    }}
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="9" class="rel-empty-row">
-                    Nenhuma transportadora encontrada com os filtros informados.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <ag-grid-angular
+          class="gts-grid gts-grid--fill"
+          [theme]="gridTheme()"
+          [rowData]="itens()"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+        />
       </div>
     }
   </div>

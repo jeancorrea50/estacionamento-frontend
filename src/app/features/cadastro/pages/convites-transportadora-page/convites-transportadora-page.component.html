@@ -60,72 +60,19 @@
       </div>
     } @else {
       <div class="cvl-table-card">
-        <div class="cvl-table-scroll">
-          <table class="data-table cvl-table">
-            <thead>
-              <tr>
-                <th scope="col">Responsável</th>
-                <th scope="col">E-mail</th>
-                <th scope="col">Empresa</th>
-                <th scope="col">Status</th>
-                <th scope="col">Etapa</th>
-                <th scope="col">Criado</th>
-                <th scope="col" class="cvl-table__th-acoes">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (c of itens(); track trackById($index, c)) {
-                <tr>
-                  <td>
-                    <strong>{{ c.responsavelNome?.trim() || '—' }}</strong>
-                    @if (c.responsavelTelefone?.trim()) {
-                      <div class="cvl-table__sub">{{ formatTelefone(c.responsavelTelefone) }}</div>
-                    }
-                  </td>
-                  <td>{{ c.emailConvidado || '—' }}</td>
-                  <td>
-                    {{ c.razaoSocial?.trim() || c.nomeFantasia?.trim() || '—' }}
-                    @if (c.cnpj?.trim()) {
-                      <div class="cvl-table__sub">{{ formatCnpj(c.cnpj) }}</div>
-                    }
-                  </td>
-                  <td>
-                    <span
-                      class="cvl-pill"
-                      [class.cvl-pill--ok]="isConcluido(c.status)"
-                      [class.cvl-pill--warn]="isExpirado(c.status)"
-                      [class.cvl-pill--muted]="isCancelado(c.status)"
-                      [class.cvl-pill--info]="!isConcluido(c.status) && !isExpirado(c.status) && !isCancelado(c.status)"
-                    >
-                      {{ labelStatus(c.status) }}
-                    </span>
-                  </td>
-                  <td>
-                    <div class="cvl-etapa-cell">
-                      <span>{{ labelEtapa(c.etapaAtual, c.status) }}</span>
-                      <div class="cvl-progress" [attr.aria-valuenow]="progressoPercent(c)" aria-valuemin="0" aria-valuemax="100" role="progressbar">
-                        <span class="cvl-progress__bar" [style.width.%]="progressoPercent(c)"></span>
-                      </div>
-                    </div>
-                  </td>
-                  <td>{{ c.dataCriacao ? (c.dataCriacao | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
-                  <td class="cvl-table__acoes">
-                    <button
-                      type="button"
-                      class="cvl-act-btn"
-                      title="Visualizar progresso"
-                      aria-label="Visualizar progresso do convite"
-                      (click)="abrirDetalhe(c)"
-                    >
-                      <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-                      <span class="cvl-act-btn__txt">Visualizar</span>
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        @if (itens().length > 0) {
+          <div class="cvl-table-scroll">
+            <ag-grid-angular
+              class="gts-grid cvl-grid"
+              [theme]="gridTheme()"
+              [rowData]="itens()"
+              [columnDefs]="columnDefs"
+              [defaultColDef]="defaultColDef"
+              [gridOptions]="gridOptions"
+              [loading]="loading()"
+            />
+          </div>
+        }
 
         @if (!loading() && itens().length === 0) {
           <div class="cvl-empty cvl-empty--compact">

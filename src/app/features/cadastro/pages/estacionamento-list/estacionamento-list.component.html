@@ -36,111 +36,17 @@
 
     <div class="trn-list-table-card">
       <div class="trn-list-table-scroll">
-        <table class="data-table trn-table">
-          <thead>
-            <tr>
-              <th scope="col">
-                <button type="button" class="data-table__sort-btn" (click)="ordenarPor('id')">
-                  Id <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('id') }}</span>
-                </button>
-              </th>
-              <th scope="col">
-                <button type="button" class="data-table__sort-btn" (click)="ordenarPor('descricao')">
-                  Nome fantasia
-                  <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('descricao') }}</span>
-                </button>
-              </th>
-              <th scope="col">
-                <button type="button" class="data-table__sort-btn" (click)="ordenarPor('nomeRazaoSocial')">
-                  Nome / Razão social
-                  <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('nomeRazaoSocial') }}</span>
-                </button>
-              </th>
-              <th scope="col">
-                <button type="button" class="data-table__sort-btn" (click)="ordenarPor('cnpj')">
-                  CNPJ <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('cnpj') }}</span>
-                </button>
-              </th>
-              <th scope="col">
-                <button type="button" class="data-table__sort-btn" (click)="ordenarPor('capacidadeVeiculo')">
-                  Capacidade Veic.
-                  <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('capacidadeVeiculo') }}</span>
-                </button>
-              </th>
-              <th scope="col">
-                <button type="button" class="data-table__sort-btn" (click)="ordenarPor('tamanhoTerreno')">
-                  Tamanho M²
-                  <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('tamanhoTerreno') }}</span>
-                </button>
-              </th>
-              <th scope="col">
-                <button type="button" class="data-table__sort-btn" (click)="ordenarPor('ativo')">
-                  Status <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('ativo') }}</span>
-                </button>
-              </th>
-              <th scope="col" class="trn-table__th-acoes">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of itens; track trackEstacionamento(item)) {
-              <tr class="trn-table__row">
-                <td>{{ item.id }}</td>
-                <td>{{ item.descricao }}</td>
-                <td>{{ item.nomeRazaoSocial }}</td>
-                <td>{{ formatCnpjItem(item) }}</td>
-                <td>{{ item.capacidadeVeiculo ?? '—' }}</td>
-                <td>{{ item.tamanhoTerreno?.trim() ? item.tamanhoTerreno : '—' }}</td>
-                <td>
-                  <app-est-status-pill-estacionamento [ativo]="item.ativo" />
-                </td>
-                <td class="trn-table__acoes">
-                  <div class="trn-act-btns" role="group" [attr.aria-label]="'Ações para ' + item.descricao">
-                    <button
-                      type="button"
-                      class="trn-act-btn"
-                      title="Visualizar"
-                      aria-label="Visualizar estacionamento"
-                      (click)="visualizarEstacionamento(item)"
-                    >
-                      <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-                    </button>
-                    @if (canAlterar) {
-                      <a
-                        class="trn-act-btn trn-act-btn--accent"
-                        [routerLink]="['/app/cadastro/estacionamento/editar', item.id]"
-                        [queryParams]="queryEditar(item)"
-                        title="Editar"
-                        aria-label="Editar estacionamento"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                      </a>
-                    }
-                    @if (canExcluir) {
-                      <button
-                        type="button"
-                        class="trn-act-btn trn-act-btn--danger"
-                        [disabled]="excluindoId === item.id"
-                        [title]="excluindoId === item.id ? 'Excluindo…' : 'Excluir'"
-                        [attr.aria-label]="'Excluir estacionamento'"
-                        (click)="excluir(item)"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                      </button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <ag-grid-angular
+          class="gts-grid"
+          [theme]="gridTheme()"
+          [rowData]="itens"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+          (gridReady)="onGridReady($event)"
+          (sortChanged)="onSortChanged($event)"
+        />
       </div>
-
-      @if (itens.length === 0) {
-        <div class="empty-state empty-state--compact empty-state--table trn-list-empty">
-          <span class="material-symbols-outlined" aria-hidden="true">warehouse</span>
-          <p class="empty-msg">Nenhum estacionamento encontrado.</p>
-        </div>
-      }
     </div>
 
     <footer class="trn-list-footer" aria-label="Rodapé da listagem">

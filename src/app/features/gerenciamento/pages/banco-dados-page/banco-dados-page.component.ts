@@ -1,23 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AgGridAngular } from 'ag-grid-angular';
 import {
-  AllCommunityModule,
-  ModuleRegistry,
-  colorSchemeDark,
-  colorSchemeLight,
-  themeQuartz,
   type ColDef,
   type GridOptions,
   type GridSizeChangedEvent,
   type ICellRendererParams,
   type ValueGetterParams,
 } from 'ag-grid-community';
-import { ThemeService } from '../../../../core/services/theme.service';
+import { GTS_GRID_LOCALE_PT, injectGtsGridTheme } from '../../../../shared/grid';
 import { Observable, Subscription, forkJoin, merge, of } from 'rxjs';
 import {
   catchError,
@@ -70,25 +64,6 @@ import {
   type BdEstacsGridContext,
   type TenantStatusVm,
 } from './bd-estacs-grid-actions.renderer';
-
-ModuleRegistry.registerModules([AllCommunityModule]);
-
-/** Textos do AG Grid usados nesta tela (paginação e overlays) em pt-BR. */
-const GRID_LOCALE_PT: Record<string, string> = {
-  page: 'Página',
-  of: 'de',
-  to: 'a',
-  more: 'mais',
-  pageLastRowUnknown: '?',
-  firstPage: 'Primeira página',
-  previousPage: 'Página anterior',
-  nextPage: 'Próxima página',
-  lastPage: 'Última página',
-  pageSizeSelectorLabel: 'Linhas por página:',
-  ariaPageSizeSelectorLabel: 'Linhas por página',
-  loadingOoo: 'Carregando...',
-  noRowsToShow: 'Nenhuma conexão para exibir.',
-};
 
 function escapeHtml(v: unknown): string {
   return String(v ?? '')
@@ -148,29 +123,8 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   readonly catalogoEstacionamentos = signal<EstacionamentoSelect[]>([]);
 
   /* ---------- AG Grid (mesmo padrão do agendar-page) ---------- */
-  private readonly tema = inject(ThemeService);
-  private readonly temaCfg = toSignal(this.tema.theme$, {
-    initialValue: this.tema.getCurrentTheme(),
-  });
-
-  /** Tema JS do AG Grid acompanhando o modo claro/escuro do sistema. */
-  readonly gridTheme = computed(() => {
-    const mode = this.temaCfg().mode;
-    const claro =
-      mode === 'light' ||
-      (mode === 'auto' &&
-        typeof window !== 'undefined' &&
-        !!window.matchMedia?.('(prefers-color-scheme: light)').matches);
-    return themeQuartz.withPart(claro ? colorSchemeLight : colorSchemeDark).withParams({
-      fontFamily: 'inherit',
-      fontSize: 13,
-      headerFontSize: 12,
-      headerFontWeight: 700,
-      borderRadius: 6,
-      wrapperBorderRadius: 10,
-      spacing: 6,
-    });
-  });
+  /** Tema padrão das grades (shared/grid). */
+  readonly gridTheme = injectGtsGridTheme();
 
   /** Filtro rápido (campo de busca acima da grade). */
   readonly filtroRapido = signal('');
@@ -308,7 +262,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     pagination: true,
     paginationPageSize: 10,
     paginationPageSizeSelector: [5, 10, 20, 50],
-    localeText: GRID_LOCALE_PT,
+    localeText: { ...GTS_GRID_LOCALE_PT, noRowsToShow: 'Nenhuma conexão para exibir.' },
     getRowId: (p) => String(p.data.id),
     tooltipShowDelay: 300,
   };
@@ -406,7 +360,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     rowHeight: 44,
     domLayout: 'autoHeight',
     suppressColumnVirtualisation: true,
-    localeText: { ...GRID_LOCALE_PT, noRowsToShow: 'Nenhum estacionamento vinculado.' },
+    localeText: { ...GTS_GRID_LOCALE_PT, noRowsToShow: 'Nenhum estacionamento vinculado.' },
     getRowId: (p) => p.data.codExportacao,
   };
 

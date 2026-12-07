@@ -1,0 +1,115 @@
+import { TestBed } from '@angular/core/testing';
+import type { ICellRendererParams } from 'ag-grid-community';
+import { vi } from 'vitest';
+import {
+  GTS_GRID_LOCALE_PT,
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsGridIsLight,
+  gtsGridOptions,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  GtsGridActionsRenderer,
+  type GtsGridAction,
+  type GtsGridActionsParams,
+} from './index';
+
+interface Row {
+  id: number;
+  ativo: boolean;
+}
+
+describe('shared/grid config', () => {
+  it('opções de cliente paginam e usam textos pt-BR com mensagem de vazio própria', () => {
+    const opts = gtsGridOptions<Row>({ emptyMessage: 'Nada aqui.', pageSize: 20 });
+    expect(opts.pagination).toBe(true);
+    expect(opts.paginationPageSize).toBe(20);
+    expect(opts.localeText?.['noRowsToShow']).toBe('Nada aqui.');
+    expect(opts.localeText?.['page']).toBe(GTS_GRID_LOCALE_PT['page']);
+  });
+
+  it('opções paginadas pela API não paginam na grade e usam altura automática', () => {
+    const opts = gtsServerPagedGridOptions<Row>({}, { rowHeight: 50 });
+    expect(opts.pagination).toBe(false);
+    expect(opts.domLayout).toBe('autoHeight');
+    expect(opts.rowHeight).toBe(50);
+    expect(GTS_GRID_SERVER_COL_DEF.sortable).toBe(false);
+  });
+
+  it('tema claro só no modo light (dark padrão)', () => {
+    expect(gtsGridIsLight('light')).toBe(true);
+    expect(gtsGridIsLight('dark')).toBe(false);
+  });
+
+  it('escapa HTML e troca vazio por travessão', () => {
+    expect(gtsEscapeHtml('<a href="x">\'&')).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;');
+    expect(gtsDash('  ')).toBe('—');
+    expect(gtsDash(null)).toBe('—');
+    expect(gtsDash('ok')).toBe('ok');
+  });
+
+  it('coluna de pill expõe o rótulo como valor (ordenação/filtro rápido)', () => {
+    const col = gtsPillColumn<Row>('Status', (r) => gtsAtivoPill(r.ativo));
+    const getter = col.valueGetter as (p: { data?: Row }) => string;
+    expect(getter({ data: { id: 1, ativo: true } })).toBe('Ativo');
+    expect(getter({ data: { id: 2, ativo: false } })).toBe('Inativo');
+  });
+
+  it('coluna de ações fica fixa à direita e sem ordenação', () => {
+    const col = gtsActionsColumn<Row>({ actions: [] });
+    expect(col.pinned).toBe('right');
+    expect(col.sortable).toBe(false);
+    expect(col.cellRenderer).toBe(GtsGridActionsRenderer);
+  });
+});
+
+describe('GtsGridActionsRenderer', () => {
+  function render(actions: GtsGridAction<Row>[], mode?: GtsGridActionsParams<Row>['mode']) {
+    const fixture = TestBed.createComponent(GtsGridActionsRenderer<Row>);
+    const params = {
+      data: { id: 9, ativo: true },
+      actions,
+      mode,
+      rowLabel: (r: Row) => 'do item ' + r.id,
+    } as unknown as ICellRendererParams<Row> & GtsGridActionsParams<Row>;
+    fixture.componentInstance.agInit(params);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const acao = (id: string, extra: Partial<GtsGridAction<Row>> = {}): GtsGridAction<Row> => ({
+    id,
+    icon: 'edit',
+    label: id,
+    run: vi.fn(),
+    ...extra,
+  });
+
+  it('até 3 ações viram botões; ações ocultas não aparecem', () => {
+    const editar = acao('Editar');
+    const fixture = render([editar, acao('Excluir', { hidden: () => true }), acao('Ver')]);
+    const botoes: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('button.gts-act-btn'),
+    );
+    expect(botoes.map((b) => b.getAttribute('aria-label'))).toEqual(['Editar', 'Ver']);
+    botoes[0].click();
+    expect(editar.run).toHaveBeenCalledWith({ id: 9, ativo: true });
+  });
+
+  it('respeita disabled por linha', () => {
+    const fixture = render([acao('Excluir', { disabled: (r) => r.id === 9 })]);
+    const btn: HTMLButtonElement = fixture.nativeElement.querySelector('button.gts-act-btn');
+    expect(btn.disabled).toBe(true);
+  });
+
+  it('mais de 3 ações viram menu ⋮', () => {
+    const fixture = render([acao('a'), acao('b'), acao('c'), acao('d')]);
+    expect(fixture.componentInstance.useMenu).toBe(true);
+    const btns = fixture.nativeElement.querySelectorAll('button.gts-act-btn');
+    expect(btns.length).toBe(1);
+    expect(btns[0].getAttribute('aria-label')).toBe('Ações do item 9');
+  });
+});

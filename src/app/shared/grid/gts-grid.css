@@ -1,0 +1,97 @@
+/*
+ * Estilo padrão das grades AG Grid do GtSistemas (`<ag-grid-angular class="gts-grid">`).
+ * Global porque as células são renderizadas fora do escopo de estilos da página.
+ */
+.gts-grid-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.gts-grid {
+  display: block;
+  width: 100%;
+}
+
+/* Grade com paginação no cliente: altura útil fixa, linhas excedentes rolam dentro dela. */
+.gts-grid--fill {
+  height: max(420px, calc(100dvh - 360px));
+}
+
+.gts-grid--compact {
+  height: 360px;
+}
+
+/*
+ * Grade dentro de um card que já tem borda (listagens do cadastro, relatórios):
+ * o card fornece borda e raio; sem isso aparecia borda dupla.
+ */
+.gts-grid--embedded .ag-root-wrapper,
+.trn-list-table-card .gts-grid .ag-root-wrapper,
+.cvl-table-card .gts-grid .ag-root-wrapper,
+.rel-results-card .gts-grid .ag-root-wrapper {
+  border: 0;
+  border-radius: 0;
+}
+
+.gts-grid .ag-header-cell-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.gts-grid .gts-grid__th-right .ag-header-cell-label {
+  justify-content: flex-end;
+}
+
+.gts-grid .ag-cell {
+  display: flex;
+  align-items: center;
+  line-height: 1.35;
+}
+
+.gts-grid .ag-cell-wrap-text {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.gts-grid .gts-grid__num {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.gts-grid .gts-grid__center {
+  justify-content: center;
+}
+
+.gts-grid .gts-grid__mono {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+.gts-grid .gts-grid__strong {
+  font-weight: 700;
+}
+
+.gts-grid .gts-grid__muted {
+  opacity: 0.75;
+}
+
+.gts-grid .ag-row.is-inativo {
+  opacity: 0.72;
+}
+
+/* Itens do mat-menu de ações (painel em overlay fora do host). */
+.mat-mdc-menu-item .gts-menu-ico {
+  margin-right: 10px;
+  font-size: 18px;
+  vertical-align: -4px;
+}
+
+.mat-mdc-menu-item.gts-menu-danger,
+.mat-mdc-menu-item.gts-menu-danger .gts-menu-ico {
+  color: var(--danger, #f06468);
+}

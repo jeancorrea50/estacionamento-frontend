@@ -7,3 +7,26 @@
 }
 
 @import '../cadastro-transportadora-page/cadastro-transportadora-page.component.scss';
+
+/* Célula "Motorista" da grade de vínculos: HTML gerado pelo AG Grid não recebe o atributo de encapsulamento. */
+:host ::ng-deep .frota-vinculos-grid {
+  .frota-vinculo-grid__motorista {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .frota-vinculo-item__avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #dbeafe;
+    background: color-mix(in srgb, var(--primary) 34%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 52%, transparent);
+  }
+}

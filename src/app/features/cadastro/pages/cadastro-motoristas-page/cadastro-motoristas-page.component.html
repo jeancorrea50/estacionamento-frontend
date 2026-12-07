@@ -13,17 +13,15 @@
 
       <section class="est-dash-filter trn-dash-filter" aria-label="Filtros da listagem">
         <div class="est-dash-filter__select-wrap">
-          <select
-            class="est-dash-filter__select input-control trn-dash-filter__select"
-            [(ngModel)]="filtroTransportadoraId"
-            aria-label="Transportadora"
+          <app-transportadora-lookup-field
+            [transportadoraId]="filtroTransportadoraId"
+            [transportadoraNome]="nomeTransportadora(filtroTransportadoraId)"
             [disabled]="somentePropriaTransportadora"
-          >
-            <option [ngValue]="null">Transportadora…</option>
-            @for (t of transportadoras; track t.id) {
-              <option [ngValue]="t.id">{{ t.nomeFantasia || t.razaoSocial || ('ID ' + t.id) }}</option>
-            }
-          </select>
+            placeholder="Todas as transportadoras"
+            ariaLabel="Filtrar por transportadora"
+            (transportadoraNomeChange)="onTransportadoraNomeSelecionado($event)"
+            (transportadoraIdChange)="onFiltroTransportadoraChange($event)"
+          />
         </div>
         <div class="est-dash-filter__select-wrap">
           <select class="est-dash-filter__select input-control trn-dash-filter__select" [(ngModel)]="campoBusca" aria-label="Tipo de busca">
@@ -81,59 +79,15 @@
 
         <div class="trn-list-table-card">
           <div class="trn-list-table-scroll">
-            <table class="data-table trn-table">
-              <thead>
-                <tr>
-                  <th scope="col">ID</th>
-                  <th scope="col">Nome</th>
-                  <th scope="col">CPF</th>
-                  <th scope="col">Telefone</th>
-                  <th scope="col">E-mail</th>
-                  <th scope="col">Transportadora</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" class="trn-table__th-acoes">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of condutores; track item.id) {
-                  <tr class="trn-table__row">
-                    <td>{{ item.id }}</td>
-                    <td>{{ item.nomeCompleto }}</td>
-                    <td>{{ formatCpfCondutor(item.cpf) }}</td>
-                    <td>{{ formatTelefoneCondutor(item.celular) }}</td>
-                    <td>{{ item.email || '—' }}</td>
-                    <td>{{ transportadoraLabel(item.transportadoraId, item.transportadoraNome) }}</td>
-                    <td>
-                      <app-est-status-pill-estacionamento [ativo]="item.ativo" />
-                    </td>
-                    <td class="trn-table__acoes">
-                      <div class="trn-act-btns" role="group" [attr.aria-label]="'Ações para motorista ' + item.id">
-                        <button type="button" class="trn-act-btn" title="Visualizar" aria-label="Visualizar motorista" (click)="visualizarCondutor(item)">
-                          <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-                        </button>
-                        @if (canAlterar) {
-                          <button type="button" class="trn-act-btn trn-act-btn--accent" title="Editar" (click)="editarCondutor(item)">
-                            <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                          </button>
-                        }
-                        @if (canExcluir) {
-                          <button type="button" class="trn-act-btn trn-act-btn--danger" title="Excluir" (click)="excluirCondutor(item)">
-                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                          </button>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+            <ag-grid-angular
+              class="gts-grid"
+              [theme]="gridTheme()"
+              [rowData]="condutores"
+              [columnDefs]="columnDefs"
+              [defaultColDef]="defaultColDef"
+              [gridOptions]="gridOptions"
+            />
           </div>
-          @if (condutores.length === 0) {
-            <div class="empty-state empty-state--compact empty-state--table trn-list-empty">
-              <span class="material-symbols-outlined" aria-hidden="true">badge</span>
-              <p class="empty-msg">Nenhum motorista encontrado.</p>
-            </div>
-          }
         </div>
 
         <footer class="trn-list-footer">
@@ -194,13 +148,16 @@
         <form [formGroup]="motoristaForm" (ngSubmit)="salvarMotorista()">
           <div class="modal-body modal-body--frota-compact">
             <div class="form-row">
-              <label for="mot-transp">Transportadora <span class="required">*</span></label>
-              <select id="mot-transp" class="input-control input-control--select" formControlName="transportadoraId">
-                <option [ngValue]="null">Selecione</option>
-                @for (t of transportadoras; track t.id) {
-                  <option [ngValue]="t.id">{{ t.nomeFantasia || t.razaoSocial }}</option>
-                }
-              </select>
+              <label>Transportadora <span class="required">*</span></label>
+              <app-transportadora-lookup-field
+                [transportadoraId]="motoristaForm.get('transportadoraId')?.value ?? null"
+                [transportadoraNome]="nomeTransportadora(motoristaForm.get('transportadoraId')?.value)"
+                [disabled]="!!motoristaForm.get('transportadoraId')?.disabled"
+                placeholder="Buscar transportadora…"
+                ariaLabel="Transportadora do motorista"
+                (transportadoraNomeChange)="onTransportadoraNomeSelecionado($event)"
+                (transportadoraIdChange)="onFormTransportadoraChange($event)"
+              />
             </div>
             <div class="form-row">
               <label for="cond-cpf">CPF <span class="required">*</span></label>
@@ -271,13 +228,15 @@
         </div>
         <div class="modal__body">
           <div class="form-row">
-            <label for="import-mot-transp">Transportadora</label>
-            <select id="import-mot-transp" class="input-control input-control--select" [(ngModel)]="importTransportadoraId">
-              <option [ngValue]="null">Selecione</option>
-              @for (t of transportadoras; track t.id) {
-                <option [ngValue]="t.id">{{ t.nomeFantasia || t.razaoSocial }}</option>
-              }
-            </select>
+            <label>Transportadora</label>
+            <app-transportadora-lookup-field
+              [transportadoraId]="importTransportadoraId"
+              [transportadoraNome]="nomeTransportadora(importTransportadoraId)"
+              placeholder="Buscar transportadora…"
+              ariaLabel="Transportadora da importação"
+              (transportadoraNomeChange)="onTransportadoraNomeSelecionado($event)"
+              (transportadoraIdChange)="onImportTransportadoraChange($event)"
+            />
           </div>
           <div class="importacao-actions">
             <input type="file" #fileCondutoresInput accept=".xlsx,.xls" (change)="onFileCondutores($event)" hidden />

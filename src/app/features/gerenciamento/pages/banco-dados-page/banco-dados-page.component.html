@@ -32,181 +32,50 @@
         <app-bd-atividade />
       }
       @default {
-<div class="tab-content">
-  <div class="tab-content__actions">
-    <button type="button" class="btn btn-secondary" [disabled]="migrandoTodos()" (click)="migrarTodos()">
-      {{ migrandoTodos() ? 'Migrando...' : 'Aplicar migrations (todos)' }}
-    </button>
-    <button type="button" class="btn btn-primary" (click)="openNovo()">Nova conexão</button>
+<div class="tab-content tab-content--conexoes">
+  <div class="tab-content__actions tab-content__actions--toolbar">
+    <label class="bd-busca">
+      <span class="material-symbols-outlined bd-busca__ico" aria-hidden="true">search</span>
+      <input
+        type="search"
+        class="input-control bd-busca__input"
+        placeholder="Buscar por nome, host, database, autor..."
+        aria-label="Buscar conexões"
+        autocomplete="off"
+        [value]="filtroRapido()"
+        (input)="filtroRapido.set($any($event.target).value)"
+      />
+    </label>
+    <div class="tab-content__actions-end">
+      <button type="button" class="btn btn-secondary" [disabled]="migrandoTodos()" (click)="migrarTodos()">
+        {{ migrandoTodos() ? 'Migrando...' : 'Aplicar migrations (todos)' }}
+      </button>
+      <button type="button" class="btn btn-primary" (click)="openNovo()">Nova conexão</button>
+    </div>
   </div>
 
-  @if (loading()) {
-    <p class="loading-msg" role="status">Carregando...</p>
-  } @else if (erro()) {
+  @if (erro()) {
     <p class="error-msg" role="alert">{{ erro() }}</p>
     <div class="tab-content__actions">
-      <button type="button" class="btn btn-secondary" (click)="carregar()">Tentar novamente</button>
+      <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="carregar()">
+        {{ loading() ? 'Carregando...' : 'Tentar novamente' }}
+      </button>
     </div>
   } @else {
-    <div class="table-wrap table-wrap--conexoes">
-      <table class="data-table data-table--conexoes">
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Ambiente</th>
-            <th>Host / Database</th>
-            <th class="col-opt-tipo">Tipo</th>
-            <th class="col-num"><abbr title="Estacionamentos vinculados">Estac.</abbr></th>
-            <th class="col-num col-opt-migrations">Migr.</th>
-            <th>Ativo</th>
-            <th class="col-opt-autor">Criado por</th>
-            <th class="col-opt-autor">Alterado por</th>
-            <th class="col-acoes"><span class="sr-only">Ações</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of listaPaginada(); track item.id; let i = $index; let total = $count) {
-            <tr>
-              <td class="col-texto">{{ item.nome }}</td>
-              <td>{{ ambienteLabel[item.ambiente] || item.ambiente }}</td>
-              <td class="col-servidor">
-                <span class="col-servidor__host">{{ item.host }}{{ item.porta ? ':' + item.porta : '' }}</span>
-                <span class="col-servidor__db">{{ item.nomeBanco }}</span>
-              </td>
-              <td class="col-opt-tipo">{{ tipoLabel[item.tipoBanco] || item.tipoBanco }}</td>
-              <td class="col-num">{{ item.quantidadeEstacionamentos ?? item.estacionamentos?.length ?? 0 }}</td>
-              <td class="col-num col-opt-migrations">{{ item.migration?.length ?? 0 }}</td>
-              <td>{{ item.ativo ? 'Sim' : 'Não' }}</td>
-              <td class="meta-col col-opt-autor">{{ labelAutor(item.criadoPorNome, item.criadoPorUsuarioId) }}</td>
-              <td class="meta-col col-opt-autor">{{ labelAutor(item.alteradoPorNome, item.alteradoPorUsuarioId) }}</td>
-              <td class="acoes-cell">
-                <div class="table-actions" (click)="$event.stopPropagation()">
-                  <button
-                    type="button"
-                    class="btn btn-secondary btn--sm acoes-menu-trigger"
-                    [id]="'bd-acoes-' + item.id"
-                    [attr.aria-label]="'Ações da conexão ' + item.nome"
-                    aria-haspopup="menu"
-                    [attr.aria-expanded]="isMenuOpen(item.id)"
-                    (click)="toggleMenu(item.id, $event)"
-                  >
-                    ⋮
-                  </button>
-                  @if (isMenuOpen(item.id)) {
-                    <div
-                      class="acoes-menu"
-                      [class.acoes-menu--up]="menuAbreParaCima(i, total)"
-                      role="menu"
-                      [attr.aria-labelledby]="'bd-acoes-' + item.id"
-                      (click)="$event.stopPropagation()"
-                    >
-                      <button type="button" class="acoes-menu__item" role="menuitem" (click)="acaoEditar(item)">
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        class="acoes-menu__item"
-                        role="menuitem"
-                        (click)="acaoEstacionamentos(item)"
-                      >
-                        Estacionamentos
-                      </button>
-                      <button type="button" class="acoes-menu__item" role="menuitem" (click)="acaoMigrations(item)">
-                        Migrations
-                      </button>
-                      <button
-                        type="button"
-                        class="acoes-menu__item"
-                        role="menuitem"
-                        [disabled]="item.tipoBanco !== 1 || migrandoId() === item.id"
-                        [attr.title]="item.tipoBanco !== 1 ? 'Somente SQL Server' : null"
-                        (click)="acaoMigrar(item)"
-                      >
-                        {{ migrandoId() === item.id ? 'Migrando...' : 'Migrar' }}
-                      </button>
-                      <button
-                        type="button"
-                        class="acoes-menu__item"
-                        role="menuitem"
-                        [disabled]="item.tipoBanco !== 1"
-                        [attr.title]="item.tipoBanco !== 1 ? 'Somente SQL Server' : null"
-                        (click)="acaoTransferir(item)"
-                      >
-                        Transferir
-                      </button>
-                      @if (item.tipoBanco === 1) {
-                        <button
-                          type="button"
-                          class="acoes-menu__item acoes-menu__item--danger"
-                          role="menuitem"
-                          [disabled]="limpandoId() === item.id"
-                          (click)="limparDados(item)"
-                        >
-                          {{ limpandoId() === item.id ? 'Limpando...' : 'Limpar dados' }}
-                        </button>
-                      }
-                      @if (podeExcluirBanco(item)) {
-                        <button
-                          type="button"
-                          class="acoes-menu__item acoes-menu__item--danger"
-                          role="menuitem"
-                          [disabled]="excluindoId() === item.id"
-                          (click)="acaoExcluir(item)"
-                        >
-                          {{ excluindoId() === item.id ? 'Excluindo...' : 'Excluir' }}
-                        </button>
-                      }
-                    </div>
-                  }
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+    <div class="bd-grid-wrap" [attr.aria-busy]="loading()">
+      <ag-grid-angular
+        class="bd-grid bd-grid--conexoes"
+        [theme]="gridTheme()"
+        [rowData]="lista()"
+        [columnDefs]="conexoesColumnDefs"
+        [defaultColDef]="defaultColDef"
+        [gridOptions]="conexoesGridOptions"
+        [context]="conexoesGridContext"
+        [loading]="loading()"
+        [quickFilterText]="filtroRapido()"
+        (gridSizeChanged)="onConexoesGridSizeChanged($event)"
+      />
     </div>
-
-    @if (!lista().length) {
-      <p class="empty-msg">Nenhum perfil de conexão cadastrado.</p>
-    }
-
-    <nav class="bd-paginacao" aria-label="Paginação das conexões">
-      <span class="bd-paginacao__info">
-        Página {{ numeroPagina() }} de {{ totalPaginas() }} · {{ totalCount() }} conexão(ões)
-        · {{ intervaloExibicao().de }}–{{ intervaloExibicao().ate }}
-      </span>
-      <div class="bd-paginacao__botoes">
-        <label class="bd-page-size">
-          <span class="bd-page-size__label">Linhas</span>
-          <select
-            class="bd-page-size__select"
-            [value]="tamanhoPagina()"
-            (change)="onTamanhoPaginaChange(($any($event.target)).value)"
-            aria-label="Linhas por página"
-          >
-            @for (opt of opcoesTamanhoPagina; track opt) {
-              <option [value]="opt">{{ opt }}</option>
-            }
-          </select>
-        </label>
-        <button
-          type="button"
-          class="btn btn-secondary btn--sm"
-          [disabled]="numeroPagina() <= 1"
-          (click)="irParaPagina(numeroPagina() - 1)"
-        >
-          Anterior
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary btn--sm"
-          [disabled]="numeroPagina() >= totalPaginas()"
-          (click)="irParaPagina(numeroPagina() + 1)"
-        >
-          Próxima
-        </button>
-      </div>
-    </nav>
   }
 </div>
       }
@@ -560,56 +429,19 @@
           </div>
         }
 
-        <div class="table-wrap table-wrap--estacs">
-          <table class="data-table data-table--estacs">
-            <thead>
-              <tr>
-                <th class="col-num">Id</th>
-                <th>Descrição</th>
-                <th>Fantasia</th>
-                <th>Cidade</th>
-                <th>Isolamento</th>
-                <th>Ativo</th>
-                <th class="col-acoes">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (e of conexaoEstacs()?.estacionamentos ?? []; track e.codExportacao) {
-                <tr [class.bd-linha-alvo]="excluirTudoAlvo()?.codExportacao === e.codExportacao">
-                  <td class="col-num">{{ e.estacionamentoId }}</td>
-                  <td class="col-texto">{{ e.descricao || e.codExportacao }}</td>
-                  <td class="col-texto">{{ e.fantasia || '—' }}</td>
-                  <td class="col-texto">{{ e.cidade || '—' }}{{ e.estado ? '/' + e.estado : '' }}</td>
-                  <td>{{ isolationLabel[e.isolationMode] || e.isolationMode }}</td>
-                  <td>{{ e.ativo ? 'Sim' : 'Não' }}</td>
-                  <td class="acoes-cell">
-                    <div class="table-actions table-actions--gap">
-                      <button
-                        type="button"
-                        class="btn btn-primary btn--sm"
-                        [disabled]="salvandoVinculo() || excluindoTudoId() !== null"
-                        [attr.aria-label]="'Editar vínculo de ' + (e.descricao || e.codExportacao)"
-                        (click)="openEditarVinculo(e)"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-danger btn--sm"
-                        [disabled]="salvandoVinculo() || excluindoTudoId() !== null"
-                        [attr.aria-label]="'Excluir tudo do estacionamento ' + (e.descricao || e.estacionamentoId)"
-                        (click)="abrirExcluirTudo(e)"
-                      >
-                        {{ excluindoTudoId() === e.estacionamentoId ? 'Excluindo...' : 'Excluir tudo' }}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (!(conexaoEstacs()?.estacionamentos?.length)) {
+        @if (conexaoEstacs()?.estacionamentos?.length) {
+          <div class="bd-grid-wrap bd-grid-wrap--estacs">
+            <ag-grid-angular
+              class="bd-grid bd-grid--estacs"
+              [theme]="gridTheme()"
+              [rowData]="conexaoEstacs()?.estacionamentos ?? []"
+              [columnDefs]="estacsColumnDefs"
+              [defaultColDef]="defaultColDef"
+              [gridOptions]="estacsGridOptions"
+              [context]="estacsGridContext"
+            />
+          </div>
+        } @else {
           <p class="empty-msg">Nenhum estacionamento vinculado a este perfil.</p>
         }
       </div>

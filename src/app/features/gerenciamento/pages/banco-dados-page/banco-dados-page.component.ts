@@ -1,8 +1,23 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AgGridAngular } from 'ag-grid-angular';
+import {
+  AllCommunityModule,
+  ModuleRegistry,
+  colorSchemeDark,
+  colorSchemeLight,
+  themeQuartz,
+  type ColDef,
+  type GridOptions,
+  type GridSizeChangedEvent,
+  type ICellRendererParams,
+  type ValueGetterParams,
+} from 'ag-grid-community';
+import { ThemeService } from '../../../../core/services/theme.service';
 import { Observable, Subscription, merge } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, finalize, map, take } from 'rxjs/operators';
 import type { ApiError } from '../../../../core/api/models';
@@ -36,6 +51,42 @@ import { BdAtividadeComponent } from './abas/bd-atividade.component';
 import { BdBackupsComponent } from './abas/bd-backups.component';
 import { BdMigracoesComponent } from './abas/bd-migracoes.component';
 import { BdVisaoGeralComponent } from './abas/bd-visao-geral.component';
+import {
+  BdConexoesGridActionsRenderer,
+  type BdConexoesGridContext,
+} from './bd-conexoes-grid-actions.renderer';
+import {
+  BdEstacsGridActionsRenderer,
+  type BdEstacsGridContext,
+} from './bd-estacs-grid-actions.renderer';
+
+ModuleRegistry.registerModules([AllCommunityModule]);
+
+/** Textos do AG Grid usados nesta tela (paginação e overlays) em pt-BR. */
+const GRID_LOCALE_PT: Record<string, string> = {
+  page: 'Página',
+  of: 'de',
+  to: 'a',
+  more: 'mais',
+  pageLastRowUnknown: '?',
+  firstPage: 'Primeira página',
+  previousPage: 'Página anterior',
+  nextPage: 'Próxima página',
+  lastPage: 'Última página',
+  pageSizeSelectorLabel: 'Linhas por página:',
+  ariaPageSizeSelectorLabel: 'Linhas por página',
+  loadingOoo: 'Carregando...',
+  noRowsToShow: 'Nenhuma conexão para exibir.',
+};
+
+function escapeHtml(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 const ABAS: ReadonlyArray<{ id: AbaBancoDados; rotulo: string }> = [
   { id: 'visao', rotulo: 'Visão geral' },
@@ -52,6 +103,7 @@ const ABAS: ReadonlyArray<{ id: AbaBancoDados; rotulo: string }> = [
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
+    AgGridAngular,
     BdVisaoGeralComponent,
     BdMigracoesComponent,
     BdBackupsComponent,
@@ -78,37 +130,267 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   readonly transferindo = signal(false);
   readonly excluindoId = signal<number | null>(null);
   readonly limpandoId = signal<number | null>(null);
-  readonly menuAbertoId = signal<number | null>(null);
   readonly migrandoId = signal<number | null>(null);
   readonly migrandoTodos = signal(false);
   readonly lista = signal<BancoDadosConexao[]>([]);
   readonly opcoes = signal<BancoDadosConexaoOpcoes | null>(null);
   readonly catalogoEstacionamentos = signal<EstacionamentoSelect[]>([]);
 
-  /** Paginação client-side da grade de conexões. */
-  readonly numeroPagina = signal(1);
-  readonly tamanhoPagina = signal(10);
-  readonly opcoesTamanhoPagina = [5, 10, 20, 50] as const;
+  /* ---------- AG Grid (mesmo padrão do agendar-page) ---------- */
+  private readonly tema = inject(ThemeService);
+  private readonly temaCfg = toSignal(this.tema.theme$, {
+    initialValue: this.tema.getCurrentTheme(),
+  });
 
-  readonly totalCount = computed(() => this.lista().length);
-  readonly totalPaginas = computed(() =>
-    Math.max(1, Math.ceil(this.totalCount() / Math.max(this.tamanhoPagina(), 1)))
-  );
-  readonly listaPaginada = computed(() => {
-    const page = Math.min(this.numeroPagina(), this.totalPaginas());
-    const size = this.tamanhoPagina();
-    const start = (page - 1) * size;
-    return this.lista().slice(start, start + size);
+  /** Tema JS do AG Grid acompanhando o modo claro/escuro do sistema. */
+  readonly gridTheme = computed(() => {
+    const mode = this.temaCfg().mode;
+    const claro =
+      mode === 'light' ||
+      (mode === 'auto' &&
+        typeof window !== 'undefined' &&
+        !!window.matchMedia?.('(prefers-color-scheme: light)').matches);
+    return themeQuartz.withPart(claro ? colorSchemeLight : colorSchemeDark).withParams({
+      fontFamily: 'inherit',
+      fontSize: 13,
+      headerFontSize: 12,
+      headerFontWeight: 700,
+      borderRadius: 6,
+      wrapperBorderRadius: 10,
+      spacing: 6,
+    });
   });
-  readonly intervaloExibicao = computed(() => {
-    const total = this.totalCount();
-    if (total === 0) return { de: 0, ate: 0 };
-    const page = Math.min(this.numeroPagina(), this.totalPaginas());
-    const size = this.tamanhoPagina();
-    const de = (page - 1) * size + 1;
-    const ate = Math.min(page * size, total);
-    return { de, ate };
-  });
+
+  /** Filtro rápido (campo de busca acima da grade). */
+  readonly filtroRapido = signal('');
+
+  readonly conexoesGridContext: BdConexoesGridContext = {
+    migrandoId: () => this.migrandoId(),
+    limpandoId: () => this.limpandoId(),
+    excluindoId: () => this.excluindoId(),
+    podeExcluirBanco: (item) => this.podeExcluirBanco(item),
+    editar: (item) => this.openEditar(item),
+    estacionamentos: (item) => this.openEstacionamentos(item),
+    migrations: (item) => this.openMigrations(item),
+    migrar: (item) => this.migrarConexao(item),
+    transferir: (item) => this.openTransferir(item),
+    limpar: (item) => this.limparDados(item),
+    excluir: (item) => this.excluirBanco(item),
+  };
+
+  readonly conexoesColumnDefs: ColDef<BancoDadosConexao>[] = [
+    {
+      headerName: 'Nome',
+      field: 'nome',
+      flex: 1.3,
+      minWidth: 110,
+      wrapText: true,
+      autoHeight: true,
+    },
+    {
+      headerName: 'Ambiente',
+      colId: 'ambiente',
+      flex: 0.9,
+      minWidth: 105,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
+        p.data ? this.ambienteLabel[p.data.ambiente] || String(p.data.ambiente) : '',
+    },
+    {
+      headerName: 'Host / Database',
+      colId: 'servidor',
+      flex: 1.7,
+      minWidth: 150,
+      wrapText: true,
+      autoHeight: true,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
+        p.data ? `${this.hostPorta(p.data)} ${p.data.nomeBanco ?? ''}`.trim() : '',
+      cellRenderer: (p: ICellRendererParams<BancoDadosConexao>) =>
+        p.data
+          ? `<span class="bd-grid__host">${escapeHtml(this.hostPorta(p.data))}</span>` +
+            `<span class="bd-grid__db">${escapeHtml(p.data.nomeBanco)}</span>`
+          : '',
+      cellClass: 'bd-grid__servidor',
+    },
+    {
+      headerName: 'Tipo',
+      colId: 'tipo',
+      flex: 0.8,
+      minWidth: 90,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
+        p.data ? this.tipoLabel[p.data.tipoBanco] || String(p.data.tipoBanco) : '',
+    },
+    {
+      headerName: 'Estac.',
+      headerTooltip: 'Estacionamentos vinculados',
+      colId: 'estacionamentos',
+      width: 78,
+      minWidth: 70,
+      cellClass: 'bd-grid__num',
+      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
+        p.data?.quantidadeEstacionamentos ?? p.data?.estacionamentos?.length ?? 0,
+    },
+    {
+      headerName: 'Migr.',
+      headerTooltip: 'Migrations registradas',
+      colId: 'migrations',
+      width: 76,
+      minWidth: 70,
+      cellClass: 'bd-grid__num',
+      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) => p.data?.migration?.length ?? 0,
+    },
+    {
+      headerName: 'Ativo',
+      colId: 'ativo',
+      width: 78,
+      minWidth: 70,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) => (p.data?.ativo ? 'Sim' : 'Não'),
+    },
+    {
+      headerName: 'Criado por',
+      colId: 'criadoPor',
+      flex: 0.9,
+      minWidth: 90,
+      wrapText: true,
+      autoHeight: true,
+      cellClass: 'bd-grid__meta',
+      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
+        this.labelAutor(p.data?.criadoPorNome, p.data?.criadoPorUsuarioId),
+    },
+    {
+      headerName: 'Alterado por',
+      colId: 'alteradoPor',
+      flex: 0.9,
+      minWidth: 90,
+      wrapText: true,
+      autoHeight: true,
+      cellClass: 'bd-grid__meta',
+      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
+        this.labelAutor(p.data?.alteradoPorNome, p.data?.alteradoPorUsuarioId),
+    },
+    {
+      headerName: 'Ações',
+      colId: 'acoes',
+      pinned: 'right',
+      width: 64,
+      minWidth: 64,
+      maxWidth: 64,
+      sortable: false,
+      resizable: false,
+      suppressHeaderMenuButton: true,
+      getQuickFilterText: () => '',
+      cellRenderer: BdConexoesGridActionsRenderer,
+    },
+  ];
+
+  readonly defaultColDef: ColDef = {
+    sortable: true,
+    filter: false,
+    resizable: true,
+    suppressMovable: true,
+  };
+
+  readonly conexoesGridOptions: GridOptions<BancoDadosConexao> = {
+    animateRows: false,
+    suppressCellFocus: true,
+    headerHeight: 40,
+    rowHeight: 46,
+    pagination: true,
+    paginationPageSize: 10,
+    paginationPageSizeSelector: [5, 10, 20, 50],
+    localeText: GRID_LOCALE_PT,
+    getRowId: (p) => String(p.data.id),
+    tooltipShowDelay: 300,
+  };
+
+  readonly estacsGridContext: BdEstacsGridContext = {
+    salvandoVinculo: () => this.salvandoVinculo(),
+    excluindoTudoId: () => this.excluindoTudoId(),
+    editar: (e) => this.openEditarVinculo(e),
+    excluirTudo: (e) => this.abrirExcluirTudo(e),
+  };
+
+  readonly estacsColumnDefs: ColDef<BancoDadosConexaoEstacionamento>[] = [
+    { headerName: 'Id', field: 'estacionamentoId', width: 72, minWidth: 64, cellClass: 'bd-grid__num' },
+    {
+      headerName: 'Descrição',
+      colId: 'descricao',
+      flex: 1.4,
+      minWidth: 130,
+      wrapText: true,
+      autoHeight: true,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
+        p.data?.descricao || p.data?.codExportacao || '',
+    },
+    {
+      headerName: 'Fantasia',
+      colId: 'fantasia',
+      flex: 1,
+      minWidth: 100,
+      wrapText: true,
+      autoHeight: true,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
+        p.data?.fantasia || '—',
+    },
+    {
+      headerName: 'Cidade',
+      colId: 'cidade',
+      flex: 1,
+      minWidth: 100,
+      wrapText: true,
+      autoHeight: true,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
+        p.data ? `${p.data.cidade || '—'}${p.data.estado ? '/' + p.data.estado : ''}` : '',
+    },
+    {
+      headerName: 'Isolamento',
+      colId: 'isolamento',
+      width: 110,
+      minWidth: 96,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
+        p.data ? this.isolationLabel[p.data.isolationMode] || String(p.data.isolationMode) : '',
+    },
+    {
+      headerName: 'Ativo',
+      colId: 'ativo',
+      width: 76,
+      minWidth: 68,
+      valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
+        p.data?.ativo ? 'Sim' : 'Não',
+    },
+    {
+      headerName: 'Ações',
+      colId: 'acoes',
+      pinned: 'right',
+      width: 196,
+      minWidth: 196,
+      sortable: false,
+      resizable: false,
+      suppressHeaderMenuButton: true,
+      cellRenderer: BdEstacsGridActionsRenderer,
+    },
+  ];
+
+  readonly estacsGridOptions: GridOptions<BancoDadosConexaoEstacionamento> = {
+    animateRows: false,
+    suppressCellFocus: true,
+    headerHeight: 38,
+    rowHeight: 44,
+    domLayout: 'autoHeight',
+    suppressColumnVirtualisation: true,
+    localeText: { ...GRID_LOCALE_PT, noRowsToShow: 'Nenhum estacionamento vinculado.' },
+    getRowId: (p) => p.data.codExportacao,
+  };
+
+  /** Esconde colunas secundárias quando a própria grade fica estreita (evita rolagem horizontal). */
+  onConexoesGridSizeChanged(e: GridSizeChangedEvent<BancoDadosConexao>): void {
+    const w = e.clientWidth;
+    e.api.setColumnsVisible(['criadoPor', 'alteradoPor'], w >= 980);
+    e.api.setColumnsVisible(['tipo', 'migrations'], w >= 760);
+  }
+
+  private hostPorta(c: BancoDadosConexao): string {
+    return `${c.host ?? ''}${c.porta ? ':' + c.porta : ''}`;
+  }
 
   readonly modalConexaoOpen = signal(false);
   readonly modoNovo = signal(false);
@@ -256,7 +538,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
 
   selecionarAba(aba: AbaBancoDados): void {
     if (this.aba() === aba) return;
-    this.fecharMenu();
     this.aba.set(aba);
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -380,26 +661,12 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  onTamanhoPaginaChange(raw: string | number): void {
-    const n = Number(raw);
-    if (!Number.isFinite(n) || n <= 0) return;
-    this.tamanhoPagina.set(n);
-    this.numeroPagina.set(1);
-  }
-
-  irParaPagina(pagina: number): void {
-    const p = Math.max(1, Math.min(pagina, this.totalPaginas()));
-    this.numeroPagina.set(p);
-    this.fecharMenu();
-  }
-
   carregar(): void {
     this.loading.set(true);
     this.erro.set(null);
     this.api.listar().subscribe({
       next: (lista) => {
         this.lista.set(lista ?? []);
-        this.numeroPagina.set(1);
         this.loading.set(false);
         const id = this.conexaoEstacs()?.id;
         if (id) {
@@ -907,38 +1174,9 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     return item.ambiente === 1 || item.ambiente === 2;
   }
 
-  isMenuOpen(id: number): boolean {
-    return this.menuAbertoId() === id;
-  }
-
-  toggleMenu(id: number, event?: Event): void {
-    event?.stopPropagation();
-    if (this.menuAbertoId() === id) {
-      this.fecharMenu();
-      return;
-    }
-    this.menuAbertoId.set(id);
-  }
-
-  fecharMenu(): void {
-    if (this.menuAbertoId() == null) return;
-    this.menuAbertoId.set(null);
-  }
-
-  @HostListener('document:click')
-  onDocumentClickFecharMenu(): void {
-    this.fecharMenu();
-  }
-
-  /** Esc fecha o menu de ações e, depois, o modal aberto (respeitando operações em andamento). */
+  /** Esc fecha o modal aberto (respeitando operações em andamento). O mat-menu trata o próprio Esc. */
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    const menuId = this.menuAbertoId();
-    if (menuId != null) {
-      this.fecharMenu();
-      (document.getElementById(`bd-acoes-${menuId}`) as HTMLElement | null)?.focus();
-      return;
-    }
     if (this.dialog.openDialogs.length) return; // MatDialog trata o próprio Esc.
     if (this.modalConexaoOpen()) this.closeModalConexao();
     else if (this.modalTransferOpen()) this.closeModalTransfer();
@@ -951,11 +1189,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Últimas linhas da página abrem o menu para cima, evitando corte no fim da tela. */
-  menuAbreParaCima(index: number, total: number): boolean {
-    return total > 3 && index >= total - 2;
-  }
-
   labelAutor(nome?: string | null, usuarioId?: number | null): string {
     const n = String(nome ?? '').trim();
     if (n) return n;
@@ -964,7 +1197,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   }
 
   limparDados(item: BancoDadosConexao): void {
-    this.fecharMenu();
     if (item.tipoBanco !== 1) {
       this.toast.error('Limpar dados disponível apenas para SQL Server.');
       return;
@@ -1008,36 +1240,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
           },
         });
     });
-  }
-
-  acaoEditar(item: BancoDadosConexao): void {
-    this.fecharMenu();
-    this.openEditar(item);
-  }
-
-  acaoEstacionamentos(item: BancoDadosConexao): void {
-    this.fecharMenu();
-    this.openEstacionamentos(item);
-  }
-
-  acaoMigrations(item: BancoDadosConexao): void {
-    this.fecharMenu();
-    this.openMigrations(item);
-  }
-
-  acaoMigrar(item: BancoDadosConexao): void {
-    this.fecharMenu();
-    this.migrarConexao(item);
-  }
-
-  acaoTransferir(item: BancoDadosConexao): void {
-    this.fecharMenu();
-    this.openTransferir(item);
-  }
-
-  acaoExcluir(item: BancoDadosConexao): void {
-    this.fecharMenu();
-    this.excluirBanco(item);
   }
 
   migrarConexao(item: BancoDadosConexao): void {

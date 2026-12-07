@@ -76,53 +76,6 @@
   background: var(--surface-2, rgba(255, 255, 255, 0.03));
 }
 
-.bd-paginacao {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.bd-paginacao__info {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-
-.bd-paginacao__botoes {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.bd-page-size {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.bd-page-size__label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.bd-page-size__select {
-  height: 30px;
-  min-width: 64px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border-subtle);
-  background: var(--input-bg, var(--surface));
-  color: var(--text);
-  font: inherit;
-  font-size: 0.8125rem;
-}
-
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -163,83 +116,6 @@
   }
 }
 
-.data-table .meta-col {
-  font-size: 0.7rem;
-  line-height: 1.3;
-  white-space: normal;
-  max-width: 7.5rem;
-  color: var(--muted);
-}
-
-.data-table .acoes-cell {
-  position: relative;
-  width: 1%;
-  white-space: nowrap;
-  padding-top: 4px !important;
-  padding-bottom: 4px !important;
-}
-
-.data-table .table-actions {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.data-table .table-actions .acoes-menu-trigger {
-  width: 32px;
-  min-width: 32px;
-  padding: 0;
-  font-size: 1.125rem;
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-
-.acoes-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 40;
-  min-width: 11.5rem;
-  padding: 6px 0;
-  border-radius: var(--ds-select-radius, 10px);
-  border: 1px solid var(--ds-select-panel-border, var(--border-subtle));
-  background: var(--surface, var(--card-bg, #1a1b26));
-  box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.28));
-}
-
-.acoes-menu__item {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 14px;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.8125rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.acoes-menu__item:hover:not(:disabled) {
-  background: var(--table-row-hover, rgba(255, 255, 255, 0.06));
-}
-
-.acoes-menu__item:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.acoes-menu__item--danger {
-  color: var(--danger, #dc3545);
-  font-weight: 600;
-}
-
-.acoes-menu__item--danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger, #dc3545) 12%, transparent);
-}
-
 .btn-danger {
   background: var(--danger, #dc3545);
   color: #fff;
@@ -256,103 +132,138 @@
   cursor: not-allowed;
 }
 
-.btn:focus-visible,
-.acoes-menu__item:focus-visible {
+.btn:focus-visible {
   outline: 2px solid var(--primary, #5b7cff);
   outline-offset: 2px;
 }
 
-/* ---------- Tabela de conexões / estacionamentos sem rolagem horizontal ---------- */
+/* ---------- Aba Conexões: barra (busca + ações) e AG Grid ---------- */
 
-/* Sem overflow no wrapper: o menu (⋮) posicionado na célula de ações não é cortado. */
-.table-wrap--conexoes,
-.table-wrap--estacs {
-  overflow: visible;
+.tab-content__actions--toolbar {
+  justify-content: space-between;
 }
 
-.table-wrap--conexoes .data-table thead th:first-child,
-.table-wrap--estacs .data-table thead th:first-child {
-  border-top-left-radius: var(--ds-select-radius, 10px);
+.tab-content__actions-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 
-.table-wrap--conexoes .data-table thead th:last-child,
-.table-wrap--estacs .data-table thead th:last-child {
-  border-top-right-radius: var(--ds-select-radius, 10px);
+.bd-busca {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 420px;
+  margin: 0;
 }
 
-.data-table--conexoes,
-.data-table--estacs {
-  th {
-    white-space: normal;
-  }
-
-  .col-texto {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    min-width: 6rem;
-  }
-
-  .col-num {
-    text-align: center;
-    width: 1%;
-  }
-
-  .col-acoes {
-    width: 1%;
-  }
-
-  abbr[title] {
-    text-decoration: none;
-    cursor: help;
-  }
-}
-
-.data-table--conexoes .col-servidor {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-width: 9rem;
-}
-
-.col-servidor__host,
-.col-servidor__db {
-  display: block;
-}
-
-.col-servidor__db {
-  margin-top: 2px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem;
+.bd-busca__ico {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 20px;
   color: var(--muted);
+  pointer-events: none;
 }
 
-.data-table .table-actions--gap {
-  gap: 6px;
+.bd-busca__input {
+  min-height: 40px;
+  padding-left: 38px;
 }
 
-.acoes-menu--up {
-  top: auto;
-  bottom: calc(100% + 4px);
+.bd-grid-wrap {
+  width: 100%;
+  min-width: 0;
 }
 
-/* Colunas secundárias somem antes de surgir rolagem horizontal. */
-@media (max-width: 1279px) {
-  .data-table--conexoes .col-opt-autor {
-    display: none;
+/*
+ * A grade ocupa a altura útil da janela: 100dvh menos topbar, cabeçalho "Gerenciamento",
+ * abas e barra de ações (~320px). A rolagem da página continua no main-content do shell;
+ * linhas além da altura rolam dentro da própria grade (paginação do AG Grid).
+ */
+.bd-grid--conexoes {
+  display: block;
+  width: 100%;
+  height: max(420px, calc(100dvh - 320px));
+}
+
+.bd-grid--estacs {
+  display: block;
+  width: 100%;
+}
+
+:host ::ng-deep .bd-grid {
+  .ag-header-cell-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .ag-cell {
+    display: flex;
+    align-items: center;
+    line-height: 1.35;
+  }
+
+  .ag-cell-wrap-text {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .bd-grid__servidor {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .bd-grid__host,
+  .bd-grid__db {
+    display: block;
+  }
+
+  .bd-grid__db {
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    opacity: 0.75;
+  }
+
+  .bd-grid__num {
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bd-grid__meta {
+    font-size: 0.75rem;
+    opacity: 0.8;
   }
 }
 
-@media (max-width: 1023px) {
-  .data-table--conexoes .col-opt-tipo,
-  .data-table--conexoes .col-opt-migrations {
-    display: none;
-  }
+/* Itens do mat-menu de ações (o painel é renderizado em overlay fora do host). */
+::ng-deep .mat-mdc-menu-item .bd-menu-ico {
+  margin-right: 10px;
+  font-size: 18px;
+  vertical-align: -4px;
 }
 
-/* Último recurso em telas estreitas (celular): rolagem dentro da tabela. */
-@media (max-width: 639px) {
-  .table-wrap--conexoes,
-  .table-wrap--estacs {
-    overflow-x: auto;
+::ng-deep .mat-mdc-menu-item.bd-menu-danger,
+::ng-deep .mat-mdc-menu-item.bd-menu-danger .bd-menu-ico {
+  color: var(--danger, #f06468);
+}
+
+@media (max-width: 760px) {
+  .bd-busca {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .tab-content__actions-end {
+    margin-left: 0;
   }
 }
 
@@ -402,10 +313,6 @@
   margin: 6px 0 0;
   padding-left: 1.1rem;
   color: var(--muted);
-}
-
-.data-table tbody tr.bd-linha-alvo {
-  background: color-mix(in srgb, var(--danger, #dc3545) 10%, transparent);
 }
 
 .loading-msg,

@@ -106,7 +106,44 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     fixture.detectChanges();
   }
 
-  it('renderiza "Excluir tudo" na linha e só habilita a confirmação com a descrição digitada', () => {
+  /** O AG Grid monta as células de forma assíncrona. */
+  async function aguardarGrade(): Promise<void> {
+    for (let i = 0; i < 20 && !el().querySelector('app-bd-estacs-grid-actions button'); i++) {
+      await new Promise((r) => setTimeout(r, 25));
+      fixture.detectChanges();
+    }
+  }
+
+  it('configura as grades AG Grid (colunas, ações fixas à direita, paginação)', () => {
+    const headers = component.conexoesColumnDefs.map((c) => c.headerName);
+    expect(headers).toEqual([
+      'Nome',
+      'Ambiente',
+      'Host / Database',
+      'Tipo',
+      'Estac.',
+      'Migr.',
+      'Ativo',
+      'Criado por',
+      'Alterado por',
+      'Ações',
+    ]);
+    expect(component.conexoesColumnDefs.at(-1)?.pinned).toBe('right');
+    expect(component.conexoesGridOptions.pagination).toBe(true);
+    expect(component.conexoesGridOptions.paginationPageSizeSelector).toEqual([5, 10, 20, 50]);
+    expect(component.estacsColumnDefs.at(-1)?.pinned).toBe('right');
+    expect(el().querySelector('ag-grid-angular.bd-grid--conexoes')).not.toBeNull();
+  });
+
+  it('o contexto da grade de conexões abre o modal Estacionamentos', () => {
+    component.closeModalEstacs();
+    component.conexoesGridContext.estacionamentos(component.lista()[0]);
+    expect(component.modalEstacsOpen()).toBe(true);
+    expect(component.conexaoEstacs()?.id).toBe(7);
+  });
+
+  it('renderiza "Excluir tudo" na linha e só habilita a confirmação com a descrição digitada', async () => {
+    await aguardarGrade();
     botao('Excluir tudo').click();
     fixture.detectChanges();
 

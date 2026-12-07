@@ -119,6 +119,25 @@ export interface ExcluirTudoEstacionamentoResult {
   avisos: string[];
 }
 
+/** GET `/api/BancoDadosConexao/estacionamentos/{estacionamentoId}/tenant-status` */
+export interface EstacionamentoTenantStatus {
+  estacionamentoId: number;
+  codExportacao: string;
+  bancoAcessivel: boolean;
+  existeNoTenant: boolean;
+  estacionamentoIdNoTenant: number | null;
+  mensagem: string;
+}
+
+/** POST `/api/BancoDadosConexao/estacionamentos/{estacionamentoId}/sincronizar-tenant` (sem body) */
+export interface SincronizarTenantResult {
+  estacionamentoId: number;
+  codExportacao: string;
+  criado: boolean;
+  estacionamentoIdNoTenant: number;
+  mensagem: string;
+}
+
 export interface BancoDadosConexaoSelect {
   id: number;
   nome: string;

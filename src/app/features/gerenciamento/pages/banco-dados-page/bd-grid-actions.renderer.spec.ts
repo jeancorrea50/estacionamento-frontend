@@ -12,7 +12,9 @@ import {
 } from './bd-conexoes-grid-actions.renderer';
 import {
   BdEstacsGridActionsRenderer,
+  BdEstacsTenantStatusRenderer,
   type BdEstacsGridContext,
+  type TenantStatusVm,
 } from './bd-estacs-grid-actions.renderer';
 
 function params<T>(data: T, context: unknown): ICellRendererParams<T> {
@@ -34,8 +36,11 @@ describe('BdEstacsGridActionsRenderer', () => {
     const ctx: BdEstacsGridContext = {
       salvandoVinculo: () => salvandoSig(),
       excluindoTudoId: () => excluindoSig(),
+      sincronizandoTenantId: () => null,
+      tenantStatus: () => ({ estado: 'ok', mensagem: '' }),
       editar: vi.fn(),
       excluirTudo: vi.fn(),
+      sincronizar: vi.fn(),
     };
     const fixture = TestBed.createComponent(BdEstacsGridActionsRenderer);
     fixture.componentInstance.agInit(params(estac, ctx));
@@ -126,5 +131,74 @@ describe('BdConexoesGridActionsRenderer', () => {
 
     itens[1].click();
     expect(ctx.estacionamentos).toHaveBeenCalledWith(conexao);
+  });
+});
+
+describe('Grade do modal Estacionamentos — tenant', () => {
+  const estac: BancoDadosConexaoEstacionamento = {
+    codExportacao: 'ABC',
+    estacionamentoId: 42,
+    descricao: 'Pátio Centro',
+    isolationMode: 2,
+    ativo: true,
+  };
+
+  function contexto(status: TenantStatusVm | undefined, sincronizando: number | null = null) {
+    const statusSig = signal(status);
+    const sincSig = signal<number | null>(sincronizando);
+    const ctx: BdEstacsGridContext = {
+      salvandoVinculo: () => false,
+      excluindoTudoId: () => null,
+      sincronizandoTenantId: () => sincSig(),
+      tenantStatus: () => statusSig(),
+      editar: vi.fn(),
+      excluirTudo: vi.fn(),
+      sincronizar: vi.fn(),
+    };
+    return { ctx, statusSig, sincSig };
+  }
+
+  it('badge mostra OK / Ausente / Banco inacessível com a mensagem no tooltip', () => {
+    const { ctx, statusSig } = contexto({ estado: 'ok', mensagem: 'Existe (Id 7).' });
+    const fixture = TestBed.createComponent(BdEstacsTenantStatusRenderer);
+    fixture.componentInstance.agInit(params(estac, ctx));
+    fixture.detectChanges();
+    const badge = () => (fixture.nativeElement as HTMLElement).querySelector('.bd-tenant-badge')!;
+    expect(badge().textContent?.trim()).toBe('OK');
+    expect(badge().getAttribute('title')).toBe('Existe (Id 7).');
+
+    statusSig.set({ estado: 'ausente', mensagem: '' });
+    fixture.detectChanges();
+    expect(badge().textContent?.trim()).toBe('Ausente');
+
+    statusSig.set({ estado: 'inacessivel', mensagem: 'Timeout' });
+    fixture.detectChanges();
+    expect(badge().textContent?.trim()).toBe('Banco inacessível');
+  });
+
+  it('"Sincronizar" só aparece quando ausente e mostra "Sincronizando..." desabilitando a linha', () => {
+    const { ctx, statusSig, sincSig } = contexto({ estado: 'ok', mensagem: '' });
+    const fixture = TestBed.createComponent(BdEstacsGridActionsRenderer);
+    fixture.componentInstance.agInit(params(estac, ctx));
+    fixture.detectChanges();
+    const textos = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).map((b) =>
+        b.textContent?.trim()
+      );
+    expect(textos()).toEqual(['Editar', 'Excluir tudo']);
+
+    statusSig.set({ estado: 'ausente', mensagem: '' });
+    fixture.detectChanges();
+    expect(textos()).toEqual(['Sincronizar', 'Editar', 'Excluir tudo']);
+    ((fixture.nativeElement as HTMLElement).querySelector('button') as HTMLButtonElement).click();
+    expect(ctx.sincronizar).toHaveBeenCalledWith(estac);
+
+    sincSig.set(42);
+    fixture.detectChanges();
+    const botoes = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button')
+    ) as HTMLButtonElement[];
+    expect(botoes[0].textContent?.trim()).toBe('Sincronizando...');
+    expect(botoes.every((b) => b.disabled)).toBe(true);
   });
 });

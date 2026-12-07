@@ -32,6 +32,7 @@ import { SignalrDashboardService } from '../services/signalr-dashboard.service';
 import { SignalrNotificationService } from '../services/signalr-notification.service';
 import { PortariaAlertasStore } from '../../features/movimentos/services/portaria-alertas.store';
 import { AdminEstacionamentoSelectModalComponent } from './admin-estacionamento-select-modal/admin-estacionamento-select-modal.component';
+import { InactivityWarningComponent } from './inactivity-warning/inactivity-warning.component';
 import { decodeJwtPayload } from '../auth/jwt.util';
 import { formatCnpj as formatCnpjCanonical } from '../../features/cadastro/directives/cnpj-format.directive';
 
@@ -57,6 +58,7 @@ interface AccessContext {
     ShellSidebarComponent,
     ShellTopbarComponent,
     AdminEstacionamentoSelectModalComponent,
+    InactivityWarningComponent,
   ],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss'],

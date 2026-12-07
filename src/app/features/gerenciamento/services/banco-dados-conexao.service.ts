@@ -28,6 +28,8 @@ import type {
   LimparDadosBancoResult,
   ExcluirTudoEstacionamentoPayload,
   ExcluirTudoEstacionamentoResult,
+  EstacionamentoTenantStatus,
+  SincronizarTenantResult,
   BackupRealizado,
   MigracoesBanco,
   PainelBackups,
@@ -118,6 +120,46 @@ function normalizeExcluirTudo(
     avisos: Array.isArray(avisosRaw)
       ? avisosRaw.filter((a): a is string => typeof a === 'string' && !!a.trim())
       : [],
+  };
+}
+
+function readNumOrNull(v: unknown): number | null {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function normalizeTenantStatus(
+  raw: Record<string, unknown> | null | undefined,
+  estacionamentoIdFallback: number
+): EstacionamentoTenantStatus {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    estacionamentoId:
+      readNumOrNull(r['estacionamentoId'] ?? r['EstacionamentoId']) ?? estacionamentoIdFallback,
+    codExportacao: String(r['codExportacao'] ?? r['CodExportacao'] ?? ''),
+    bancoAcessivel: Boolean(r['bancoAcessivel'] ?? r['BancoAcessivel'] ?? false),
+    existeNoTenant: Boolean(r['existeNoTenant'] ?? r['ExisteNoTenant'] ?? false),
+    estacionamentoIdNoTenant: readNumOrNull(
+      r['estacionamentoIdNoTenant'] ?? r['EstacionamentoIdNoTenant']
+    ),
+    mensagem: String(r['mensagem'] ?? r['Mensagem'] ?? ''),
+  };
+}
+
+function normalizeSincronizarTenant(
+  raw: Record<string, unknown> | null | undefined,
+  estacionamentoIdFallback: number
+): SincronizarTenantResult {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    estacionamentoId:
+      readNumOrNull(r['estacionamentoId'] ?? r['EstacionamentoId']) ?? estacionamentoIdFallback,
+    codExportacao: String(r['codExportacao'] ?? r['CodExportacao'] ?? ''),
+    criado: Boolean(r['criado'] ?? r['Criado'] ?? false),
+    estacionamentoIdNoTenant:
+      readNumOrNull(r['estacionamentoIdNoTenant'] ?? r['EstacionamentoIdNoTenant']) ?? 0,
+    mensagem: String(r['mensagem'] ?? r['Mensagem'] ?? ''),
   };
 }
 
@@ -376,6 +418,30 @@ export class BancoDadosConexaoService {
         map((body) => {
           throwIfServiceFailure(body);
           return normalizeExcluirTudo(peel<Record<string, unknown>>(body), estacionamentoId);
+        })
+      );
+  }
+
+  /** GET /api/BancoDadosConexao/estacionamentos/{estacionamentoId}/tenant-status */
+  obterTenantStatus(estacionamentoId: number): Observable<EstacionamentoTenantStatus> {
+    return this.http
+      .get<unknown>(`${API}/estacionamentos/${estacionamentoId}/tenant-status`)
+      .pipe(
+        map((body) => {
+          throwIfServiceFailure(body);
+          return normalizeTenantStatus(peel<Record<string, unknown>>(body), estacionamentoId);
+        })
+      );
+  }
+
+  /** POST /api/BancoDadosConexao/estacionamentos/{estacionamentoId}/sincronizar-tenant (sem body) */
+  sincronizarTenant(estacionamentoId: number): Observable<SincronizarTenantResult> {
+    return this.http
+      .post<unknown>(`${API}/estacionamentos/${estacionamentoId}/sincronizar-tenant`, null)
+      .pipe(
+        map((body) => {
+          throwIfServiceFailure(body);
+          return normalizeSincronizarTenant(peel<Record<string, unknown>>(body), estacionamentoId);
         })
       );
   }

@@ -356,7 +356,8 @@
 }
 
 .modal-content--estacs {
-  max-width: 960px;
+  /* Comporta a coluna "No tenant" e o botão Sincronizar sem rolagem horizontal. */
+  max-width: 1120px;
 }
 
 .modal-header {

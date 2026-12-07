@@ -3,7 +3,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { environment } from '../../../../environments/environment';
 import type { ApiError } from '../../../core/api/models';
-import type { ExcluirTudoEstacionamentoResult } from '../models/banco-dados-conexao.models';
+import type {
+  EstacionamentoTenantStatus,
+  ExcluirTudoEstacionamentoResult,
+  SincronizarTenantResult,
+} from '../models/banco-dados-conexao.models';
 import { BancoDadosConexaoService } from './banco-dados-conexao.service';
 
 describe('BancoDadosConexaoService — excluirTudoEstacionamento', () => {
@@ -94,5 +98,84 @@ describe('BancoDadosConexaoService — excluirTudoEstacionamento', () => {
       .flush({ message: 'Estacionamento não encontrado.' }, { status: 404, statusText: 'Not Found' });
 
     expect(status).toBe(404);
+  });
+});
+
+describe('BancoDadosConexaoService — tenant do estacionamento', () => {
+  let service: BancoDadosConexaoService;
+  let httpMock: HttpTestingController;
+  const base = `${environment.API_BASE_URL}/BancoDadosConexao/estacionamentos/42`;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [BancoDadosConexaoService, provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(BancoDadosConexaoService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  it('GET tenant-status desembrulha e normaliza', () => {
+    let res: EstacionamentoTenantStatus | undefined;
+    service.obterTenantStatus(42).subscribe((r) => (res = r));
+
+    const req = httpMock.expectOne(`${base}/tenant-status`);
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      success: true,
+      result: {
+        estacionamentoId: 42,
+        codExportacao: 'ABC',
+        bancoAcessivel: true,
+        existeNoTenant: false,
+        estacionamentoIdNoTenant: null,
+        mensagem: 'Ausente no tenant.',
+      },
+    });
+
+    expect(res).toEqual({
+      estacionamentoId: 42,
+      codExportacao: 'ABC',
+      bancoAcessivel: true,
+      existeNoTenant: false,
+      estacionamentoIdNoTenant: null,
+      mensagem: 'Ausente no tenant.',
+    });
+  });
+
+  it('POST sincronizar-tenant sem body', () => {
+    let res: SincronizarTenantResult | undefined;
+    service.sincronizarTenant(42).subscribe((r) => (res = r));
+
+    const req = httpMock.expectOne(`${base}/sincronizar-tenant`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeNull();
+    req.flush({
+      data: {
+        estacionamentoId: 42,
+        codExportacao: 'ABC',
+        criado: true,
+        estacionamentoIdNoTenant: 7,
+        mensagem: 'Criado.',
+      },
+    });
+
+    expect(res).toEqual({
+      estacionamentoId: 42,
+      codExportacao: 'ABC',
+      criado: true,
+      estacionamentoIdNoTenant: 7,
+      mensagem: 'Criado.',
+    });
+  });
+
+  it('propaga success:false como erro', () => {
+    let msg: string | undefined;
+    service.sincronizarTenant(42).subscribe({ error: (e: { message?: string }) => (msg = e.message) });
+    httpMock
+      .expectOne(`${base}/sincronizar-tenant`)
+      .flush({ success: false, notifications: ['Banco do tenant inacessível.'] });
+    expect(msg).toBe('Banco do tenant inacessível.');
   });
 });

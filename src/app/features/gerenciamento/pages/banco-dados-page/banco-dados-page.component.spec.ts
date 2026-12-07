@@ -56,6 +56,8 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     listarOpcoes: vi.fn(),
     listarEstacionamentos: vi.fn(),
     excluirTudoEstacionamento: vi.fn(),
+    obterTenantStatus: vi.fn(),
+    sincronizarTenant: vi.fn(),
     sugerirNome: vi.fn(),
   };
   const toastMock = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
@@ -65,6 +67,16 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     apiMock.listar.mockReturnValue(of([conexao([ESTAC])]));
     apiMock.listarOpcoes.mockReturnValue(of(null));
     apiMock.listarEstacionamentos.mockReturnValue(of([]));
+    apiMock.obterTenantStatus.mockReturnValue(
+      of({
+        estacionamentoId: 42,
+        codExportacao: 'ABC',
+        bancoAcessivel: true,
+        existeNoTenant: true,
+        estacionamentoIdNoTenant: 7,
+        mensagem: 'Existe no tenant.',
+      })
+    );
 
     TestBed.configureTestingModule({
       imports: [BancoDadosPageComponent],
@@ -224,5 +236,121 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     expect(component.excluirTudoAlvo()).not.toBeNull();
     expect(component.excluindoTudoId()).toBeNull();
     expect(el().querySelector('[role="alert"]')?.textContent).toContain('Confirmação não confere.');
+  });
+});
+
+describe('BancoDadosPageComponent — estacionamento no tenant', () => {
+  let component: BancoDadosPageComponent;
+  const ESTAC_B = { ...ESTAC, codExportacao: 'DEF', estacionamentoId: 43, descricao: 'Pátio Sul' };
+
+  const apiMock = {
+    listar: vi.fn(),
+    listarOpcoes: vi.fn(),
+    listarEstacionamentos: vi.fn(),
+    obterTenantStatus: vi.fn(),
+    sincronizarTenant: vi.fn(),
+    sugerirNome: vi.fn(),
+  };
+  const toastMock = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+
+  function status(id: number, acessivel: boolean, existe: boolean) {
+    return {
+      estacionamentoId: id,
+      codExportacao: '',
+      bancoAcessivel: acessivel,
+      existeNoTenant: existe,
+      estacionamentoIdNoTenant: existe ? 1 : null,
+      mensagem: `msg ${id}`,
+    };
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiMock.listar.mockReturnValue(of([conexao([ESTAC, ESTAC_B])]));
+    apiMock.listarOpcoes.mockReturnValue(of(null));
+    apiMock.listarEstacionamentos.mockReturnValue(of([]));
+
+    TestBed.configureTestingModule({
+      imports: [BancoDadosPageComponent],
+      providers: [
+        { provide: BancoDadosConexaoService, useValue: apiMock },
+        { provide: EstacionamentoService, useValue: { atualizarConexao: vi.fn() } },
+        { provide: ToastService, useValue: toastMock },
+        { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ aba: 'conexoes' }) } },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(BancoDadosPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('ao abrir o modal consulta cada linha em paralelo, tolerando erro por linha', () => {
+    apiMock.obterTenantStatus.mockImplementation((id: number) =>
+      id === 42 ? of(status(42, true, false)) : throwError(() => ({ message: 'Falhou' }))
+    );
+
+    component.openEstacionamentos(component.lista()[0]);
+
+    expect(apiMock.obterTenantStatus).toHaveBeenCalledTimes(2);
+    expect(component.tenantStatus()).toEqual({
+      42: { estado: 'ausente', mensagem: 'msg 42' },
+      43: { estado: 'erro', mensagem: 'Falhou' },
+    });
+  });
+
+  it('mapeia banco inacessível e OK', () => {
+    apiMock.obterTenantStatus.mockImplementation((id: number) =>
+      of(id === 42 ? status(42, false, false) : status(43, true, true))
+    );
+    component.openEstacionamentos(component.lista()[0]);
+    expect(component.tenantStatus()[42].estado).toBe('inacessivel');
+    expect(component.tenantStatus()[43].estado).toBe('ok');
+  });
+
+  it('sincronizar: estado "Sincronizando...", toast de sucesso e reconsulta o status', () => {
+    apiMock.obterTenantStatus.mockReturnValue(of(status(42, true, false)));
+    component.openEstacionamentos(component.lista()[0]);
+
+    const resposta$ = new Subject<{
+      estacionamentoId: number;
+      codExportacao: string;
+      criado: boolean;
+      estacionamentoIdNoTenant: number;
+      mensagem: string;
+    }>();
+    apiMock.sincronizarTenant.mockReturnValue(resposta$);
+    apiMock.obterTenantStatus.mockReturnValue(of(status(42, true, true)));
+
+    component.sincronizarTenant(ESTAC);
+    component.sincronizarTenant(ESTAC); // duplo clique ignorado
+    expect(apiMock.sincronizarTenant).toHaveBeenCalledTimes(1);
+    expect(component.sincronizandoTenantId()).toBe(42);
+
+    resposta$.next({
+      estacionamentoId: 42,
+      codExportacao: 'ABC',
+      criado: true,
+      estacionamentoIdNoTenant: 9,
+      mensagem: '',
+    });
+    resposta$.complete();
+
+    expect(component.sincronizandoTenantId()).toBeNull();
+    expect(toastMock.success).toHaveBeenCalledWith('Estacionamento criado no banco do tenant.');
+    expect(component.tenantStatus()[42].estado).toBe('ok');
+  });
+
+  it('sincronizar com erro mostra a mensagem do backend', () => {
+    apiMock.obterTenantStatus.mockReturnValue(of(status(42, true, false)));
+    component.openEstacionamentos(component.lista()[0]);
+    apiMock.sincronizarTenant.mockReturnValue(throwError(() => ({ message: 'Sem permissão.' })));
+
+    component.sincronizarTenant(ESTAC);
+    expect(toastMock.error).toHaveBeenCalledWith('Sem permissão.');
+    expect(component.sincronizandoTenantId()).toBeNull();
   });
 });

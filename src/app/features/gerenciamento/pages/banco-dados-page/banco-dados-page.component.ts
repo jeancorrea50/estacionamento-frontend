@@ -18,8 +18,16 @@ import {
   type ValueGetterParams,
 } from 'ag-grid-community';
 import { ThemeService } from '../../../../core/services/theme.service';
-import { Observable, Subscription, merge } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, finalize, map, take } from 'rxjs/operators';
+import { Observable, Subscription, forkJoin, merge, of } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  map,
+  take,
+} from 'rxjs/operators';
 import type { ApiError } from '../../../../core/api/models';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import {
@@ -40,6 +48,7 @@ import {
   type BancoDadosConexaoFormPayload,
   type BancoDadosConexaoOpcoes,
   type EstacionamentoSelect,
+  type EstacionamentoTenantStatus,
   type ExcluirTudoEstacionamentoResult,
   type IsolationModeEstacionamento,
   type TipoBancoDados,
@@ -57,7 +66,9 @@ import {
 } from './bd-conexoes-grid-actions.renderer';
 import {
   BdEstacsGridActionsRenderer,
+  BdEstacsTenantStatusRenderer,
   type BdEstacsGridContext,
+  type TenantStatusVm,
 } from './bd-estacs-grid-actions.renderer';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
@@ -302,11 +313,20 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     tooltipShowDelay: 300,
   };
 
+  /* ---------- Situação do estacionamento no banco do tenant ---------- */
+  /** estacionamentoId → situação no tenant (consultada ao abrir o modal). */
+  readonly tenantStatus = signal<Record<number, TenantStatusVm>>({});
+  readonly sincronizandoTenantId = signal<number | null>(null);
+  private tenantStatusSub?: Subscription;
+
   readonly estacsGridContext: BdEstacsGridContext = {
     salvandoVinculo: () => this.salvandoVinculo(),
     excluindoTudoId: () => this.excluindoTudoId(),
+    sincronizandoTenantId: () => this.sincronizandoTenantId(),
+    tenantStatus: (id) => this.tenantStatus()[id],
     editar: (e) => this.openEditarVinculo(e),
     excluirTudo: (e) => this.abrirExcluirTudo(e),
+    sincronizar: (e) => this.sincronizarTenant(e),
   };
 
   readonly estacsColumnDefs: ColDef<BancoDadosConexaoEstacionamento>[] = [
@@ -358,11 +378,20 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
         p.data?.ativo ? 'Sim' : 'Não',
     },
     {
+      headerName: 'No tenant',
+      headerTooltip: 'Estacionamento existe no banco do tenant?',
+      colId: 'tenant',
+      width: 140,
+      minWidth: 120,
+      sortable: false,
+      cellRenderer: BdEstacsTenantStatusRenderer,
+    },
+    {
       headerName: 'Ações',
       colId: 'acoes',
       pinned: 'right',
-      width: 196,
-      minWidth: 196,
+      width: 286,
+      minWidth: 286,
       sortable: false,
       resizable: false,
       suppressHeaderMenuButton: true,
@@ -581,6 +610,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.tenantStatusSub?.unsubscribe();
     this.formWatchSub?.unsubscribe();
     this.sugerirSub?.unsubscribe();
   }
@@ -683,6 +713,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
         if (id) {
           const atual = (lista ?? []).find((x) => x.id === id) ?? null;
           this.conexaoEstacs.set(atual);
+          if (this.modalEstacsOpen()) this.consultarTenantStatus(atual?.estacionamentos ?? []);
         }
       },
       error: (err: ApiError) => {
@@ -790,16 +821,102 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     this.resetExcluirTudo();
     this.ultimoExcluirTudo.set(null);
     this.modalEstacsOpen.set(true);
+    this.consultarTenantStatus(item.estacionamentos ?? []);
   }
 
   closeModalEstacs(): void {
-    if (this.salvandoVinculo() || this.excluindoTudoId() != null) return;
+    if (
+      this.salvandoVinculo() ||
+      this.excluindoTudoId() != null ||
+      this.sincronizandoTenantId() != null
+    ) {
+      return;
+    }
+    this.tenantStatusSub?.unsubscribe();
+    this.tenantStatus.set({});
     this.modalEstacsOpen.set(false);
     this.formVinculoOpen.set(false);
     this.editandoVinculoCod.set(null);
     this.conexaoEstacs.set(null);
     this.resetExcluirTudo();
     this.ultimoExcluirTudo.set(null);
+  }
+
+  /* ---------- Tenant: status e sincronização ---------- */
+
+  private toTenantVm(s: EstacionamentoTenantStatus): TenantStatusVm {
+    const estado = !s.bancoAcessivel ? 'inacessivel' : s.existeNoTenant ? 'ok' : 'ausente';
+    return { estado, mensagem: s.mensagem };
+  }
+
+  /**
+   * Consulta, em paralelo, a situação de cada estacionamento no banco do tenant.
+   * Erro em uma linha não derruba as demais (vira estado "erro" com a mensagem).
+   */
+  consultarTenantStatus(estacs: BancoDadosConexaoEstacionamento[]): void {
+    this.tenantStatusSub?.unsubscribe();
+    const ids = [...new Set(estacs.map((e) => Number(e.estacionamentoId)).filter((id) => id > 0))];
+    if (!ids.length) {
+      this.tenantStatus.set({});
+      return;
+    }
+    const carregando: Record<number, TenantStatusVm> = {};
+    for (const id of ids) carregando[id] = { estado: 'carregando', mensagem: '' };
+    this.tenantStatus.set(carregando);
+
+    this.tenantStatusSub = forkJoin(
+      ids.map((id) =>
+        this.api.obterTenantStatus(id).pipe(
+          map((s) => [id, this.toTenantVm(s)] as const),
+          catchError((err: ApiError) =>
+            of([
+              id,
+              {
+                estado: 'erro',
+                mensagem: err?.message ?? 'Não foi possível consultar o tenant.',
+              } as TenantStatusVm,
+            ] as const)
+          )
+        )
+      )
+    ).subscribe((pares) => this.tenantStatus.set(Object.fromEntries(pares)));
+  }
+
+  private atualizarTenantStatusDe(id: number): void {
+    this.tenantStatus.update((m) => ({ ...m, [id]: { estado: 'carregando', mensagem: '' } }));
+    this.api.obterTenantStatus(id).subscribe({
+      next: (s) => this.tenantStatus.update((m) => ({ ...m, [id]: this.toTenantVm(s) })),
+      error: (err: ApiError) =>
+        this.tenantStatus.update((m) => ({
+          ...m,
+          [id]: { estado: 'erro', mensagem: err?.message ?? 'Não foi possível consultar o tenant.' },
+        })),
+    });
+  }
+
+  sincronizarTenant(e: BancoDadosConexaoEstacionamento): void {
+    const id = Number(e.estacionamentoId);
+    if (!(id > 0) || this.sincronizandoTenantId() != null || this.excluindoTudoId() != null) return;
+
+    this.sincronizandoTenantId.set(id);
+    this.api
+      .sincronizarTenant(id)
+      .pipe(finalize(() => this.sincronizandoTenantId.set(null)))
+      .subscribe({
+        next: (r) => {
+          this.toast.success(
+            r.mensagem ||
+              (r.criado
+                ? 'Estacionamento criado no banco do tenant.'
+                : 'Estacionamento já existia no banco do tenant.')
+          );
+          this.atualizarTenantStatusDe(id);
+        },
+        error: (err: ApiError) => {
+          this.toast.error(err?.message ?? 'Não foi possível sincronizar o estacionamento no tenant.');
+          this.atualizarTenantStatusDe(id);
+        },
+      });
   }
 
   /* ---------- Excluir tudo (estacionamento) ---------- */

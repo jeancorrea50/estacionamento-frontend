@@ -1,11 +1,16 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
+import {
+  ResponsavelFaturamentoFormDialogComponent,
+  type ResponsavelFaturamentoFormDialogResult
+} from '../../../../../cadastro/components/responsavel-faturamento-form-dialog/responsavel-faturamento-form-dialog.component';
+import { ResponsavelFaturamentoLookupFieldComponent } from '../../../../../cadastro/components/responsavel-faturamento-lookup-field/responsavel-faturamento-lookup-field.component';
 import {
   PeriodoDataPickerComponent,
   type PeriodoDataSelecionado
@@ -42,7 +47,8 @@ export interface ConfigCobrancaAcordoDialogData {
     MatInputModule,
     MatSelectModule,
     MatSnackBarModule,
-    PeriodoDataPickerComponent
+    PeriodoDataPickerComponent,
+    ResponsavelFaturamentoLookupFieldComponent
   ],
   templateUrl: './config-cobranca-acordo-dialog.component.html',
   styleUrl: './config-cobranca-acordo-dialog.component.scss'
@@ -51,6 +57,10 @@ export class ConfigCobrancaAcordoDialogComponent {
   readonly ref = inject(MatDialogRef<ConfigCobrancaAcordoDialogComponent, ConfigCobrancaAcordo | undefined>);
   readonly data = inject<ConfigCobrancaAcordoDialogData>(MAT_DIALOG_DATA);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
+
+  /** Abas do diálogo: vagas do acordo e terceiro (pagador sugerido nas destinações). */
+  aba: 'vagas' | 'terceiro' = 'vagas';
 
   readonly mesesAcordo = MESES_ACORDO;
   /** Sentinela só do UI; nunca entra nas vagas/API (meses válidos: 1–12). */
@@ -130,6 +140,34 @@ export class ConfigCobrancaAcordoDialogComponent {
     podarMesesForaDoPeriodoAcordo(this.acordo);
   }
 
+  onTerceiroId(id: number | null): void {
+    this.acordo.terceiroId = id && id > 0 ? id : null;
+    if (!this.acordo.terceiroId) this.acordo.terceiroNome = '';
+  }
+
+  onTerceiroNome(nome: string): void {
+    this.acordo.terceiroNome = (nome || '').trim();
+  }
+
+  /** Cadastra um terceiro novo (mesmo cadastro de responsáveis) e já o seleciona no acordo. */
+  abrirNovoTerceiro(): void {
+    this.dialog
+      .open(ResponsavelFaturamentoFormDialogComponent, {
+        width: '720px',
+        maxWidth: '96vw',
+        autoFocus: false,
+        panelClass: 'cfg-form-dialog-panel',
+        data: {}
+      })
+      .afterClosed()
+      .subscribe((res: ResponsavelFaturamentoFormDialogResult | undefined) => {
+        if (!res?.saved || !res.dto?.id) return;
+        this.acordo.terceiroId = res.dto.id;
+        this.acordo.terceiroNome =
+          (res.dto.nomeFantasia || res.dto.razaoSocial || '').trim() || `Terceiro #${res.dto.id}`;
+      });
+  }
+
   cancelar(): void {
     this.ref.close(undefined);
   }
@@ -141,6 +179,7 @@ export class ConfigCobrancaAcordoDialogComponent {
     if (erros.length) {
       this.erros = erros;
       this.snack.open(erros[0], 'Fechar', { duration: 4500 });
+      this.aba = 'vagas';
       if (!this.acordo.listagens.length) this.acordo.listagens = [novaListagemAcordo()];
       return;
     }

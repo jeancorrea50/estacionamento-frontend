@@ -2,7 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { mergeServiceResultToRoot } from '../../../core/api/utils/service-result.util';
+import {
+  mergeServiceResultToRoot,
+  throwIfServiceFailure,
+} from '../../../core/api/utils/service-result.util';
 import type {
   AmbienteBancoDados,
   BancoDadosConexao,
@@ -23,7 +26,35 @@ import type {
   AuditoriaEvento,
   AuditoriaListaResult,
   LimparDadosBancoResult,
+  ExcluirTudoEstacionamentoPayload,
+  ExcluirTudoEstacionamentoResult,
+  EstacionamentoTenantStatus,
+  SincronizarTenantResult,
+  BackupRealizado,
+  MigracoesBanco,
+  PainelBackups,
+  PainelMigracoes,
+  RestauracaoRealizada,
+  RestaurarPayload,
+  ServidorBancoDados,
 } from '../models/banco-dados-conexao.models';
+
+function normalizeServidor(s: ServidorBancoDados): ServidorBancoDados {
+  return {
+    ...s,
+    volumes: Array.isArray(s.volumes) ? s.volumes : [],
+    bancos: Array.isArray(s.bancos) ? s.bancos : [],
+    quantidadePerfis: Number(s.quantidadePerfis ?? 0) || 0,
+  };
+}
+
+function normalizeMigracoesBanco(m: MigracoesBanco): MigracoesBanco {
+  return {
+    ...m,
+    aplicadas: Number(m.aplicadas ?? 0) || 0,
+    pendentes: Array.isArray(m.pendentes) ? m.pendentes : [],
+  };
+}
 
 const API = `${environment.API_BASE_URL}/BancoDadosConexao`;
 
@@ -63,6 +94,73 @@ function normalizeConexao(item: BancoDadosConexao): BancoDadosConexao {
         .map(normalizeMigrationItem)
     : [];
   return { ...item, migration: list };
+}
+
+function normalizeExcluirTudo(
+  raw: Record<string, unknown> | null | undefined,
+  estacionamentoIdFallback: number
+): ExcluirTudoEstacionamentoResult {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const linhasRaw = r['linhasRemovidas'] ?? r['LinhasRemovidas'];
+  const linhasRemovidas: Record<string, number> = {};
+  if (linhasRaw && typeof linhasRaw === 'object' && !Array.isArray(linhasRaw)) {
+    for (const [k, v] of Object.entries(linhasRaw as Record<string, unknown>)) {
+      linhasRemovidas[k] = Number(v ?? 0) || 0;
+    }
+  }
+  const avisosRaw = r['avisos'] ?? r['Avisos'];
+  return {
+    estacionamentoId:
+      Number(r['estacionamentoId'] ?? r['EstacionamentoId'] ?? estacionamentoIdFallback) ||
+      estacionamentoIdFallback,
+    descricao: String(r['descricao'] ?? r['Descricao'] ?? ''),
+    codExportacao: String(r['codExportacao'] ?? r['CodExportacao'] ?? ''),
+    linhasRemovidas,
+    usuariosRemovidos: Number(r['usuariosRemovidos'] ?? r['UsuariosRemovidos'] ?? 0) || 0,
+    avisos: Array.isArray(avisosRaw)
+      ? avisosRaw.filter((a): a is string => typeof a === 'string' && !!a.trim())
+      : [],
+  };
+}
+
+function readNumOrNull(v: unknown): number | null {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function normalizeTenantStatus(
+  raw: Record<string, unknown> | null | undefined,
+  estacionamentoIdFallback: number
+): EstacionamentoTenantStatus {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    estacionamentoId:
+      readNumOrNull(r['estacionamentoId'] ?? r['EstacionamentoId']) ?? estacionamentoIdFallback,
+    codExportacao: String(r['codExportacao'] ?? r['CodExportacao'] ?? ''),
+    bancoAcessivel: Boolean(r['bancoAcessivel'] ?? r['BancoAcessivel'] ?? false),
+    existeNoTenant: Boolean(r['existeNoTenant'] ?? r['ExisteNoTenant'] ?? false),
+    estacionamentoIdNoTenant: readNumOrNull(
+      r['estacionamentoIdNoTenant'] ?? r['EstacionamentoIdNoTenant']
+    ),
+    mensagem: String(r['mensagem'] ?? r['Mensagem'] ?? ''),
+  };
+}
+
+function normalizeSincronizarTenant(
+  raw: Record<string, unknown> | null | undefined,
+  estacionamentoIdFallback: number
+): SincronizarTenantResult {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    estacionamentoId:
+      readNumOrNull(r['estacionamentoId'] ?? r['EstacionamentoId']) ?? estacionamentoIdFallback,
+    codExportacao: String(r['codExportacao'] ?? r['CodExportacao'] ?? ''),
+    criado: Boolean(r['criado'] ?? r['Criado'] ?? false),
+    estacionamentoIdNoTenant:
+      readNumOrNull(r['estacionamentoIdNoTenant'] ?? r['EstacionamentoIdNoTenant']) ?? 0,
+    mensagem: String(r['mensagem'] ?? r['Mensagem'] ?? ''),
+  };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -300,6 +398,112 @@ export class BancoDadosConexaoService {
           hangfireJobId: (o['hangfireJobId'] ?? o['HangfireJobId']) as string | undefined,
           limpezaEnfileirada: Boolean(o['limpezaEnfileirada'] ?? o['LimpezaEnfileirada'] ?? false),
         };
+      })
+    );
+  }
+
+  /**
+   * POST /api/BancoDadosConexao/estacionamentos/{estacionamentoId}/excluir-tudo
+   * Remove o estacionamento, seus usuários e vínculos (banco do tenant + GtCentral). Irreversível.
+   * `confirmacao` = descrição do estacionamento (ou Id, se vazia) — validada no backend.
+   */
+  excluirTudoEstacionamento(
+    estacionamentoId: number,
+    confirmacao: string
+  ): Observable<ExcluirTudoEstacionamentoResult> {
+    const payload: ExcluirTudoEstacionamentoPayload = { confirmacao };
+    return this.http
+      .post<unknown>(`${API}/estacionamentos/${estacionamentoId}/excluir-tudo`, payload)
+      .pipe(
+        map((body) => {
+          throwIfServiceFailure(body);
+          return normalizeExcluirTudo(peel<Record<string, unknown>>(body), estacionamentoId);
+        })
+      );
+  }
+
+  /** GET /api/BancoDadosConexao/estacionamentos/{estacionamentoId}/tenant-status */
+  obterTenantStatus(estacionamentoId: number): Observable<EstacionamentoTenantStatus> {
+    return this.http
+      .get<unknown>(`${API}/estacionamentos/${estacionamentoId}/tenant-status`)
+      .pipe(
+        map((body) => {
+          throwIfServiceFailure(body);
+          return normalizeTenantStatus(peel<Record<string, unknown>>(body), estacionamentoId);
+        })
+      );
+  }
+
+  /** POST /api/BancoDadosConexao/estacionamentos/{estacionamentoId}/sincronizar-tenant (sem body) */
+  sincronizarTenant(estacionamentoId: number): Observable<SincronizarTenantResult> {
+    return this.http
+      .post<unknown>(`${API}/estacionamentos/${estacionamentoId}/sincronizar-tenant`, null)
+      .pipe(
+        map((body) => {
+          throwIfServiceFailure(body);
+          return normalizeSincronizarTenant(peel<Record<string, unknown>>(body), estacionamentoId);
+        })
+      );
+  }
+
+  /* ------------------------------------------------------------ painel (abas) */
+
+  /** GET painel/servidores — capacidade (disco, memória, bancos) de cada servidor SQL. */
+  painelServidores(): Observable<ServidorBancoDados[]> {
+    return this.http.get<unknown>(`${API}/painel/servidores`).pipe(
+      map((body) => {
+        const raw = peel<unknown>(body);
+        return Array.isArray(raw) ? (raw as ServidorBancoDados[]).map(normalizeServidor) : [];
+      })
+    );
+  }
+
+  /** GET painel/migracoes — aplicadas/pendentes do GtCentral e de cada perfil. */
+  painelMigracoes(): Observable<PainelMigracoes> {
+    return this.http.get<unknown>(`${API}/painel/migracoes`).pipe(
+      map((body) => {
+        const raw = (peel<Partial<PainelMigracoes>>(body) ?? {}) as Partial<PainelMigracoes>;
+        return {
+          central: raw.central ? normalizeMigracoesBanco(raw.central) : null,
+          perfis: Array.isArray(raw.perfis) ? raw.perfis.map(normalizeMigracoesBanco) : [],
+          totalMigrationsGts: Number(raw.totalMigrationsGts ?? 0) || 0,
+        };
+      })
+    );
+  }
+
+  /** GET painel/backups — .bak da pasta de backup do servidor central. */
+  painelBackups(): Observable<PainelBackups> {
+    return this.http.get<unknown>(`${API}/painel/backups`).pipe(
+      map((body) => {
+        const raw = (peel<Partial<PainelBackups>>(body) ?? {}) as Partial<PainelBackups>;
+        return {
+          restauracaoHabilitada: Boolean(raw.restauracaoHabilitada),
+          motivoRestauracaoDesabilitada: raw.motivoRestauracaoDesabilitada ?? null,
+          pastaBackup: String(raw.pastaBackup ?? ''),
+          bancoCentral: String(raw.bancoCentral ?? ''),
+          hostCentral: String(raw.hostCentral ?? ''),
+          erro: raw.erro ?? null,
+          arquivos: Array.isArray(raw.arquivos) ? raw.arquivos : [],
+          bancosDisponiveis: Array.isArray(raw.bancosDisponiveis) ? raw.bancosDisponiveis : [],
+        };
+      })
+    );
+  }
+
+  /** POST painel/backups — backup COPY_ONLY de um banco do servidor central. */
+  realizarBackup(banco: string): Observable<BackupRealizado> {
+    return this.http
+      .post<unknown>(`${API}/painel/backups`, { banco })
+      .pipe(map((body) => peel<BackupRealizado>(body)));
+  }
+
+  /** POST painel/restaurar — só fora da produção (o backend recusa em produção). */
+  restaurar(payload: RestaurarPayload): Observable<RestauracaoRealizada> {
+    return this.http.post<unknown>(`${API}/painel/restaurar`, payload).pipe(
+      map((body) => {
+        const raw = peel<RestauracaoRealizada>(body);
+        return { ...raw, migrationsCentralAplicadas: raw?.migrationsCentralAplicadas ?? [] };
       })
     );
   }

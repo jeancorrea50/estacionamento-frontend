@@ -60,6 +60,9 @@ export interface ConfigCobrancaAcordo {
   vagasCif: ConfigCobrancaVagasAcordo;
   custoExcedente: number | null;
   tipoCobrancaExcedente: number;
+  /** Terceiro do acordo (cadastro de responsáveis): pagador sugerido nas destinações. */
+  terceiroId?: number | null;
+  terceiroNome?: string;
 }
 
 export type ConfigCobrancaTipoPagador = 'transportadora' | 'terceiro';

@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, ChangeDetectorRef, DestroyRef, isDevMode } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, DestroyRef, isDevMode, TemplateRef, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { abrirConfirmacaoCadastro } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { debounceTime, distinctUntilChanged, filter, map, switchMap, of, catchError, finalize, Subject } from 'rxjs';
 import { TransportadoraService } from '../../services/transportadora.service';
 import { VeiculoService } from '../../services/veiculo.service';
@@ -37,23 +38,57 @@ import { ModalBuscaMotoristaComponent } from '../../../movimentos/entrada-saida/
 import { CadastroConfirmDialogComponent } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { PaginatedSearchItem } from '../../../../shared/models/paginated-search.models';
 import { EstSummaryMetricComponent } from '../../components/est-summary-metric/est-summary-metric.component';
-import { TrnStatusCadastroPillComponent } from '../../components/trn-status-cadastro-pill/trn-status-cadastro-pill.component';
 import { TransportadoraViewDialogComponent } from '../../components/transportadora-view-dialog/transportadora-view-dialog.component';
 import { CadastroViewDialogComponent } from '../../components/cadastro-view-dialog/cadastro-view-dialog.component';
 import { ConvidarTransportadoraDialogComponent } from '../../components/convidar-transportadora-dialog/convidar-transportadora-dialog.component';
 import { ConviteTransportadoraService } from '../../services/convite-transportadora.service';
 import {
   isStatusConvitePendente,
+  STATUS_CADASTRO_TRANSPORTADORA_LABEL,
   type StatusCadastroTransportadora,
 } from '../../models/convite-transportadora.models';
 import { formatPlacaDisplay, normalizePlaca, placaCompleta, stripPlacaAlnum } from '../../utils/placa-br';
 import { splitMarcaModelo } from '../../utils/marca-modelo';
 import { parseTipoCarga, TIPO_CARGA_OPCOES, tipoCargaLabel } from '../../../../shared/models/tipo-carga';
 import { cpfCompletoValidator, celularCompletoValidator } from '../../validators/cpf-celular.validator';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridOptions } from 'ag-grid-community';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  GTS_GRID_SERVER_COL_DEF,
+  type GtsPill,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
+import { TrnGridTemplateRenderer, type TrnGridTemplateContext, type TrnGridTemplateParams } from './trn-grid-template.renderer';
 
 export type TransportadoraTab = 'cadastro' | 'frota' | 'motoristas';
 type ModalFrotaTab = 'veiculo' | 'motoristasVinculados';
 type TransportadoraSearchField = 'geral' | 'cnpj' | 'razaoSocial' | 'nomeFantasia' | 'email' | 'id';
+/** Linha da grade de frota: veículo ou linha de detalhe (largura total) com os motoristas vinculados. */
+type FrotaGridRow = { tipo: 'veiculo' | 'detalhe'; veiculo: VeiculoListItemDTO };
+type MotoristaVinculadoFrota = {
+  id: number;
+  nome: string;
+  cnh?: string;
+  validadeCnh?: string;
+  principal: boolean;
+};
+
+/** Mesmos rótulos do `app-trn-status-cadastro-pill` usado antes na tabela. */
+const STATUS_CADASTRO_PILL: Record<StatusCadastroTransportadora, GtsPill> = {
+  Ativa: { label: STATUS_CADASTRO_TRANSPORTADORA_LABEL.Ativa, tone: 'success' },
+  ConviteEnviado: { label: STATUS_CADASTRO_TRANSPORTADORA_LABEL.ConviteEnviado, tone: 'info' },
+  CadastroEmAndamento: { label: STATUS_CADASTRO_TRANSPORTADORA_LABEL.CadastroEmAndamento, tone: 'warning' },
+  AguardandoConclusao: { label: STATUS_CADASTRO_TRANSPORTADORA_LABEL.AguardandoConclusao, tone: 'neutral' },
+  ConviteExpirado: { label: STATUS_CADASTRO_TRANSPORTADORA_LABEL.ConviteExpirado, tone: 'danger' },
+  Inativa: { label: STATUS_CADASTRO_TRANSPORTADORA_LABEL.Inativa, tone: 'danger' },
+};
 
 @Component({
   selector: 'app-cadastro-transportadora-page',
@@ -62,7 +97,6 @@ type TransportadoraSearchField = 'geral' | 'cnpj' | 'razaoSocial' | 'nomeFantasi
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    RouterLink,
     CnpjFormatDirective,
     CpfFormatDirective,
     TelefoneFormatDirective,
@@ -70,8 +104,8 @@ type TransportadoraSearchField = 'geral' | 'cnpj' | 'razaoSocial' | 'nomeFantasi
     PlacaFormatDirective,
     ModalBuscaMotoristaComponent,
     EstSummaryMetricComponent,
-    TrnStatusCadastroPillComponent,
     MatDialogModule,
+    AgGridAngular,
   ],
   templateUrl: './cadastro-transportadora-page.component.html',
   styleUrls: ['./cadastro-transportadora-page.component.scss']
@@ -161,6 +195,277 @@ export class CadastroTransportadoraPageComponent implements OnInit {
   private router = inject(Router);
   private dialog = inject(MatDialog);
 
+  /* ---------- Grades padrão (shared/grid) ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly gridColDefServidor = GTS_GRID_SERVER_COL_DEF;
+  readonly gridColDefCliente = GTS_GRID_DEFAULT_COL_DEF;
+
+  /** Templates da página usados como células/linhas da grade (herdam os estilos desta tela). */
+  @ViewChild('frotaExpandTpl', { static: true })
+  private frotaExpandTpl?: TemplateRef<TrnGridTemplateContext<FrotaGridRow>>;
+  @ViewChild('frotaDetalheTpl', { static: true })
+  private frotaDetalheTpl?: TemplateRef<TrnGridTemplateContext<FrotaGridRow>>;
+  @ViewChild('vinculoMotoristaTpl', { static: true })
+  private vinculoMotoristaTpl?: TemplateRef<TrnGridTemplateContext<MotoristaVinculadoFrota>>;
+
+  /** Listagem de transportadoras — paginação pela API (rodapé da tela). */
+  readonly transportadoraGridOptions = gtsServerPagedGridOptions<TransportadoraListItemDTO>(
+    { emptyMessage: 'Nenhuma transportadora encontrada.' },
+    { getRowId: (p) => String(p.data.id) },
+  );
+  readonly transportadoraColumnDefs: ColDef<TransportadoraListItemDTO>[] = [
+    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' },
+    {
+      headerName: 'Razão social',
+      colId: 'razaoSocial',
+      flex: 2,
+      minWidth: 220,
+      valueGetter: (p) => gtsDash(p.data?.razaoSocial),
+      tooltipValueGetter: (p) => p.data?.razaoSocial?.trim() || null,
+    },
+    {
+      headerName: 'Nome do responsável',
+      colId: 'responsavelNome',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) => gtsDash(p.data?.responsavelNome),
+    },
+    gtsPillColumn<TransportadoraListItemDTO>('Status', (r) => STATUS_CADASTRO_PILL[this.resolveStatus(r)] ?? null, {
+      width: 190,
+      minWidth: 170,
+    }),
+    {
+      headerName: 'Atualização',
+      colId: 'dataAtualizacao',
+      width: 170,
+      valueGetter: (p) => (p.data ? this.formatDataAtualizacaoLista(p.data.dataAtualizacao) : ''),
+    },
+    gtsActionsColumn<TransportadoraListItemDTO>(
+      {
+        mode: 'inline',
+        rowLabel: (r) => 'para transportadora ' + r.id,
+        actions: [
+          { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarTransportadora(r) },
+          {
+            id: 'reenviar',
+            icon: 'send',
+            label: 'Reenviar convite',
+            variant: 'accent',
+            hidden: (r) => !this.isConvitePendente(r) || !this.canGravar,
+            run: (r) => this.reenviarConvite(r),
+          },
+          {
+            id: 'cancelar',
+            icon: 'close',
+            label: 'Cancelar convite',
+            variant: 'danger',
+            hidden: (r) => !this.isConvitePendente(r) || !this.canAlterar,
+            run: (r) => this.cancelarConvite(r),
+          },
+          {
+            id: 'editar',
+            icon: 'edit',
+            label: 'Editar',
+            variant: 'accent',
+            hidden: (r) => this.isConvitePendente(r) || !this.canAlterar,
+            run: (r) => void this.router.navigate([this.transportadorasRoute, 'editar', r.id]),
+          },
+          {
+            id: 'excluir',
+            icon: 'delete',
+            label: 'Excluir',
+            variant: 'danger',
+            hidden: (r) => this.isConvitePendente(r) || !this.canExcluir,
+            run: (r) => this.excluirTransportadoraLista(r),
+          },
+        ],
+      },
+      // No máximo 3 ações visíveis por linha (ver + 2 do convite ou ver + editar/excluir).
+      { width: 138, minWidth: 138, maxWidth: 178 },
+    ),
+  ];
+
+  /**
+   * Frota: lista inteira (até 200) sem paginação; o expansor insere uma linha de largura total
+   * com os motoristas vinculados logo abaixo do veículo (sem ordenação para não separar as linhas).
+   */
+  readonly frotaGridOptions: GridOptions<FrotaGridRow> = gtsGridOptions<FrotaGridRow>(
+    { emptyMessage: 'Nenhum veículo na frota.' },
+    {
+      pagination: false,
+      domLayout: 'autoHeight',
+      isFullWidthRow: (p) => p.rowNode.data?.tipo === 'detalhe',
+      fullWidthCellRenderer: TrnGridTemplateRenderer,
+      fullWidthCellRendererParams: {
+        template: () => this.frotaDetalheTpl,
+      } satisfies TrnGridTemplateParams<FrotaGridRow>,
+      getRowHeight: (p) => (p.data?.tipo === 'detalhe' ? this.alturaDetalheFrota(p.data.veiculo) : undefined),
+    },
+  );
+  readonly frotaColumnDefs: ColDef<FrotaGridRow>[] = [
+    {
+      colId: 'expandir',
+      headerName: '',
+      headerTooltip: 'Expandir motoristas',
+      width: 60,
+      minWidth: 60,
+      maxWidth: 60,
+      resizable: false,
+      cellClass: 'gts-grid__center',
+      cellRenderer: TrnGridTemplateRenderer,
+      cellRendererParams: { template: () => this.frotaExpandTpl } satisfies TrnGridTemplateParams<FrotaGridRow>,
+    },
+    {
+      headerName: 'Placa',
+      colId: 'placa',
+      width: 130,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => (p.data ? this.formatPlacaFrotaGrid(p.data.veiculo.placa) : ''),
+    },
+    {
+      headerName: 'Marca / Modelo',
+      colId: 'marcaModelo',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) => p.data?.veiculo.marcaModelo ?? '',
+    },
+    { headerName: 'Cor', colId: 'cor', width: 120, valueGetter: (p) => p.data?.veiculo.cor ?? '—' },
+    {
+      headerName: 'Ano',
+      colId: 'ano',
+      width: 90,
+      cellClass: 'gts-grid__num',
+      valueGetter: (p) => (p.data ? (p.data.veiculo.anoFabricacao ?? p.data.veiculo.anoModelo ?? '—') : ''),
+    },
+    {
+      headerName: 'Tipo carga',
+      colId: 'tipoCarga',
+      flex: 1,
+      minWidth: 140,
+      valueGetter: (p) => (p.data ? this.labelTipoCarga(p.data.veiculo.tipoCarga) : ''),
+    },
+    gtsPillColumn<FrotaGridRow>('Status', (r) => gtsAtivoPill(r.veiculo.ativo)),
+    gtsActionsColumn<FrotaGridRow>({
+      rowLabel: (r) => 'do veículo ' + r.veiculo.id,
+      actions: [
+        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarVeiculoFrota(r.veiculo) },
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          variant: 'accent',
+          hidden: () => !this.canAlterarVeiculo,
+          run: (r) => this.editarVeiculo(r.veiculo),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          hidden: () => !this.canExcluirVeiculo,
+          run: (r) => this.excluirVeiculo(r.veiculo),
+        },
+      ],
+    }),
+  ];
+  private frotaGridCache: { veiculos: VeiculoListItemDTO[]; chave: string; linhas: FrotaGridRow[] } | null = null;
+
+  /** Aba Motoristas — lista inteira (até 200) com paginação no cliente. */
+  readonly condutorGridOptions = gtsGridOptions<MotoristaListItemDTO>(
+    { emptyMessage: 'Nenhum motorista cadastrado.' },
+    { getRowId: (p) => String(p.data.id) },
+  );
+  readonly condutorColumnDefs: ColDef<MotoristaListItemDTO>[] = [
+    { headerName: 'Nome', field: 'nomeCompleto', flex: 2, minWidth: 200 },
+    {
+      headerName: 'CPF',
+      colId: 'cpf',
+      width: 150,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => (p.data ? this.formatCpfCondutor(p.data.cpf) : ''),
+    },
+    {
+      headerName: 'Telefone',
+      colId: 'telefone',
+      width: 160,
+      valueGetter: (p) => (p.data ? this.formatTelefoneCondutor(p.data.celular) : ''),
+    },
+    {
+      headerName: 'E-mail',
+      colId: 'email',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) => p.data?.email || '—',
+      tooltipValueGetter: (p) => p.data?.email || null,
+    },
+    gtsPillColumn<MotoristaListItemDTO>('Status', (r) => gtsAtivoPill(r.ativo)),
+    gtsActionsColumn<MotoristaListItemDTO>({
+      rowLabel: (r) => 'do motorista ' + r.id,
+      actions: [
+        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarCondutorFrota(r) },
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          variant: 'accent',
+          hidden: () => !this.canAlterarMotorista,
+          run: (r) => this.editarCondutor(r),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          hidden: () => !this.canExcluirMotorista,
+          run: (r) => this.excluirCondutor(r),
+        },
+      ],
+    }),
+  ];
+
+  /** Modal frota — motoristas vinculados ao veículo (lista local, poucas linhas). */
+  readonly vinculoGridOptions = gtsGridOptions<MotoristaVinculadoFrota>(
+    { emptyMessage: 'Nenhum motorista vinculado.' },
+    { pagination: false, domLayout: 'autoHeight' },
+  );
+  readonly vinculoColumnDefs: ColDef<MotoristaVinculadoFrota>[] = [
+    {
+      headerName: 'Motorista',
+      field: 'nome',
+      flex: 2,
+      minWidth: 200,
+      cellRenderer: TrnGridTemplateRenderer,
+      cellRendererParams: {
+        template: () => this.vinculoMotoristaTpl,
+      } satisfies TrnGridTemplateParams<MotoristaVinculadoFrota>,
+    },
+    { headerName: 'CNH', colId: 'cnh', width: 140, valueGetter: (p) => gtsDash(p.data?.cnh) },
+    { headerName: 'Validade CNH', colId: 'validadeCnh', width: 140, valueGetter: (p) => gtsDash(p.data?.validadeCnh) },
+    gtsPillColumn<MotoristaVinculadoFrota>('Principal', (r) => (r.principal ? { label: 'Principal', tone: 'info' } : null), {
+      width: 130,
+    }),
+    gtsActionsColumn<MotoristaVinculadoFrota>({
+      rowLabel: (r) => 'do vínculo com ' + r.nome,
+      actions: [
+        {
+          id: 'principal',
+          icon: 'star',
+          label: 'Definir principal',
+          variant: 'accent',
+          disabled: (r) => r.principal,
+          run: (r) => this.definirVinculoPrincipal(r.id),
+        },
+        {
+          id: 'remover',
+          icon: 'delete',
+          label: 'Remover',
+          variant: 'danger',
+          run: (r) => this.removerVinculoMotorista(r.id),
+        },
+      ],
+    }),
+  ];
+
   activeTab: TransportadoraTab = 'cadastro';
 
   // --- Aba Cadastro (Transportadora) ---
@@ -232,13 +537,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
   frotaMotoristaModalAberto = false;
   frotaMotoristaTexto = '';
   frotaMotoristaLookupContext: 'veiculo' | 'vinculo' = 'veiculo';
-  motoristasVinculadosFrota: Array<{
-    id: number;
-    nome: string;
-    cnh?: string;
-    validadeCnh?: string;
-    principal: boolean;
-  }> = [];
+  motoristasVinculadosFrota: MotoristaVinculadoFrota[] = [];
   /** Opções para quantidade de eixos (modal frota). */
   eixosOpcoes: number[] = [2, 3, 4, 5, 6, 7, 8, 9];
   /** Opções do enum `TipoCarga` do backend. */
@@ -922,7 +1221,16 @@ export class CadastroTransportadoraPageComponent implements OnInit {
       this.toast.error('Convite não encontrado.');
       return;
     }
-    if (!confirm('Cancelar este convite? O link enviado deixará de ser válido.')) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: "Cancelar convite",
+      mensagem: 'Cancelar este convite? O link enviado deixará de ser válido.',
+      confirmLabel: "Cancelar convite",
+    }).subscribe((ok) => {
+      if (ok) this.cancelarConviteConfirmado(id);
+    });
+  }
+
+  private cancelarConviteConfirmado(id: number): void {
     this.conviteService.cancelar(id).subscribe((res) => {
       if (res.ok) {
         this.toast.success(res.message ?? 'Convite cancelado.');
@@ -1142,7 +1450,16 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     if (!this.canExcluir) return;
     const id = this.transportadoraForm.get('id')?.value;
     if (!id) return;
-    if (!confirm('Confirma a exclusão desta transportadora?')) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: "Excluir transportadora",
+      mensagem: 'Confirma a exclusão desta transportadora?',
+      confirmLabel: "Excluir",
+    }).subscribe((ok) => {
+      if (ok) this.excluirTransportadoraConfirmado(id);
+    });
+  }
+
+  private excluirTransportadoraConfirmado(id: number): void {
     this.transportadoraService.excluirTransportadora(id).subscribe({
       next: () => {
         this.transportadoraId = null;
@@ -1161,7 +1478,16 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     if (!this.canExcluir) return;
     const id = item?.id;
     if (!id || id <= 0) return;
-    if (!confirm('Confirma a exclusão desta transportadora?')) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: "Excluir transportadora",
+      mensagem: 'Confirma a exclusão desta transportadora?',
+      confirmLabel: "Excluir",
+    }).subscribe((ok) => {
+      if (ok) this.excluirTransportadoraListaConfirmado(id);
+    });
+  }
+
+  private excluirTransportadoraListaConfirmado(id: number): void {
     this.transportadoraService.excluirTransportadora(id).subscribe({
       next: () => {
         this.toast.success('Transportadora excluída com sucesso.');
@@ -1253,6 +1579,30 @@ export class CadastroTransportadoraPageComponent implements OnInit {
 
   isFrotaExpandLoading(id: number): boolean {
     return this.frotaExpandLoadingIds.has(id);
+  }
+
+  /**
+   * Linhas da grade de frota (veículo + detalhe expandido). Memorizada para não reenviar
+   * `rowData` à grade a cada ciclo de detecção de mudanças.
+   */
+  get frotaGridRows(): FrotaGridRow[] {
+    const chave = [...this.frotaLinhasExpandidas].join(',') + '|' + [...this.frotaExpandLoadingIds].join(',');
+    const cache = this.frotaGridCache;
+    if (cache && cache.veiculos === this.veiculos && cache.chave === chave) return cache.linhas;
+    const linhas: FrotaGridRow[] = [];
+    for (const veiculo of this.veiculos) {
+      linhas.push({ tipo: 'veiculo', veiculo });
+      if (this.frotaLinhasExpandidas.has(veiculo.id)) linhas.push({ tipo: 'detalhe', veiculo });
+    }
+    this.frotaGridCache = { veiculos: this.veiculos, chave, linhas };
+    return linhas;
+  }
+
+  /** Altura da linha de detalhe da frota (título + tabela de motoristas ou mensagem). */
+  private alturaDetalheFrota(v: VeiculoListItemDTO): number {
+    const qtd = v.motoristas?.length ?? 0;
+    if (qtd === 0) return 96;
+    return Math.min(84 + (qtd + 1) * 44, 420);
   }
 
   /**
@@ -1689,8 +2039,17 @@ export class CadastroTransportadoraPageComponent implements OnInit {
 
   excluirVeiculo(veiculo: VeiculoListItemDTO): void {
     if (!this.canExcluirVeiculo) return;
-    if (!confirm('Excluir este veículo?')) return;
     if (veiculo.id <= 0) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: "Excluir veículo",
+      mensagem: 'Excluir este veículo?',
+      confirmLabel: "Excluir",
+    }).subscribe((ok) => {
+      if (ok) this.excluirVeiculoConfirmado(veiculo);
+    });
+  }
+
+  private excluirVeiculoConfirmado(veiculo: VeiculoListItemDTO): void {
     const tid = veiculo.transportadoraId ?? this.transportadoraId;
     if (tid == null || tid <= 0) {
       this.toast.error('Transportadora não identificada para excluir o veículo.');
@@ -2560,6 +2919,8 @@ export class CadastroTransportadoraPageComponent implements OnInit {
         // Atualiza ids de merge na lista em memória para o PUT.
         const idx = this.condutores.findIndex((x) => x.id === c.id);
         if (idx >= 0) {
+          // Nova referência para a grade (rowData) refletir a linha atualizada.
+          this.condutores = [...this.condutores];
           this.condutores[idx] = {
             ...this.condutores[idx],
             email: dto.email ?? this.condutores[idx].email,

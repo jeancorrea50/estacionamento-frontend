@@ -842,6 +842,14 @@ html.theme-dark .estacao-tabs .tab.tab--active {
   box-sizing: border-box;
 }
 
+/* Linha de detalhe da frota na grade AG Grid (linha de largura total). */
+.frota-row-detail-grid {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background: color-mix(in srgb, var(--surface) 92%, var(--est-primary, #3b82f6) 8%);
+}
+
 .frota-motoristas-expand__header {
   display: flex;
   align-items: center;
@@ -1306,6 +1314,12 @@ html.theme-dark .estacao-tabs .tab.tab--active {
   overflow: auto;
   border: 1px solid color-mix(in srgb, var(--border-subtle) 74%, transparent);
   border-radius: 10px;
+}
+
+/* Grade (AG Grid) de motoristas vinculados no modal de frota. */
+.modal-content--frota .frota-vinculos-grid-wrap {
+  max-height: 320px;
+  overflow: auto;
 }
 
 .frota-vinculos__cell-muted {

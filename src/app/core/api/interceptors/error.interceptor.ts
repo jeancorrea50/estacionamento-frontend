@@ -140,9 +140,10 @@ function isViaCepRequest(req: HttpRequest<unknown>): boolean {
   return u.includes('viacep.com.br') || u.includes('/viacep/');
 }
 
-/** Confirmação de e-mail: feedback na própria página. */
+/** Confirmação de e-mail (cadastro ou troca em Meu perfil): feedback na própria página. */
 function isConfirmarEmailRequest(req: HttpRequest<unknown>): boolean {
-  return req.url.toLowerCase().includes('auth/usuario/confirmar-email');
+  const u = req.url.toLowerCase();
+  return u.includes('auth/usuario/confirmar-email') || u.includes('auth/usuario/confirmar-troca-email');
 }
 
 /** Esqueci / redefinir senha: mensagens na própria página (evita toast duplicado). */

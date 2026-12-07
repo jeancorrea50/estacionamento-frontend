@@ -1,9 +1,11 @@
-import { CommonModule, DatePipe } from '@angular/common';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { CommonModule, DatePipe, formatDate } from '@angular/common';
+import { Component, HostListener, LOCALE_ID, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs/operators';
+import { MatDialog } from '@angular/material/dialog';
+import { abrirConfirmacaoCadastro } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import {
   ConviteTransportadoraApiService,
   ConviteTransportadoraDto,
@@ -13,20 +15,111 @@ import { PermissionCacheService } from '../../../../core/services/permission-cac
 import { formatCnpj } from '../../directives/cnpj-format.directive';
 import { formatTelefone } from '../../directives/telefone-format.directive';
 import { formatCep } from '../../directives/cep-format.directive';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, ICellRendererParams } from 'ag-grid-community';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  type GtsPill,
+  gtsActionsColumn,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 
 type StepKey = 1 | 2 | 3 | 4;
 
 @Component({
   selector: 'app-convites-transportadora-page',
   standalone: true,
-  imports: [CommonModule, DatePipe, FormsModule, MatSnackBarModule, RouterLink],
+  imports: [CommonModule, DatePipe, FormsModule, MatSnackBarModule, RouterLink, AgGridAngular],
   templateUrl: './convites-transportadora-page.component.html',
   styleUrls: ['./convites-transportadora-page.component.scss'],
 })
 export class ConvitesTransportadoraPageComponent implements OnInit {
   private readonly api = inject(ConviteTransportadoraApiService);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly permissionCache = inject(PermissionCacheService);
+  private readonly locale = inject(LOCALE_ID);
+
+  /* ---------- Grade padrão (shared/grid) — paginação pela API (rodapé da tela) ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<ConviteTransportadoraDto>(
+    { emptyMessage: 'Nenhum convite encontrado.' },
+    { getRowId: (p) => String(p.data.id), rowHeight: 58 },
+  );
+  readonly columnDefs: ColDef<ConviteTransportadoraDto>[] = [
+    {
+      headerName: 'Responsável',
+      colId: 'responsavel',
+      flex: 1.5,
+      minWidth: 190,
+      valueGetter: (p) => gtsDash(p.data?.responsavelNome),
+      cellRenderer: (p: ICellRendererParams<ConviteTransportadoraDto>) => {
+        const c = p.data;
+        if (!c) return '';
+        const tel = c.responsavelTelefone?.trim()
+          ? `<div class="cvl-grid__sub">${gtsEscapeHtml(this.formatTelefone(c.responsavelTelefone))}</div>`
+          : '';
+        return `<div class="cvl-grid__stack"><strong>${gtsEscapeHtml(gtsDash(c.responsavelNome))}</strong>${tel}</div>`;
+      },
+    },
+    {
+      headerName: 'E-mail',
+      colId: 'emailConvidado',
+      flex: 1.5,
+      minWidth: 190,
+      valueGetter: (p) => p.data?.emailConvidado || '—',
+      tooltipValueGetter: (p) => p.data?.emailConvidado || null,
+    },
+    {
+      headerName: 'Empresa',
+      colId: 'empresa',
+      flex: 1.5,
+      minWidth: 190,
+      valueGetter: (p) => (p.data ? this.nomeEmpresa(p.data) : ''),
+      cellRenderer: (p: ICellRendererParams<ConviteTransportadoraDto>) => {
+        const c = p.data;
+        if (!c) return '';
+        const cnpj = c.cnpj?.trim() ? `<div class="cvl-grid__sub">${gtsEscapeHtml(this.formatCnpj(c.cnpj))}</div>` : '';
+        return `<div class="cvl-grid__stack"><span>${gtsEscapeHtml(this.nomeEmpresa(c))}</span>${cnpj}</div>`;
+      },
+    },
+    gtsPillColumn<ConviteTransportadoraDto>('Status', (c) => this.pillStatus(c.status), { width: 190, minWidth: 170 }),
+    {
+      headerName: 'Etapa',
+      colId: 'etapa',
+      width: 200,
+      minWidth: 180,
+      valueGetter: (p) => (p.data ? this.labelEtapa(p.data.etapaAtual, p.data.status) : ''),
+      cellRenderer: (p: ICellRendererParams<ConviteTransportadoraDto>) => {
+        const c = p.data;
+        if (!c) return '';
+        const pct = this.progressoPercent(c);
+        return (
+          `<div class="cvl-grid__stack cvl-grid__etapa"><span>${gtsEscapeHtml(this.labelEtapa(c.etapaAtual, c.status))}</span>` +
+          `<div class="cvl-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">` +
+          `<span class="cvl-progress__bar" style="width:${pct}%"></span></div></div>`
+        );
+      },
+    },
+    {
+      headerName: 'Criado',
+      colId: 'dataCriacao',
+      width: 150,
+      valueGetter: (p) =>
+        p.data?.dataCriacao ? formatDate(p.data.dataCriacao, 'dd/MM/yyyy HH:mm', this.locale) : '—',
+    },
+    gtsActionsColumn<ConviteTransportadoraDto>({
+      rowLabel: (c) => 'do convite ' + c.id,
+      actions: [
+        { id: 'ver', icon: 'visibility', label: 'Visualizar progresso', run: (c) => this.abrirDetalhe(c) },
+      ],
+    }),
+  ];
 
   formatCnpj(value: string | null | undefined): string {
     return formatCnpj(String(value ?? ''));
@@ -249,7 +342,16 @@ export class ConvitesTransportadoraPageComponent implements OnInit {
     if (this.isConcluido(c.status) || this.isCancelado(c.status) || this.cancelandoId() != null) {
       return;
     }
-    if (!confirm(`Cancelar o convite de ${c.emailConvidado}?`)) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: "Cancelar convite",
+      mensagem: `Cancelar o convite de ${c.emailConvidado}? O link enviado deixará de ser válido.`,
+      confirmLabel: "Cancelar convite",
+    }).subscribe((ok) => {
+      if (ok) this.cancelarConfirmado(c);
+    });
+  }
+
+  private cancelarConfirmado(c: ConviteTransportadoraDto): void {
     this.cancelandoId.set(c.id);
     this.api
       .cancelar(c.id)
@@ -294,6 +396,19 @@ export class ConvitesTransportadoraPageComponent implements OnInit {
 
   trackById(_: number, c: ConviteTransportadoraDto): number {
     return c.id;
+  }
+
+  private nomeEmpresa(c: ConviteTransportadoraDto): string {
+    return c.razaoSocial?.trim() || c.nomeFantasia?.trim() || '—';
+  }
+
+  /** Mesmas regras de cor do `cvl-pill` usado antes na tabela. */
+  private pillStatus(status: string): GtsPill {
+    const label = this.labelStatus(status);
+    if (this.isConcluido(status)) return { label, tone: 'success' };
+    if (this.isExpirado(status)) return { label, tone: 'warning' };
+    if (this.isCancelado(status)) return { label, tone: 'neutral' };
+    return { label, tone: 'info' };
   }
 
   private patchItem(atualizado: ConviteTransportadoraDto): void {

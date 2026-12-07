@@ -3,8 +3,9 @@ import { Subject, forkJoin, of } from 'rxjs';
 import { catchError, map, takeUntil } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { abrirConfirmacaoCadastro } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { EstacionamentoService } from '../../services/estacionamento.service';
 import {
   EstacionamentoSearchField,
@@ -18,8 +19,17 @@ import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { EstSummaryMetricComponent } from '../../components/est-summary-metric/est-summary-metric.component';
-import { EstStatusPillEstacionamentoComponent } from '../../components/est-status-pill-estacionamento/est-status-pill-estacionamento.component';
 import { EstacionamentoViewDialogComponent } from '../../components/estacionamento-view-dialog/estacionamento-view-dialog.component';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, GridReadyEvent, SortChangedEvent } from 'ag-grid-community';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 
 /** Colunas ordenáveis (mapeadas para `Propriedade` na API). */
 type EstacionamentoListaSortCol =
@@ -37,9 +47,8 @@ type EstacionamentoListaSortCol =
   imports: [
     CommonModule,
     FormsModule,
-    RouterLink,
     EstSummaryMetricComponent,
-    EstStatusPillEstacionamentoComponent,
+    AgGridAngular,
   ],
   templateUrl: './estacionamento-list.component.html',
   styleUrls: ['./estacionamento-list.component.scss'],
@@ -78,6 +87,73 @@ export class EstacionamentoListComponent implements OnDestroy {
   /** Ordenação no backend (`Propriedade` + `Sort`). */
   sortCol: EstacionamentoListaSortCol | null = null;
   sortDir: 'Asc' | 'Desc' = 'Asc';
+
+  /* ---------- Grade padrão (shared/grid) — paginação e ordenação pela API ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<EstacionamentoListItemDTO>({
+    emptyMessage: 'Nenhum estacionamento encontrado.',
+  }, {
+    getRowId: (p) => this.trackEstacionamento(p.data),
+    suppressMultiSort: true,
+  });
+  readonly columnDefs: ColDef<EstacionamentoListItemDTO>[] = [
+    this.colOrdenavelApi({ headerName: 'Id', colId: 'id', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' }),
+    this.colOrdenavelApi({ headerName: 'Nome fantasia', colId: 'descricao', field: 'descricao', flex: 1.5, minWidth: 180 }),
+    this.colOrdenavelApi({
+      headerName: 'Nome / Razão social',
+      colId: 'nomeRazaoSocial',
+      field: 'nomeRazaoSocial',
+      flex: 2,
+      minWidth: 200,
+    }),
+    this.colOrdenavelApi({
+      headerName: 'CNPJ',
+      colId: 'cnpj',
+      width: 180,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => (p.data ? this.formatCnpjItem(p.data) : ''),
+    }),
+    this.colOrdenavelApi({
+      headerName: 'Capacidade Veic.',
+      colId: 'capacidadeVeiculo',
+      width: 160,
+      cellClass: 'gts-grid__num',
+      valueGetter: (p) => (p.data ? (p.data.capacidadeVeiculo ?? '—') : ''),
+    }),
+    this.colOrdenavelApi({
+      headerName: 'Tamanho M²',
+      colId: 'tamanhoTerreno',
+      width: 140,
+      cellClass: 'gts-grid__num',
+      valueGetter: (p) => (p.data ? (p.data.tamanhoTerreno?.trim() ? p.data.tamanhoTerreno : '—') : ''),
+    }),
+    gtsPillColumn<EstacionamentoListItemDTO>('Status', (r) => gtsAtivoPill(r.ativo), this.colOrdenavelApi({ colId: 'ativo' })),
+    gtsActionsColumn<EstacionamentoListItemDTO>({
+      rowLabel: (r) => 'para ' + r.descricao,
+      actions: [
+        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarEstacionamento(r) },
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          variant: 'accent',
+          hidden: () => !this.canAlterar,
+          run: (r) => this.editarEstacionamento(r),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: (r) => (this.excluindoId === r.id ? 'Excluindo…' : 'Excluir'),
+          variant: 'danger',
+          hidden: () => !this.canExcluir,
+          disabled: (r) => this.excluindoId === r.id,
+          run: (r) => this.excluir(r),
+        },
+      ],
+    }),
+  ];
+  private gridApi: GridApi<EstacionamentoListItemDTO> | null = null;
 
   constructor() {
     effect(() => {
@@ -159,23 +235,51 @@ export class EstacionamentoListComponent implements OnDestroy {
     });
   }
 
-  /** Cabeçalho clicável: alterna Asc/Desc na mesma coluna. */
-  ordenarPor(col: EstacionamentoListaSortCol): void {
-    if (this.sortCol === col) {
-      this.sortDir = this.sortDir === 'Asc' ? 'Desc' : 'Asc';
-    } else {
-      this.sortCol = col;
-      this.sortDir = 'Asc';
+  /**
+   * Coluna ordenável pela API: o cabeçalho do AG Grid só alterna Asc/Desc (sem "nenhum") e
+   * o comparator neutro mantém a ordem devolvida pelo backend (não reordena só a página atual).
+   */
+  private colOrdenavelApi(
+    col: ColDef<EstacionamentoListItemDTO> & { colId: EstacionamentoListaSortCol }
+  ): ColDef<EstacionamentoListItemDTO> {
+    return { ...col, sortable: true, sortingOrder: ['asc', 'desc'], comparator: () => 0 };
+  }
+
+  onGridReady(event: GridReadyEvent<EstacionamentoListItemDTO>): void {
+    this.gridApi = event.api;
+    // A grade é recriada a cada carga: reaplica o indicador da ordenação atual.
+    if (this.sortCol) {
+      event.api.applyColumnState({
+        state: [{ colId: this.sortCol, sort: this.sortDir === 'Asc' ? 'asc' : 'desc' }],
+        defaultState: { sort: null },
+      });
     }
+  }
+
+  /** Clique no cabeçalho: alterna Asc/Desc na mesma coluna e recarrega pela API. */
+  onSortChanged(event: SortChangedEvent<EstacionamentoListItemDTO>): void {
+    if (event.source !== 'uiColumnSorted') return;
+    const ativa = event.api.getColumnState().find((c) => c.sort === 'asc' || c.sort === 'desc');
+    this.sortCol = (ativa?.colId as EstacionamentoListaSortCol | undefined) ?? null;
+    this.sortDir = ativa?.sort === 'desc' ? 'Desc' : 'Asc';
     this.numeroPagina = 1;
     if (this.toolbar.trigger() > 0) {
       this.carregar();
     }
   }
 
-  sortIndicador(col: EstacionamentoListaSortCol): string {
-    if (this.sortCol !== col) return '';
-    return this.sortDir === 'Asc' ? '↑' : '↓';
+  /** Reflete "Excluindo…"/desabilitado na coluna de ações. */
+  private atualizarAcoesGrid(): void {
+    const api = this.gridApi;
+    if (api && !api.isDestroyed()) {
+      api.refreshCells({ force: true, columns: ['acoes'] });
+    }
+  }
+
+  editarEstacionamento(item: EstacionamentoListItemDTO): void {
+    void this.router.navigate(['/app/cadastro/estacionamento/editar', item.id], {
+      queryParams: this.queryEditar(item),
+    });
   }
 
   private mapSortColToPropriedade(col: EstacionamentoListaSortCol): string {
@@ -337,14 +441,23 @@ export class EstacionamentoListComponent implements OnDestroy {
 
   excluir(item: EstacionamentoListItemDTO): void {
     const label = item.descricao?.trim() || `Id ${item.id}`;
-    if (!confirm(`Excluir o Estacionamento "${label}"? Esta ação não pode ser desfeita.`)) {
-      return;
-    }
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: "Excluir estacionamento",
+      mensagem: `Excluir o estacionamento "${label}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: "Excluir",
+    }).subscribe((ok) => {
+      if (ok) this.excluirConfirmado(item);
+    });
+  }
+
+  private excluirConfirmado(item: EstacionamentoListItemDTO): void {
     this.excluindoId = item.id;
+    this.atualizarAcoesGrid();
     this.EstacionamentoService.excluir(item.id).subscribe({
       next: () => {
         this.ngZone.run(() => {
           this.excluindoId = null;
+          this.atualizarAcoesGrid();
           this.toast.success('Estacionamento excluído.');
           this.carregar();
           this.cdr.markForCheck();
@@ -364,6 +477,7 @@ export class EstacionamentoListComponent implements OnDestroy {
                 : 'Não foi possível excluir o estacionamento.';
             this.toast.error(msg);
             this.excluindoId = null;
+            this.atualizarAcoesGrid();
             this.cdr.markForCheck();
           });
           return;
@@ -372,6 +486,7 @@ export class EstacionamentoListComponent implements OnDestroy {
           next: () => {
             this.ngZone.run(() => {
               this.excluindoId = null;
+              this.atualizarAcoesGrid();
               this.toast.success('Estacionamento excluído.');
               this.carregar();
               this.cdr.markForCheck();
@@ -388,6 +503,7 @@ export class EstacionamentoListComponent implements OnDestroy {
                   : 'Não foi possível excluir o estacionamento.';
               this.toast.error(msg);
               this.excluindoId = null;
+              this.atualizarAcoesGrid();
               this.cdr.markForCheck();
             });
           },

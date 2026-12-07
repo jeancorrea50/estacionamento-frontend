@@ -65,22 +65,12 @@
 
   <span class="tb__spacer"></span>
 
-  <!-- Buscar tela (Ctrl+K) -->
-  <button
-    type="button"
-    class="tb__search"
-    aria-keyshortcuts="Control+K"
-    (click)="abrirBusca.emit()"
-  >
-    <span class="material-symbols-outlined" aria-hidden="true">search</span>
-    <span class="tb__search-txt">Buscar</span>
-    <kbd>Ctrl K</kbd>
-  </button>
+  <!-- Busca de tela fica no menu lateral (Ctrl+K). -->
 
-  <!-- Tema: ícone só, com nome acessível -->
+  <!-- Tema: ícone só, com nome acessível (único acesso ao tema, inclusive no celular) -->
   <button
     type="button"
-    class="tb__icon tb__hide-xs"
+    class="tb__icon"
     [attr.aria-label]="claro() ? 'Mudar para tema escuro' : 'Mudar para tema claro'"
     [matTooltip]="claro() ? 'Tema escuro' : 'Tema claro'"
     (click)="alternarTema()"
@@ -97,7 +87,7 @@
     </span>
   }
 
-  <!-- Usuário: perfil de acesso, pátio, tema e sair -->
+  <!-- Usuário: meu perfil, pátio e sair -->
   <button
     type="button"
     class="tb__user"
@@ -120,6 +110,9 @@
           <small>{{ perfil() }}{{ patio() ? ' · ' + patio()!.nome : '' }}</small>
         </span>
       </div>
+      <button cdkMenuItem type="button" class="tb-pop__item" (cdkMenuItemTriggered)="abrirMeuPerfil()">
+        <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>Meu perfil
+      </button>
       @if (podeTrocarPatio()) {
         <button
           cdkMenuItem
@@ -152,26 +145,6 @@
           }
         </div>
       }
-      <div class="tb-pop__sep" role="separator"></div>
-      <p class="tb-pop__label" id="tb-tema-lbl">Tema</p>
-      <div cdkMenuGroup aria-labelledby="tb-tema-lbl">
-        @for (m of modos; track m.id) {
-          <button
-            cdkMenuItemRadio
-            type="button"
-            class="tb-pop__item"
-            [cdkMenuItemChecked]="modo() === m.id"
-            (cdkMenuItemTriggered)="definirTema(m.id)"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">{{ m.icon }}</span>{{
-              m.label
-            }}
-            @if (modo() === m.id) {
-              <span class="material-symbols-outlined tb-pop__check" aria-hidden="true">check</span>
-            }
-          </button>
-        }
-      </div>
       <div class="tb-pop__sep" role="separator"></div>
       <button
         cdkMenuItem

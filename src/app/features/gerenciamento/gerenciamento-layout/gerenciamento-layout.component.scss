@@ -83,9 +83,21 @@
   box-shadow: var(--shadow-sm);
 }
 
+/*
+ * A rolagem das telas é do `main.main-content` do shell. Aqui a altura não é definida
+ * (o content-container cresce com o conteúdo), então `overflow-y: auto` — e também o
+ * `overflow-x: hidden` global, que força o eixo Y para `auto` — criava um segundo painel
+ * rolável do tamanho do conteúdo: qualquer popup absoluto (ex.: menu ⋮) que passasse da
+ * borda gerava uma barra vertical interna. `clip` corta o X sem virar contêiner de rolagem.
+ */
+.page-container,
+.page-content {
+  overflow: visible;
+  overflow-x: clip;
+}
+
 .page-content {
   flex: 1;
-  overflow-y: auto;
   min-height: 0;
   padding: var(--space-lg, 16px) var(--space-lg, 16px) var(--space-xl, 20px);
 }

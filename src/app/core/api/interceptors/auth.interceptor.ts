@@ -24,6 +24,7 @@ function isPublicAuthUsuarioRoute(req: HttpRequest<unknown>): boolean {
   const u = req.url.toLowerCase();
   return (
     u.includes('auth/usuario/confirmar-email') ||
+    u.includes('auth/usuario/confirmar-troca-email') ||
     u.includes('auth/usuario/login') ||
     u.includes('auth/usuario/esqueci-senha') ||
     u.includes('auth/usuario/redefinir-senha') ||

@@ -29,6 +29,8 @@ import {
 } from '../../features/gerenciamento/services/menu-route-resolver';
 import { nestSubMenusByRouteGeneric } from '../../features/gerenciamento/services/menu-tree.util';
 import { ToastService } from '../api/services/toast.service';
+import { SessionInactivityService } from './session-inactivity.service';
+import { MENSAGEM_LOGOUT_INATIVIDADE } from '../auth/session-inactivity.config';
 
 export type { SessionEstacionamento } from '../auth/session-estacionamento';
 export { SESSION_ESTACIONAMENTO_KEY } from '../auth/session-estacionamento';
@@ -71,13 +73,19 @@ export class AuthService {
     private router: Router,
     private permissionCache: PermissionCacheService,
     private sessionAccess: SessionAccessService,
-    private injector: Injector
+    private injector: Injector,
+    private inactivity: SessionInactivityService
   ) {
     if (this.isLoggedIn()) {
       if (!this.hasValidSession()) {
         this.clearLocalSession();
+      } else if (this.inactivity.expirouDesdeUltimoUso()) {
+        // Navegador/aba reaberto depois do limite de inatividade: encerra já no bootstrap.
+        this.clearLocalSession();
+        // Toast depois do bootstrap (o componente de toast ainda não está inscrito aqui).
+        setTimeout(() => this.mostrarToastErro(MENSAGEM_LOGOUT_INATIVIDADE));
       } else {
-        this.scheduleSessionExpiryWatch();
+        this.iniciarMonitoresDeSessao();
       }
     }
   }
@@ -141,7 +149,7 @@ export class AuthService {
     sessionStorage.setItem('welcomeSeen', 'false');
     this.permissionCache.setKeys(permissionKeys);
     this.sessionAccess.clear();
-    this.scheduleSessionExpiryWatch();
+    this.iniciarMonitoresDeSessao();
 
     return true;
   }
@@ -310,7 +318,7 @@ export class AuthService {
       });
     }
 
-    this.scheduleSessionExpiryWatch();
+    this.iniciarMonitoresDeSessao();
 
     return { success: true };
   }
@@ -335,11 +343,7 @@ export class AuthService {
     this.endingSession = true;
     try {
       if (this.isLoggedIn() || this.getAccessToken()) {
-        try {
-          this.injector.get(ToastService).error(message);
-        } catch {
-          /* Toast opcional se DI ainda não estiver pronto */
-        }
+        this.mostrarToastErro(message);
       }
       this.logout();
     } finally {
@@ -347,10 +351,39 @@ export class AuthService {
     }
   }
 
+  /** Logout por inatividade (prazo de SESSAO_INATIVIDADE esgotado). */
+  logoutDueToInactivity(): void {
+    this.logoutDueToExpiry(MENSAGEM_LOGOUT_INATIVIDADE);
+  }
+
+  private mostrarToastErro(message: string): void {
+    try {
+      this.injector.get(ToastService).error(message);
+    } catch {
+      /* Toast opcional se DI ainda não estiver pronto */
+    }
+  }
+
+  /** Expiração do JWT + controle de inatividade (só com sessão ativa). */
+  private iniciarMonitoresDeSessao(): void {
+    this.scheduleSessionExpiryWatch();
+    if (!this.isLoggedIn()) return;
+    this.inactivity.start({
+      onExpirar: () => this.logoutDueToInactivity(),
+      onLogoutOutraAba: () => {
+        // A outra aba já limpou o storage; aqui só encerra timers e volta ao login.
+        this.clearSessionExpiryWatch();
+        this.clearLocalSession();
+        void this.router.navigate(['/']);
+      },
+    });
+  }
+
   /**
    * Faz logout
    */
   logout(): void {
+    this.inactivity.stop();
     this.clearSessionExpiryWatch();
     this.clearLocalSession();
     void this.router.navigate(['/']);
@@ -368,6 +401,7 @@ export class AuthService {
 
   /** Limpa sessão sem toast (ex.: rota de login com token já expirado). */
   clearLocalSessionForLogin(): void {
+    this.inactivity.stop();
     this.clearSessionExpiryWatch();
     this.clearLocalSession();
   }
@@ -418,6 +452,17 @@ export class AuthService {
   /**
    * Obtém o usuário logado
    */
+  /**
+   * Troca de e-mail confirmada (Meu perfil): atualiza o e-mail da sessão salva quando a troca
+   * foi do próprio usuário logado neste navegador. O claim do JWT só muda no próximo login.
+   */
+  atualizarEmailDaSessao(usuarioId: number, email: string): boolean {
+    const user = this.getLoggedUser();
+    if (!user || !email || String(usuarioId) !== user.nameId) return false;
+    localStorage.setItem(this.LOGGED_USER_KEY, JSON.stringify({ ...user, email }));
+    return true;
+  }
+
   getLoggedUser(): LoggedUser | null {
     const data = localStorage.getItem(this.LOGGED_USER_KEY);
     if (!data) return null;
@@ -674,6 +719,7 @@ export class AuthService {
       cidade?: string | null;
       bairro?: string | null;
       estado?: string | null;
+      telefone?: string | null;
       codExportacao?: string | null;
       ambiente?: number | null;
       ambienteDescricao?: string | null;
@@ -696,6 +742,7 @@ export class AuthService {
             const cidade = String(o['cidade'] ?? o['Cidade'] ?? '').trim();
             const bairro = String(o['bairro'] ?? o['Bairro'] ?? '').trim();
             const estado = String(o['estado'] ?? o['Estado'] ?? '').trim();
+            const telefone = String(o['telefone'] ?? o['Telefone'] ?? '').trim();
             const codExportacao = String(o['codExportacao'] ?? o['CodExportacao'] ?? '').trim();
             const ambienteRaw = o['ambiente'] ?? o['Ambiente'];
             const ambiente =
@@ -722,6 +769,7 @@ export class AuthService {
               cidade: cidade || null,
               bairro: bairro || null,
               estado: estado || null,
+              telefone: telefone || null,
               codExportacao: codExportacao || null,
               ambiente: Number.isFinite(ambiente as number) ? (ambiente as number) : null,
               ambienteDescricao,
@@ -758,7 +806,7 @@ export class AuthService {
       localStorage.setItem(this.LOGGED_USER_KEY, JSON.stringify(user));
     }
 
-    this.scheduleSessionExpiryWatch();
+    this.iniciarMonitoresDeSessao();
   }
 
   isEstacionamentoRole(): boolean {

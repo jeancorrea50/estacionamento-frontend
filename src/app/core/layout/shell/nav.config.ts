@@ -54,6 +54,11 @@ export interface NavItem {
   mobile?: boolean;
   /** Rótulo curto para a barra inferior do celular. */
   curto?: string;
+  /**
+   * A tela (e as telas abaixo dela) só abre com pátio na sessão. Admin/Transportadora sem pátio
+   * escolhe um antes de entrar (patioObrigatorioGuard), antes de qualquer chamada da tela.
+   */
+  exigePatio?: boolean;
 }
 
 export interface NavGroup {
@@ -69,6 +74,7 @@ export const NAV: NavGroup[] = [
     items: [
       {
         id: 'painel',
+        exigePatio: true,
         label: 'Painel do pátio',
         icon: 'space_dashboard',
         route: AGENDAMENTO_PAINEL_ROUTE,
@@ -78,6 +84,7 @@ export const NAV: NavGroup[] = [
       },
       {
         id: 'entrada-saida',
+        exigePatio: true,
         label: 'Entrada e saída',
         icon: 'swap_horiz',
         route: PATIO_ENTRADA_SAIDA_ROUTE,
@@ -87,6 +94,7 @@ export const NAV: NavGroup[] = [
       },
       {
         id: 'movimentacoes',
+        exigePatio: true,
         label: 'Movimentações',
         icon: 'receipt_long',
         route: PATIO_MOVIMENTACOES_ROUTE,
@@ -94,6 +102,7 @@ export const NAV: NavGroup[] = [
       },
       {
         id: 'movimentacoes-relatorio',
+        exigePatio: true,
         label: 'Relatório do pátio',
         icon: 'summarize',
         route: PATIO_MOVIMENTACOES_RELATORIO_ROUTE,
@@ -101,6 +110,7 @@ export const NAV: NavGroup[] = [
       },
       {
         id: 'agendar',
+        exigePatio: true,
         label: 'Agendar',
         icon: 'event_available',
         route: AGENDAR_ROUTE,
@@ -115,6 +125,7 @@ export const NAV: NavGroup[] = [
     items: [
       {
         id: 'destinacao',
+        exigePatio: true,
         label: 'Destinação',
         icon: 'assignment_add',
         route: DESTINACAO_ROUTE,
@@ -123,6 +134,7 @@ export const NAV: NavGroup[] = [
       },
       {
         id: 'janelas',
+        exigePatio: true,
         label: 'Janelas de horário',
         icon: 'schedule',
         route: JANELAS_ROUTE,
@@ -143,6 +155,7 @@ export const NAV: NavGroup[] = [
     items: [
       {
         id: 'financeiro',
+        exigePatio: true,
         label: 'Financeiro',
         icon: 'payments',
         children: [
@@ -287,6 +300,7 @@ export const NAV: NavGroup[] = [
           },
           {
             id: 'horario',
+            exigePatio: true,
             label: 'Horário',
             icon: 'schedule',
             route: '/app/gerenciamento/horario',
@@ -331,6 +345,19 @@ export function navItemMatchesUrl(item: NavItem, url: string): boolean {
     if (r && (url === r || url.startsWith(r + '/'))) return true;
   }
   return (item.children ?? []).some((c) => navItemMatchesUrl(c, url));
+}
+
+/**
+ * True se a URL é de uma tela marcada com `exigePatio` (ou abaixo dela).
+ * Usa o menu completo (não o filtrado pelo login): a regra vale mesmo para telas fora do menu do usuário.
+ */
+export function rotaExigePatio(url: string, groups: NavGroup[] = NAV): boolean {
+  const limpa = url.split(/[?#]/)[0];
+  const exige = (itens: NavItem[]): boolean =>
+    itens.some(
+      (i) => (i.exigePatio && navItemMatchesUrl(i, limpa)) || exige(i.children ?? []),
+    );
+  return groups.some((g) => exige(g.items));
 }
 
 /** Lista plana de destinos navegáveis (busca rápida, trilha, barra inferior). */

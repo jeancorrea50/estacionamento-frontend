@@ -9,6 +9,7 @@ import { ToastService } from '../../../../../core/api/services/toast.service';
 import { PermissionCacheService } from '../../../../../core/services/permission-cache.service';
 import { SessionAccessService } from '../../../../../core/services/session-access.service';
 import { TransportadoraLookupFieldComponent } from '../../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
+import { AcordoDocumentosComponent } from './acordo-documentos/acordo-documentos.component';
 import { mapListaItemToPostInput } from '../../../mappers/configuracao-cobranca.mapper';
 import {
   ModalidadeCobranca,
@@ -30,7 +31,14 @@ import {
 @Component({
   selector: 'app-faturamento-acordos',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, RouterLink, TransportadoraLookupFieldComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatDialogModule,
+    RouterLink,
+    TransportadoraLookupFieldComponent,
+    AcordoDocumentosComponent,
+  ],
   templateUrl: './faturamento-acordos.component.html',
   styleUrls: ['./faturamento-acordos.component.scss'],
 })

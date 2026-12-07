@@ -121,7 +121,7 @@
                 <textarea
                   id="observacao"
                   class="field__input est-field__control est-field__textarea"
-                  formControlName="observacao"
+                  [formControl]="observacaoControl"
                   rows="3"
                   [attr.maxlength]="observacaoMaxLength"
                   placeholder="Opcional"

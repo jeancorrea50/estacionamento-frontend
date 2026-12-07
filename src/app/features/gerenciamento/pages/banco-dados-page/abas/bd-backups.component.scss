@@ -1,0 +1,54 @@
+.bd-linha-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.bd-campo--cresce {
+  flex: 1 1 220px;
+}
+
+.bd-passos {
+  margin: 0 0 0.5rem;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  line-height: 1.45;
+}
+
+.bd-comando {
+  margin-top: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.bd-comando code {
+  flex: 1;
+  min-width: 0;
+}
+
+.bd-restaurar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+.bd-restaurar .bd-card__titulo,
+.bd-restaurar .bd-card__sub {
+  margin-bottom: 0;
+}
+
+.bd-restaurar__acoes {
+  justify-content: flex-end;
+}
+
+.bd-linha-ativa td {
+  background: rgba(239, 68, 68, 0.06);
+}

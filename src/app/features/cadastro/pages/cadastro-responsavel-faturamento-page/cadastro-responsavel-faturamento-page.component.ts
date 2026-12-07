@@ -6,7 +6,6 @@ import { ToastService } from '../../../../core/api/services/toast.service';
 import { ApiError } from '../../../../core/api/models';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { CadastroConfirmDialogComponent } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
-import { EstStatusPillEstacionamentoComponent } from '../../components/est-status-pill-estacionamento/est-status-pill-estacionamento.component';
 import { EstSummaryMetricComponent } from '../../components/est-summary-metric/est-summary-metric.component';
 import {
   ResponsavelFaturamentoFormDialogComponent,
@@ -16,6 +15,16 @@ import { formatCnpj } from '../../directives/cnpj-format.directive';
 import { formatTelefone } from '../../directives/telefone-format.directive';
 import type { ResponsavelFaturamentoListItemDTO } from '../../models/responsavel-faturamento.dto';
 import { ResponsavelFaturamentoService } from '../../services/responsavel-faturamento.service';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 
 @Component({
   selector: 'app-cadastro-responsavel-faturamento-page',
@@ -25,7 +34,7 @@ import { ResponsavelFaturamentoService } from '../../services/responsavel-fatura
     FormsModule,
     MatDialogModule,
     EstSummaryMetricComponent,
-    EstStatusPillEstacionamentoComponent,
+    AgGridAngular,
   ],
   templateUrl: './cadastro-responsavel-faturamento-page.component.html',
   styleUrls: ['./cadastro-responsavel-faturamento-page.component.scss'],
@@ -38,6 +47,73 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
 
   itens: ResponsavelFaturamentoListItemDTO[] = [];
+
+  /* ---------- Grade padrão (shared/grid) — paginação pela API ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<ResponsavelFaturamentoListItemDTO>({
+    emptyMessage: 'Nenhum responsável encontrado.',
+  }, { getRowId: (p) => String(p.data.id) });
+  readonly columnDefs: ColDef<ResponsavelFaturamentoListItemDTO>[] = [
+    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' },
+    {
+      headerName: 'Razão social',
+      colId: 'razaoSocial',
+      flex: 2,
+      minWidth: 200,
+      valueGetter: (p) => p.data?.razaoSocial || '—',
+    },
+    {
+      headerName: 'Nome fantasia',
+      colId: 'nomeFantasia',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) => p.data?.nomeFantasia || '—',
+    },
+    {
+      headerName: 'CNPJ',
+      colId: 'cnpj',
+      width: 180,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => (p.data ? this.formatCnpjItem(p.data.cnpj) : ''),
+    },
+    {
+      headerName: 'Responsável',
+      colId: 'responsavel',
+      flex: 1.5,
+      minWidth: 160,
+      valueGetter: (p) => p.data?.responsavelLegal || '—',
+    },
+    {
+      headerName: 'Telefone',
+      colId: 'telefone',
+      width: 160,
+      valueGetter: (p) =>
+        p.data ? this.formatTelItem(p.data.responsavelTelefone || p.data.telefone) : '',
+    },
+    gtsPillColumn<ResponsavelFaturamentoListItemDTO>('Status', (r) => gtsAtivoPill(r.ativo)),
+    gtsActionsColumn<ResponsavelFaturamentoListItemDTO>({
+      rowLabel: (r) => 'do responsável ' + r.id,
+      actions: [
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          variant: 'accent',
+          hidden: () => !this.canAlterar,
+          run: (r) => this.editar(r),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          hidden: () => !this.canExcluir,
+          run: (r) => this.excluir(r),
+        },
+      ],
+    }),
+  ];
   loadingList = false;
   erroList: string | null = null;
   jaBuscou = false;

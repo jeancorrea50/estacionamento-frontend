@@ -3,7 +3,12 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection
 } from '@angular/core';
-import { NavigationError, provideRouter, withNavigationErrorHandler } from '@angular/router';
+import {
+  NavigationError,
+  TitleStrategy,
+  provideRouter,
+  withNavigationErrorHandler,
+} from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
@@ -16,6 +21,7 @@ import { authInterceptor } from './core/api/interceptors/auth.interceptor';
 import { errorInterceptor } from './core/api/interceptors/error.interceptor';
 import { mutationThrottleInterceptor } from './core/api/interceptors/mutation-throttle.interceptor';
 import { recoverFromChunkLoadFailure } from './core/utils/chunk-load-recovery';
+import { AppTitleStrategy } from './core/routing/app-title.strategy';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -27,6 +33,8 @@ export const appConfig: ApplicationConfig = {
         recoverFromChunkLoadFailure(error.error ?? error);
       })
     ),
+    /** Título da aba: title da rota → rótulo do menu → "GTSistemas" (não fica preso entre telas). */
+    { provide: TitleStrategy, useClass: AppTitleStrategy },
     provideHttpClient(
       withInterceptors([authInterceptor, mutationThrottleInterceptor, errorInterceptor])
     ),

@@ -69,90 +69,14 @@
           </button>
         </div>
 
-        <div class="table-wrap perfis-table-wrap">
-          <table class="data-table perfis-table">
-            <thead>
-              <tr>
-                <th scope="col">Nome</th>
-                <th scope="col">Descrição</th>
-                <th scope="col" class="perfis-col-num">Qtde permissões</th>
-                <th scope="col" class="perfis-col-num">Usuários vinculados</th>
-                <th scope="col">Status</th>
-                <th scope="col">Última atualização</th>
-                <th scope="col" class="perfis-col-actions">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of perfisFiltrados; track trackPerfil(item)) {
-                <tr class="perfis-row">
-                  <td>
-                    <span class="perfis-name">{{ perfilDisplayName(item) }}</span>
-                  </td>
-                  <td>
-                    <span class="perfis-desc">{{ item.normalizedName?.trim() || '—' }}</span>
-                  </td>
-                  <td class="perfis-col-num">{{ getProfilePermissionCount(item) }}</td>
-                  <td class="perfis-col-num">{{ formatUsuariosVinculados(item) }}</td>
-                  <td>
-                    <span
-                      class="perfis-status"
-                      [class.perfis-status--on]="isPerfilAtivoUi(item)"
-                      [class.perfis-status--off]="!isPerfilAtivoUi(item)"
-                    >
-                      <span class="perfis-status__dot" aria-hidden="true"></span>
-                      {{ isPerfilAtivoUi(item) ? 'Ativo' : 'Inativo' }}
-                    </span>
-                  </td>
-                  <td class="perfis-date">{{ formatUltimaAtualizacao(item.ultimaAtualizacao) }}</td>
-                  <td class="perfis-actions-cell">
-                    <div class="perfis-actions" role="group" [attr.aria-label]="'Ações para ' + perfilDisplayName(item)">
-                      <button
-                        type="button"
-                        class="perfis-icon-btn"
-                        (click)="openVisualizar(item)"
-                        title="Visualizar"
-                        aria-label="Visualizar perfil"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="perfis-icon-btn"
-                        (click)="openEditar(item)"
-                        title="Editar"
-                        aria-label="Editar perfil"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="perfis-icon-btn"
-                        (click)="openDuplicar(item)"
-                        title="Duplicar"
-                        aria-label="Duplicar perfil"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="perfis-icon-btn perfis-icon-btn--danger"
-                        (click)="openExcluir(item)"
-                        title="Excluir"
-                        aria-label="Excluir perfil"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="7" class="perfis-empty-row">Nenhum perfil corresponde aos filtros atuais.</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <ag-grid-angular
+          class="gts-grid gts-grid--fill"
+          [theme]="gridTheme()"
+          [rowData]="perfisFiltradosGrid"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+        />
       </div>
     }
   }

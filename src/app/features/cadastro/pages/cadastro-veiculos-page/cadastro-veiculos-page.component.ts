@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { abrirConfirmacaoCadastro } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { CadastroViewDialogComponent } from '../../components/cadastro-view-dialog/cadastro-view-dialog.component';
 import { VeiculoService } from '../../services/veiculo.service';
 import { TransportadoraService } from '../../services/transportadora.service';
@@ -14,7 +15,6 @@ import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { EstSummaryMetricComponent } from '../../components/est-summary-metric/est-summary-metric.component';
-import { EstStatusPillEstacionamentoComponent } from '../../components/est-status-pill-estacionamento/est-status-pill-estacionamento.component';
 import { ModalBuscaMotoristaComponent } from '../../../movimentos/entrada-saida/components/modal-busca-motorista/modal-busca-motorista.component';
 import { PaginatedSearchItem } from '../../../../shared/models/paginated-search.models';
 import { formatPlacaDisplay, normalizePlaca, placaCompleta } from '../../utils/placa-br';
@@ -22,6 +22,20 @@ import { splitMarcaModelo } from '../../utils/marca-modelo';
 import { parseTipoCarga, TIPO_CARGA_OPCOES, tipoCargaLabel } from '../../../../shared/models/tipo-carga';
 import { formatCpf } from '../../directives/cpf-format.directive';
 import { CADASTRO_TRANSPORTADORAS_ROUTE } from '../../cadastro-rotas';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsEscapeHtml,
+  gtsGridOptions,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
+import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
 
 type VeiculoSearchField = 'geral' | 'placa';
 
@@ -43,7 +57,8 @@ type MotoristaVinculoUi = {
     PlacaFormatDirective,
     ModalBuscaMotoristaComponent,
     EstSummaryMetricComponent,
-    EstStatusPillEstacionamentoComponent,
+    AgGridAngular,
+    TransportadoraLookupFieldComponent,
   ],
   templateUrl: './cadastro-veiculos-page.component.html',
   styleUrls: ['./cadastro-veiculos-page.component.scss'],
@@ -78,6 +93,124 @@ export class CadastroVeiculosPageComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   veiculos: VeiculoListItemDTO[] = [];
+
+  /* ---------- Grade padrão (shared/grid) — paginação pela API ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<VeiculoListItemDTO>({
+    emptyMessage: 'Nenhum veículo encontrado.',
+  }, { getRowId: (p) => String(p.data.id) });
+  readonly columnDefs: ColDef<VeiculoListItemDTO>[] = [
+    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' },
+    {
+      headerName: 'Placa',
+      colId: 'placa',
+      width: 130,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => (p.data ? this.formatPlacaFrotaGrid(p.data.placa) : ''),
+    },
+    {
+      headerName: 'Marca / Modelo',
+      colId: 'marcaModelo',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) => p.data?.marcaModelo || '—',
+    },
+    { headerName: 'Cor', colId: 'cor', width: 120, valueGetter: (p) => p.data?.cor || '—' },
+    {
+      headerName: 'Ano',
+      colId: 'ano',
+      width: 100,
+      cellClass: 'gts-grid__num',
+      valueGetter: (p) => (p.data ? (p.data.anoFabricacao ?? p.data.anoModelo ?? '—') : ''),
+    },
+    {
+      headerName: 'Tipo carga',
+      colId: 'tipoCarga',
+      width: 150,
+      valueGetter: (p) => (p.data ? this.labelTipoCarga(p.data.tipoCarga) : ''),
+    },
+    {
+      headerName: 'Transportadora',
+      colId: 'transportadora',
+      flex: 1.5,
+      minWidth: 180,
+      valueGetter: (p) => (p.data ? this.transportadoraLabel(p.data) : ''),
+    },
+    gtsPillColumn<VeiculoListItemDTO>('Status', (r) => gtsAtivoPill(r.ativo)),
+    gtsActionsColumn<VeiculoListItemDTO>({
+      rowLabel: (r) => 'do veículo ' + r.id,
+      actions: [
+        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarVeiculo(r) },
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          variant: 'accent',
+          hidden: () => !this.canAlterar,
+          run: (r) => this.editarVeiculo(r),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          hidden: () => !this.canExcluir,
+          run: (r) => this.excluirVeiculo(r),
+        },
+      ],
+    }),
+  ];
+
+  /* ---------- Grade de motoristas vinculados (modal; lista local, sem paginação) ---------- */
+  readonly vinculosDefaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly vinculosGridOptions = gtsGridOptions<MotoristaVinculoUi>(
+    { emptyMessage: 'Nenhum motorista vinculado.' },
+    { pagination: false, domLayout: 'autoHeight' },
+  );
+  readonly vinculosColumnDefs: ColDef<MotoristaVinculoUi>[] = [
+    {
+      headerName: 'Motorista',
+      field: 'nome',
+      flex: 2,
+      minWidth: 200,
+      cellRenderer: (p: { data?: MotoristaVinculoUi }) =>
+        p.data
+          ? `<span class="frota-vinculo-grid__motorista"><span class="frota-vinculo-item__avatar" aria-hidden="true">${gtsEscapeHtml(
+              this.motoristaIniciais(p.data.nome),
+            )}</span><span>${gtsEscapeHtml(p.data.nome)}</span></span>`
+          : '',
+    },
+    { headerName: 'CNH', colId: 'cnh', width: 140, valueGetter: (p) => p.data?.cnh || '—' },
+    gtsPillColumn<MotoristaVinculoUi>('Principal', (r) =>
+      r.principal ? { label: 'Principal', tone: 'info' } : null,
+    ),
+    gtsActionsColumn<MotoristaVinculoUi>({
+      rowLabel: (r) => 'do motorista ' + r.nome,
+      actions: [
+        {
+          id: 'principal',
+          icon: 'star',
+          label: 'Definir principal',
+          variant: 'accent',
+          hidden: (r) => r.principal || this.veiculoSomenteLeitura,
+          run: (r) => this.definirVinculoPrincipal(r.id),
+        },
+        {
+          id: 'remover',
+          icon: 'delete',
+          label: 'Remover',
+          variant: 'danger',
+          hidden: () => this.veiculoSomenteLeitura,
+          run: (r) => this.removerVinculoMotorista(r.id),
+        },
+      ],
+    }),
+  ];
+
+  /** Nomes escolhidos nos campos de busca de transportadora (id → rótulo). */
+  private readonly nomesTransportadora: Record<number, string> = {};
+  private ultimoNomeTransportadora = '';
   transportadoras: TransportadoraListItemDTO[] = [];
   loadingList = false;
   erroList: string | null = null;
@@ -250,6 +383,38 @@ export class CadastroVeiculosPageComponent implements OnInit {
     return d.length === 11 ? formatCpf(d) : cpf || '—';
   }
 
+  /** Rótulo exibido nos campos de busca de transportadora para o id atual. */
+  nomeTransportadora(id: number | null | undefined): string {
+    if (id == null || id <= 0) return '';
+    return this.nomesTransportadora[id] ?? this.transportadoraLabel({ transportadoraId: id });
+  }
+
+  onTransportadoraNomeSelecionado(nome: string): void {
+    this.ultimoNomeTransportadora = nome;
+  }
+
+  private lembrarTransportadora(id: number | null): number | null {
+    if (id != null && id > 0 && this.ultimoNomeTransportadora) {
+      this.nomesTransportadora[id] = this.ultimoNomeTransportadora;
+    }
+    this.ultimoNomeTransportadora = '';
+    return id;
+  }
+
+  onFiltroTransportadoraChange(id: number | null): void {
+    this.filtroTransportadoraId = this.lembrarTransportadora(id);
+  }
+
+  onFormTransportadoraChange(id: number | null): void {
+    const ctrl = this.veiculoForm.get('transportadoraId');
+    ctrl?.setValue(this.lembrarTransportadora(id));
+    ctrl?.markAsTouched();
+  }
+
+  onImportTransportadoraChange(id: number | null): void {
+    this.importTransportadoraId = this.lembrarTransportadora(id);
+  }
+
   private carregarTransportadoras(): void {
     this.transportadoraService.listarTransportadoras({ NumeroPagina: 1, TamanhoPagina: 500 }).subscribe({
       next: (res) => {
@@ -415,8 +580,17 @@ export class CadastroVeiculosPageComponent implements OnInit {
 
   excluirVeiculo(veiculo: VeiculoListItemDTO): void {
     if (!this.canExcluir) return;
-    if (!confirm('Excluir este veículo?')) return;
     if (veiculo.id <= 0) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: "Excluir veículo",
+      mensagem: 'Excluir este veículo?',
+      confirmLabel: "Excluir",
+    }).subscribe((ok) => {
+      if (ok) this.excluirVeiculoConfirmado(veiculo);
+    });
+  }
+
+  private excluirVeiculoConfirmado(veiculo: VeiculoListItemDTO): void {
     const tid =
       veiculo.transportadoraId ??
       this.resolveTransportadoraIdObrigatoria(this.filtroTransportadoraId);

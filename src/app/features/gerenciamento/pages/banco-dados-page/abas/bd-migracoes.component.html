@@ -1,0 +1,230 @@
+<section class="bd-aba" aria-label="Migrations dos bancos">
+  <div class="bd-toolbar">
+    <div class="bd-toolbar__grupo">
+      <label class="bd-campo bd-campo--inline">
+        <span class="sr-only">Ambiente</span>
+        <select [value]="filtroAmbiente()" (change)="onAmbiente($any($event.target).value)" aria-label="Filtrar por ambiente">
+          <option value="0">Todos os ambientes</option>
+          <option value="1">{{ ambienteLabel[1] }}</option>
+          <option value="2">{{ ambienteLabel[2] }}</option>
+          <option value="3">{{ ambienteLabel[3] }}</option>
+        </select>
+      </label>
+      <label class="bd-campo bd-campo--inline">
+        <span class="sr-only">Buscar</span>
+        <input
+          type="search"
+          placeholder="Buscar banco, host..."
+          [ngModel]="filtroTexto()"
+          (ngModelChange)="filtroTexto.set($event)"
+          aria-label="Buscar banco"
+        />
+      </label>
+      <label class="bd-check-inline">
+        <input type="checkbox" [ngModel]="somenteProblemas()" (ngModelChange)="somenteProblemas.set($event)" />
+        Só pendentes/erros
+      </label>
+    </div>
+    <div class="bd-toolbar__grupo">
+      <button type="button" class="btn btn-secondary btn--sm" [disabled]="carregando()" (click)="recarregar()">
+        {{ carregando() ? 'Verificando...' : 'Verificar de novo' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary btn--sm"
+        [disabled]="migrandoTodos() || migrandoId() !== null"
+        (click)="migrarTodos()"
+      >
+        {{
+          migrandoTodos()
+            ? 'Aplicando...'
+            : filtroAmbiente()
+              ? 'Aplicar pendentes (' + ambienteLabel[filtroAmbiente()] + ')'
+              : 'Aplicar pendentes em todos'
+        }}
+      </button>
+    </div>
+  </div>
+
+  @if (erro()) {
+    <div class="bd-aviso bd-aviso--perigo" role="alert">{{ erro() }}</div>
+  }
+
+  <div class="bd-grid bd-mig-topo">
+    <article class="bd-card">
+      <h3 class="bd-card__titulo">Situação dos bancos</h3>
+      @if (carregando() && !painel()) {
+        <div class="bd-skeleton"></div>
+      } @else {
+        <apx-chart
+          [series]="donutSeries()"
+          [chart]="chartDonut()"
+          [labels]="donutLabels"
+          [colors]="donutCores"
+          [legend]="legenda()"
+          [dataLabels]="{ enabled: false }"
+          [theme]="tema.tema()"
+        ></apx-chart>
+      }
+    </article>
+
+    <article class="bd-card">
+      <h3 class="bd-card__titulo">GtCentral <span class="bd-muted">catálogo + login</span></h3>
+      @if (painel()?.central; as c) {
+        <p class="bd-mig-central__linha">
+          <span [class]="badge(c)">{{ situacaoLabel[situacao(c)] }}</span>
+          <span class="bd-mono">{{ c.nomeBanco }}</span>
+          <span class="bd-muted">em {{ c.host }}</span>
+        </p>
+        @if (c.erro) {
+          <p class="bd-erro">{{ c.erro }}</p>
+        } @else {
+          <p class="bd-muted">
+            {{ c.aplicadas }} aplicada(s) · {{ c.pendentes.length }} pendente(s)
+            @if (c.ultimaAplicada) {
+              · última: <strong>{{ descrever(c.ultimaAplicada).nome }}</strong>
+              @if (descrever(c.ultimaAplicada).data) { ({{ descrever(c.ultimaAplicada).data }}) }
+            }
+          </p>
+          @if (c.pendentes.length) {
+            <ul class="bd-mig-lista">
+              @for (p of c.pendentes; track p) {
+                <li class="bd-mono">{{ p }}</li>
+              }
+            </ul>
+            <p class="bd-muted">As migrations do GtCentral são aplicadas quando a API sobe (deploy).</p>
+          }
+        }
+      } @else if (!carregando()) {
+        <p class="bd-muted">Sem informação do GtCentral.</p>
+      }
+      <hr class="bd-sep" />
+      <p class="bd-muted">
+        Versão atual da API: <strong>{{ total() }}</strong> migrations do banco operacional (Gts).
+        @if (resumo().totalPendencias) {
+          <strong class="bd-texto-atencao"> {{ resumo().totalPendencias }} pendência(s) no total.</strong>
+        }
+      </p>
+    </article>
+  </div>
+
+  <article class="bd-card">
+    <h3 class="bd-card__titulo">Bancos dos estacionamentos ({{ perfis().length }})</h3>
+    @if (carregando() && !painel()) {
+      <div class="bd-skeleton"></div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Conexão</th>
+              <th>Ambiente</th>
+              <th>Situação</th>
+              <th class="bd-col-progresso">Aplicadas</th>
+              <th>Última migration</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of perfis(); track p.bancoDadosConexaoId) {
+              <tr>
+                <td>
+                  <strong>{{ p.nome }}</strong>
+                  <div class="bd-muted bd-mono">{{ p.host }} / {{ p.nomeBanco }}</div>
+                </td>
+                <td>{{ p.ambiente ? ambienteLabel[p.ambiente] : '—' }}</td>
+                <td>
+                  <span [class]="badge(p)">{{ situacaoLabel[situacao(p)] }}</span>
+                  @if (p.pendentes.length) {
+                    <button type="button" class="bd-link" (click)="alternar(p)">
+                      {{ expandidoId() === p.bancoDadosConexaoId ? 'ocultar' : p.pendentes.length + ' pendente(s)' }}
+                    </button>
+                  }
+                </td>
+                <td class="bd-col-progresso">
+                  @if (!p.erro) {
+                    <div class="bd-barra" [attr.aria-label]="progresso(p) + '% aplicadas'">
+                      <div
+                        class="bd-barra__fill"
+                        [class.bd-barra__fill--atencao]="p.pendentes.length > 0"
+                        [style.width.%]="progresso(p)"
+                      ></div>
+                    </div>
+                    <span class="bd-muted">{{ p.aplicadas }}/{{ p.aplicadas + p.pendentes.length }}</span>
+                  } @else {
+                    <span class="bd-erro bd-mig-erro" [attr.title]="p.erro">{{ p.erro }}</span>
+                  }
+                </td>
+                <td>
+                  @if (p.ultimaAplicada) {
+                    {{ descrever(p.ultimaAplicada).nome }}
+                    <div class="bd-muted">{{ descrever(p.ultimaAplicada).data }}</div>
+                  } @else {
+                    <span class="bd-muted">—</span>
+                  }
+                </td>
+                <td>
+                  <div class="bd-tabela-acoes">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn--sm"
+                      [disabled]="!p.ativo || migrandoId() !== null || migrandoTodos()"
+                      (click)="migrar(p)"
+                    >
+                      {{ migrandoId() === p.bancoDadosConexaoId ? 'Migrando...' : 'Migrar' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              @if (expandidoId() === p.bancoDadosConexaoId && p.pendentes.length) {
+                <tr class="bd-mig-detalhe">
+                  <td colspan="6">
+                    <ul class="bd-mig-lista">
+                      @for (m of p.pendentes; track m) {
+                        <li>
+                          <span class="bd-mono">{{ descrever(m).nome }}</span>
+                          <span class="bd-muted">{{ descrever(m).data }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="6" class="bd-muted">Nenhum banco neste filtro.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </article>
+
+  <article class="bd-card">
+    <h3 class="bd-card__titulo">Histórico recente</h3>
+    <p class="bd-card__sub">Últimas execuções registradas no GtCentral (todas as conexões)</p>
+    <ol class="bd-timeline">
+      @for (h of historico(); track h.id) {
+        <li class="bd-timeline__item" [class]="'bd-timeline__item bd-timeline__item--s' + h.status">
+          <div class="bd-timeline__cab">
+            <strong>{{ h.perfilNome }}</strong>
+            <span class="bd-badge" [class]="'bd-badge bd-badge--' + (h.status === 3 ? 'ok' : h.status === 4 ? 'critico' : 'atencao')">
+              {{ statusLabel[h.status] || h.status }}
+            </span>
+            <span class="bd-muted">{{ (h.dataUltimaAtualizacao || h.dataCriacao) | date: 'dd/MM/yy HH:mm' }}</span>
+          </div>
+          <div class="bd-mono bd-muted">{{ h.nomeBanco }} · {{ descrever(h.migrationName).nome || h.migrationName }}</div>
+          @if (h.detalheFalhaJson) {
+            <details>
+              <summary>Detalhe da falha</summary>
+              <pre class="bd-pre">{{ h.detalheFalhaJson }}</pre>
+            </details>
+          }
+        </li>
+      } @empty {
+        <li class="bd-muted">Nenhuma execução registrada ainda.</li>
+      }
+    </ol>
+  </article>
+</section>

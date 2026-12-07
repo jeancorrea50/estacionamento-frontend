@@ -102,6 +102,42 @@ export interface LimparDadosBancoResult {
   limpezaEnfileirada?: boolean;
 }
 
+/** POST `/api/BancoDadosConexao/estacionamentos/{estacionamentoId}/excluir-tudo` — body. */
+export interface ExcluirTudoEstacionamentoPayload {
+  /** Descrição do estacionamento (ou o Id, quando a descrição é vazia), digitada pelo usuário. */
+  confirmacao: string;
+}
+
+/** POST `/api/BancoDadosConexao/estacionamentos/{estacionamentoId}/excluir-tudo` — 200. */
+export interface ExcluirTudoEstacionamentoResult {
+  estacionamentoId: number;
+  descricao: string;
+  codExportacao: string;
+  /** Chave "Banco|schema.tabela" → quantidade de linhas removidas. */
+  linhasRemovidas: Record<string, number>;
+  usuariosRemovidos: number;
+  avisos: string[];
+}
+
+/** GET `/api/BancoDadosConexao/estacionamentos/{estacionamentoId}/tenant-status` */
+export interface EstacionamentoTenantStatus {
+  estacionamentoId: number;
+  codExportacao: string;
+  bancoAcessivel: boolean;
+  existeNoTenant: boolean;
+  estacionamentoIdNoTenant: number | null;
+  mensagem: string;
+}
+
+/** POST `/api/BancoDadosConexao/estacionamentos/{estacionamentoId}/sincronizar-tenant` (sem body) */
+export interface SincronizarTenantResult {
+  estacionamentoId: number;
+  codExportacao: string;
+  criado: boolean;
+  estacionamentoIdNoTenant: number;
+  mensagem: string;
+}
+
 export interface BancoDadosConexaoSelect {
   id: number;
   nome: string;
@@ -278,3 +314,111 @@ export const ISOLATION_LABEL: Record<number, string> = {
   1: 'Shared',
   2: 'Dedicated',
 };
+
+/* ------------------------------------------------------------------ painel (abas da tela) */
+
+/** GET `/api/BancoDadosConexao/painel/servidores` */
+export interface ServidorBancoDados {
+  host: string;
+  porta: number;
+  /** Servidor do GtCentral (a própria API). */
+  central: boolean;
+  online: boolean;
+  erro?: string | null;
+  versao?: string | null;
+  edicao?: string | null;
+  cpus?: number | null;
+  memoriaTotalMb?: number | null;
+  memoriaDisponivelMb?: number | null;
+  memoriaSqlMb?: number | null;
+  volumes: VolumeServidor[];
+  bancos: BancoServidor[];
+  quantidadePerfis: number;
+}
+
+export interface VolumeServidor {
+  ponto: string;
+  totalBytes: number;
+  livreBytes: number;
+}
+
+export interface BancoServidor {
+  nome: string;
+  estado?: string | null;
+  dadosMb: number;
+  logMb: number;
+  ultimoBackup?: string | null;
+  bancoDadosConexaoId?: number | null;
+  perfilNome?: string | null;
+  ambiente?: AmbienteBancoDados | null;
+  central: boolean;
+}
+
+/** GET `/api/BancoDadosConexao/painel/migracoes` */
+export interface PainelMigracoes {
+  central: MigracoesBanco | null;
+  perfis: MigracoesBanco[];
+  totalMigrationsGts: number;
+}
+
+export interface MigracoesBanco {
+  bancoDadosConexaoId?: number | null;
+  nome: string;
+  ambiente?: AmbienteBancoDados | null;
+  host: string;
+  nomeBanco: string;
+  ativo: boolean;
+  aplicadas: number;
+  pendentes: string[];
+  ultimaAplicada?: string | null;
+  erro?: string | null;
+}
+
+/** GET `/api/BancoDadosConexao/painel/backups` */
+export interface PainelBackups {
+  restauracaoHabilitada: boolean;
+  motivoRestauracaoDesabilitada?: string | null;
+  pastaBackup: string;
+  bancoCentral: string;
+  hostCentral: string;
+  erro?: string | null;
+  arquivos: BackupArquivo[];
+  bancosDisponiveis: string[];
+}
+
+export interface BackupArquivo {
+  arquivo: string;
+  tamanhoBytes: number;
+  dataArquivo?: string | null;
+  bancoOrigem?: string | null;
+  servidorOrigem?: string | null;
+  dataBackup?: string | null;
+  erro?: string | null;
+}
+
+/** POST `/api/BancoDadosConexao/painel/backups` */
+export interface BackupRealizado {
+  banco: string;
+  arquivo: string;
+  duracaoMs: number;
+}
+
+/** POST `/api/BancoDadosConexao/painel/restaurar` */
+export interface RestaurarPayload {
+  arquivo: string;
+  bancoDestino: string;
+  /** Repete o nome do banco destino (confirmação da sobrescrita). */
+  confirmacao: string;
+}
+
+export interface RestauracaoRealizada {
+  banco: string;
+  arquivo: string;
+  duracaoMs: number;
+  bancoCentral: boolean;
+  migrationsCentralAplicadas: string[];
+  perfisRepontados: number;
+  aviso?: string | null;
+}
+
+export type AbaBancoDados = 'visao' | 'conexoes' | 'migracoes' | 'backups' | 'atividade';

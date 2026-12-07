@@ -24,6 +24,7 @@ import { CommonModule } from '@angular/common';
 import {
   ReactiveFormsModule,
   FormBuilder,
+  FormControl,
   FormGroup,
   FormArray,
   Validators,
@@ -68,6 +69,8 @@ import { CnpjLookupResult, CnpjService } from '../../services/cnpj.service';
 import { EnderecoGeolocalizacaoService } from '../../services/endereco-geolocalizacao.service';
 import { escolherEnderecoParaGeocode } from '../../services/endereco-geolocalizacao.util';
 import { firstValueFrom } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
+import { abrirConfirmacaoCadastro } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { BrasilMapaComponent } from '../../../../shared/maps/brasil-mapa.component';
 import {
   arredondarCoordenada,
@@ -161,6 +164,11 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
   private destroyRef = inject(DestroyRef);
   private enderecoGeo = inject(EnderecoGeolocalizacaoService);
   readonly observacaoMaxLength = OBSERVACAO_MAX_LENGTH;
+
+  /** `observacao` fica na raiz do form, mas o campo está dentro do bloco `formGroupName="pessoa"`. */
+  get observacaoControl(): FormControl<string | null> {
+    return this.form.get('observacao') as FormControl<string | null>;
+  }
   readonly diasSemana = [
     { valor: 1, sigla: 'Seg' },
     { valor: 2, sigla: 'Ter' },
@@ -171,6 +179,7 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
     { valor: 7, sigla: 'Dom' }
   ];
   private cnpjService = inject(CnpjService);
+  private readonly dialog = inject(MatDialog);
   private titularSyncSub?: Subscription;
 
   constructor(
@@ -1538,9 +1547,18 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
       this.toast.warning('Esta foto não pode ser removida pelo backend (sem id).');
       return;
     }
-    if (!confirm('Remover esta foto?')) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: "Remover foto",
+      mensagem: 'Remover esta foto?',
+      confirmLabel: "Remover",
+    }).subscribe((ok) => {
+      if (ok) this.removerFotoConfirmada(item.id as number);
+    });
+  }
+
+  private removerFotoConfirmada(fotoId: number): void {
     this.fotoDeleting = true;
-    this.fotosService.deletarFoto(item.id).subscribe({
+    this.fotosService.deletarFoto(fotoId).subscribe({
       next: () => {
         this.ngZone.run(() => {
           this.fotoDeleting = false;

@@ -1,0 +1,140 @@
+.bd-campo--inline select,
+.bd-campo--inline input {
+  min-width: 180px;
+}
+
+.bd-check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.bd-mig-topo {
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 2fr);
+}
+
+.bd-mig-central__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+}
+
+.bd-mig-lista {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.bd-mig-lista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bd-sep {
+  border: none;
+  border-top: 1px solid var(--color-border, #363642);
+  margin: 0.75rem 0;
+}
+
+.bd-texto-atencao {
+  color: #d97706;
+}
+
+.bd-col-progresso {
+  min-width: 150px;
+}
+
+.bd-col-progresso .bd-barra {
+  margin-bottom: 0.2rem;
+}
+
+.bd-mig-erro {
+  display: inline-block;
+  max-width: 260px;
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bd-link {
+  background: none;
+  border: none;
+  padding: 0 0 0 0.4rem;
+  color: var(--primary, #5b7cff);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
+.bd-mig-detalhe td {
+  background: rgba(245, 158, 11, 0.05);
+}
+
+.bd-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.9rem;
+  border-left: 2px solid var(--color-border, #363642);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 460px;
+  overflow: auto;
+}
+
+.bd-timeline__item {
+  position: relative;
+}
+
+.bd-timeline__item::before {
+  content: '';
+  position: absolute;
+  left: calc(-0.9rem - 6px);
+  top: 0.35rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+.bd-timeline__item--s3::before { background: #22c55e; }
+.bd-timeline__item--s4::before { background: #ef4444; }
+
+.bd-timeline__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bd-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.78rem;
+  max-height: 200px;
+  overflow: auto;
+  margin: 0.35rem 0 0;
+}
+
+@media (max-width: 900px) {
+  .bd-mig-topo {
+    grid-template-columns: 1fr;
+  }
+}

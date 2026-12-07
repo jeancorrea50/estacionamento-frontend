@@ -27,6 +27,7 @@ import { REDE_CREDENCIADA_ROUTES } from './features/rede-credenciada/rede-creden
 import { authGuard } from './core/guards/auth.guard';
 import { redirectAuthenticatedToAppGuard } from './core/guards/redirect-authenticated.guard';
 import { routeAccessGuard } from './core/guards/route-access.guard';
+import { patioObrigatorioGuard } from './core/guards/patio-obrigatorio.guard';
 import { MainLayoutComponent } from './core/layout/main-layout.component';
 
 export const routes: Routes = [
@@ -46,6 +47,15 @@ export const routes: Routes = [
 				(m) => m.ConviteTransportadoraPageComponent
 			),
 	},
+	// Link da troca de e-mail (Meu perfil): público e fora do redirect de logados,
+	// porque quem abre o link costuma estar logado no mesmo navegador.
+	{
+		path: 'auth/confirmar-troca-email',
+		loadComponent: () =>
+			import('./features/login/pages/confirmar-troca-email-page/confirmar-troca-email-page.component').then(
+				(m) => m.ConfirmarTrocaEmailPageComponent
+			),
+	},
 
 	// 1. ROTA RAIZ: se autenticado → /app/dashboard; senão → login
 	{
@@ -60,7 +70,7 @@ export const routes: Routes = [
 		path: 'app',
 		component: MainLayoutComponent,
 		canActivate: [authGuard],
-		canActivateChild: [routeAccessGuard],
+		canActivateChild: [routeAccessGuard, patioObrigatorioGuard],
 		children: [
 			// Início vazio (padrão pós-login — sem abrir menu)
 			{
@@ -196,6 +206,13 @@ export const routes: Routes = [
 				path: 'cadastro',
 				component: CadastroLayoutComponent,
 				children: CADASTRO_ROUTES
+			},
+			// Meu perfil: dados do próprio usuário (fora do menu; aberto pelo menu do usuário, sem pátio)
+			{
+				path: 'perfil',
+				loadComponent: () =>
+					import('./features/perfil/meu-perfil-page.component').then((m) => m.MeuPerfilPageComponent),
+				title: 'Meu perfil',
 			},
 			// Redirecionar /app para tela inicial vazia
 			{

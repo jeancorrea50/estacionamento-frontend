@@ -53,6 +53,17 @@ import {
   type TreePermissaoNode,
   type TreeSubMenuNode,
 } from './perfil-permissoes-tree.util';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 
 type ModalKind = 'create' | 'edit' | 'delete' | 'view' | null;
 
@@ -62,7 +73,7 @@ const AVISO_SEM_ENDPOINT =
 @Component({
   selector: 'app-acessos-perfis-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatCheckboxModule, MatExpansionModule, MatTooltipModule],
+  imports: [CommonModule, FormsModule, MatCheckboxModule, MatExpansionModule, MatTooltipModule, AgGridAngular],
   templateUrl: './acessos-perfis-page.component.html',
   styleUrls: ['./acessos-perfis-page.component.scss'],
 })
@@ -88,6 +99,75 @@ export class AcessosPerfisPageComponent implements OnInit {
   /** Termo efetivo da busca (usado em `perfisFiltrados`). */
   searchTerm = '';
   statusFilter: 'all' | 'ativo' | 'inativo' = 'all';
+
+  /* ---------- Grade padrão (shared/grid) — lista inteira, paginação no cliente ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly gridOptions = gtsGridOptions<ApplicationRole>(
+    { emptyMessage: 'Nenhum perfil corresponde aos filtros atuais.' },
+    { getRowId: (p) => this.trackPerfil(p.data) },
+  );
+  readonly columnDefs: ColDef<ApplicationRole>[] = [
+    {
+      headerName: 'Nome',
+      colId: 'nome',
+      flex: 1.5,
+      minWidth: 180,
+      cellClass: 'gts-grid__strong',
+      valueGetter: (p) => (p.data ? this.perfilDisplayName(p.data) : ''),
+    },
+    {
+      headerName: 'Descrição',
+      colId: 'descricao',
+      flex: 2,
+      minWidth: 200,
+      valueGetter: (p) => gtsDash(p.data?.normalizedName),
+      tooltipValueGetter: (p) => p.data?.normalizedName?.trim() || null,
+    },
+    {
+      headerName: 'Qtde permissões',
+      colId: 'qtdePermissoes',
+      width: 160,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueGetter: (p) => (p.data ? this.getProfilePermissionCount(p.data) : 0),
+    },
+    {
+      headerName: 'Usuários vinculados',
+      colId: 'usuariosVinculados',
+      width: 180,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueGetter: (p) => (p.data ? this.formatUsuariosVinculados(p.data) : ''),
+    },
+    gtsPillColumn<ApplicationRole>('Status', (r) => gtsAtivoPill(this.isPerfilAtivoUi(r))),
+    {
+      headerName: 'Última atualização',
+      colId: 'ultimaAtualizacao',
+      width: 170,
+      cellClass: 'gts-grid__muted',
+      valueGetter: (p) => this.formatUltimaAtualizacao(p.data?.ultimaAtualizacao),
+      comparator: (_a, _b, na, nb) =>
+        (Date.parse(na.data?.ultimaAtualizacao ?? '') || 0) - (Date.parse(nb.data?.ultimaAtualizacao ?? '') || 0),
+    },
+    gtsActionsColumn<ApplicationRole>({
+      rowLabel: (r) => 'do perfil ' + this.perfilDisplayName(r),
+      actions: [
+        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.openVisualizar(r) },
+        { id: 'editar', icon: 'edit', label: 'Editar', variant: 'accent', run: (r) => this.openEditar(r) },
+        { id: 'duplicar', icon: 'content_copy', label: 'Duplicar', run: (r) => this.openDuplicar(r) },
+        { id: 'excluir', icon: 'delete', label: 'Excluir', variant: 'danger', run: (r) => this.openExcluir(r) },
+      ],
+    }),
+  ];
+
+  /** Cache de `perfisFiltrados` para a grade não receber um array novo a cada detecção de mudanças. */
+  private perfisGridCache: {
+    itens: ApplicationRole[];
+    searchTerm: string;
+    statusFilter: string;
+    list: ApplicationRole[];
+  } | null = null;
 
   modalKind = signal<ModalKind>(null);
   editItem = signal<ApplicationRole | null>(null);
@@ -478,6 +558,17 @@ export class AcessosPerfisPageComponent implements OnInit {
       return na.localeCompare(nb, 'pt-BR');
     });
 
+    return list;
+  }
+
+  /** `perfisFiltrados` memorizado (mesma referência enquanto lista/busca/status não mudam). */
+  get perfisFiltradosGrid(): ApplicationRole[] {
+    const c = this.perfisGridCache;
+    if (c && c.itens === this.itens && c.searchTerm === this.searchTerm && c.statusFilter === this.statusFilter) {
+      return c.list;
+    }
+    const list = this.perfisFiltrados;
+    this.perfisGridCache = { itens: this.itens, searchTerm: this.searchTerm, statusFilter: this.statusFilter, list };
     return list;
   }
 

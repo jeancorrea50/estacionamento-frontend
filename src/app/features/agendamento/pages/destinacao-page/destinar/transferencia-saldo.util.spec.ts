@@ -63,4 +63,14 @@ describe('transferencia-saldo.util', () => {
     expect(r[0].transferido).toBe(1);
     expect(r[1].saldoEfetivo).toBe(3);
   });
+
+  it('agendamentos acima do destinado consomem o saldo recebido', () => {
+    // 12:30–13:00: 2 destinadas + 2 recebidas, 3 já agendadas → resta 1.
+    const comExcedente = [
+      { horaInicio: '12:00', horaFim: '12:30', vagas: 2, usadas: 0 },
+      { horaInicio: '12:30', horaFim: '13:00', vagas: 2, usadas: 3 },
+    ];
+    const r = aplicarTransferenciaSaldo(comExcedente, '12:45');
+    expect(r[1]).toMatchObject({ recebido: 2, livresProprios: 0, saldoEfetivo: 1 });
+  });
 });

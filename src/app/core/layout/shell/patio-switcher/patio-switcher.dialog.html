@@ -1,0 +1,148 @@
+<div class="ps" [attr.aria-busy]="carregando() || salvando()">
+  <header class="ps__head">
+    <div>
+      <h2 id="ps-title" class="ps__title">Escolher pátio</h2>
+      <p class="ps__sub">
+        @if (atual(); as a) {
+          Você está em <strong>{{ nome(a) }}</strong>.
+        } @else {
+          Nenhum pátio na sessão.
+        }
+      </p>
+    </div>
+    <button type="button" class="ps__close" aria-label="Fechar" (click)="fechar()">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  @if (data.obrigatorio) {
+    <p class="ps__aviso" role="note">
+      <span class="material-symbols-outlined" aria-hidden="true">info</span>
+      Esta tela precisa de um pátio. Escolha um para continuar.
+    </p>
+  }
+
+  @if (carregando()) {
+    <p class="ps__estado" role="status">
+      <span class="ps__spinner" aria-hidden="true"></span>
+      Carregando pátios…
+    </p>
+  } @else if (erro()) {
+    <div class="ps__estado ps__estado--erro" role="alert">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      <p>{{ erro() }}</p>
+      <div class="ps__estado-acoes">
+        <button type="button" class="ps__btn" (click)="carregar()">Tentar novamente</button>
+        @if (isAdmin) {
+          <button type="button" class="ps__btn" (click)="abrirEcossistema()">
+            Abrir Ecossistema
+          </button>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="ps__search">
+      <span class="material-symbols-outlined" aria-hidden="true">search</span>
+      <input
+        id="ps-busca"
+        type="search"
+        role="combobox"
+        autocomplete="off"
+        placeholder="Nome, CNPJ, cidade, bairro ou telefone"
+        aria-label="Buscar pátio por nome, CNPJ, cidade, bairro ou telefone"
+        aria-controls="ps-lista"
+        aria-expanded="true"
+        aria-autocomplete="list"
+        [attr.aria-activedescendant]="ativo() ? 'ps-opt-' + ativo()!.id : null"
+        [value]="busca()"
+        [disabled]="salvando()"
+        (input)="onBusca($any($event.target).value)"
+        (keydown)="onKeydown($event)"
+      />
+    </div>
+
+    <div id="ps-lista" class="ps__lista" role="listbox" aria-label="Pátios">
+      @for (s of secoes(); track s.titulo) {
+        <div role="group" [attr.aria-label]="s.titulo">
+          <p class="ps__secao" aria-hidden="true">{{ s.titulo }}</p>
+          @for (p of s.itens; track p.id) {
+            @let ehAtual = p.id === atualId;
+            <div
+              class="ps__opt"
+              role="option"
+              [id]="'ps-opt-' + p.id"
+              [class.is-active]="ativo()?.id === p.id"
+              [class.is-current]="ehAtual"
+              [attr.aria-selected]="ehAtual"
+              [attr.aria-disabled]="salvando()"
+              (mouseenter)="ativoIdx.set(opcoes().indexOf(p))"
+              (click)="escolher(p)"
+            >
+              <span class="ps__mono" aria-hidden="true">{{ iniciais(p) }}</span>
+              <span class="ps__info">
+                <span class="ps__nome">{{ nome(p) }}</span>
+                @if (razao(p); as r) {
+                  <span class="ps__razao">{{ r }}</span>
+                }
+                <span class="ps__dados">
+                  @if (cnpj(p); as c) {
+                    <span class="ps__dado">
+                      <span class="ps__rot">CNPJ</span><span class="mono">{{ c }}</span>
+                    </span>
+                  }
+                  @if (telefone(p); as t) {
+                    <span class="ps__dado">
+                      <span class="material-symbols-outlined" aria-hidden="true">call</span>
+                      <span class="sr-only">Telefone</span>
+                      <span class="mono">{{ t }}</span>
+                    </span>
+                  }
+                  @if (local(p); as l) {
+                    <span class="ps__dado">
+                      <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+                      <span class="sr-only">Endereço</span>
+                      {{ l }}
+                    </span>
+                  }
+                </span>
+              </span>
+              @if (isAdmin && ambienteTom(p); as tom) {
+                <span class="ps__amb" [attr.data-tone]="tom">{{ p.ambienteDescricao }}</span>
+              }
+              @if (ehAtual) {
+                <span class="material-symbols-outlined ps__check" aria-hidden="true"
+                  >check_circle</span
+                >
+              } @else {
+                <span class="material-symbols-outlined ps__go" aria-hidden="true"
+                  >chevron_right</span
+                >
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <p class="ps__vazio" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
+          Nenhum pátio encontrado para "{{ busca() }}".
+        </p>
+      }
+    </div>
+  }
+
+  <footer class="ps__foot">
+    <span class="ps__dicas">
+      <span><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
+      <span><kbd>Enter</kbd> entrar</span>
+      <span><kbd>Esc</kbd> fechar</span>
+    </span>
+    <button
+      type="button"
+      class="ps__btn"
+      [disabled]="carregando() || salvando()"
+      (click)="continuarSemPatio()"
+    >
+      Continuar sem pátio
+    </button>
+  </footer>
+</div>

@@ -30,8 +30,10 @@ import { filter } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 import { SignalrDashboardService } from '../services/signalr-dashboard.service';
 import { SignalrNotificationService } from '../services/signalr-notification.service';
-import { PortariaAlertasStore } from '../../features/movimentos/services/portaria-alertas.store';
-import { AdminEstacionamentoSelectModalComponent } from './admin-estacionamento-select-modal/admin-estacionamento-select-modal.component';
+import { PatioSessaoService } from './shell/patio-sessao.service';
+import { rotaExigePatio } from './shell/nav.config';
+import { ECOSSISTEMA_ROUTE } from '../../features/ecossistema/ecossistema-rotas';
+import { InactivityWarningComponent } from './inactivity-warning/inactivity-warning.component';
 import { decodeJwtPayload } from '../auth/jwt.util';
 import { formatCnpj as formatCnpjCanonical } from '../../features/cadastro/directives/cnpj-format.directive';
 
@@ -56,7 +58,7 @@ interface AccessContext {
     A11yModule,
     ShellSidebarComponent,
     ShellTopbarComponent,
-    AdminEstacionamentoSelectModalComponent,
+    InactivityWarningComponent,
   ],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss'],
@@ -104,16 +106,34 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     if (this.nav.destinos().some((d) => d.item.id === 'agendar')) acoes.push('novo-agendamento');
     ref.componentInstance.permitirAcoes(acoes);
     const acao = await firstValueFrom(ref.afterClosed());
-    if (acao === 'trocar-patio') this.onTrocarPatio();
+    if (acao === 'trocar-patio') void this.onTrocarPatio();
     if (acao === 'alternar-tema') this.toggleTheme();
     if (acao === 'novo-agendamento') void this.router.navigateByUrl('/app/agendar');
   }
 
-  /** Botão do pátio na barra do topo: troca (com pátio) ou escolhe (sem pátio). */
-  onTrocarPatio(): void {
+  /**
+   * Botão do pátio na barra do topo (e Ctrl+K): abre a escolha de pátio sem tirar o atual.
+   * Escolheu outro → recarrega a tela no pátio novo. Seguiu sem pátio numa tela que precisa
+   * de pátio → vai para a primeira tela que abre sem pátio.
+   */
+  async onTrocarPatio(): Promise<void> {
+    if (!this.authService.canTrocarEstacionamentoSessao()) return;
     this.nav.fecharGaveta();
-    if (this.sessionEstacionamento()) this.trocarEstacionamento();
-    else this.abrirSelecaoEstacionamento();
+    const r = await this.patioSessao.escolher();
+    if (!r) return;
+    if (r.tipo === 'ecossistema') {
+      void this.router.navigateByUrl(ECOSSISTEMA_ROUTE);
+      return;
+    }
+    const url = this.router.url;
+    if (r.tipo === 'sem-patio' && rotaExigePatio(url)) {
+      void this.router.navigateByUrl(this.nav.primeiraRotaSemPatio());
+      return;
+    }
+    // Recria a tela para recarregar os dados com o JWT do pátio novo.
+    void this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
+      void this.router.navigateByUrl(url);
+    });
   }
 
   sair(): void {
@@ -126,10 +146,9 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private dashboardHub = inject(SignalrDashboardService);
   private notificationHub = inject(SignalrNotificationService);
-  private portariaAlertas = inject(PortariaAlertasStore);
+  private readonly patioSessao = inject(PatioSessaoService);
 
   sidebarCollapsed = false;
-  readonly showEstacionamentoModal = signal(false);
   readonly sessionEstacionamento = signal<{
     razaoSocial: string;
     cnpj: string;
@@ -178,6 +197,12 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     effect(() => {
       this.nav.url();
       untracked(() => this.nav.fecharGaveta());
+    });
+
+    // Pátio trocado (barra do topo, Ctrl+K ou tela que exige pátio) → atualiza o botão do pátio.
+    effect(() => {
+      this.patioSessao.versao();
+      untracked(() => this.refreshSessionEstacionamentoLabel());
     });
 
     // Celular: barra inferior fixa. Botões fixos das telas (FAB) sobem acima dela.
@@ -231,62 +256,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
         }
       },
       error: () => this.refreshSessionEstacionamentoLabel(),
-    });
-  }
-
-  abrirSelecaoEstacionamento(): void {
-    if (!this.authService.canTrocarEstacionamentoSessao()) return;
-    this.showEstacionamentoModal.set(true);
-  }
-
-  onEstacionamentoSelected(): void {
-    this.showEstacionamentoModal.set(false);
-    this.refreshSessionEstacionamentoLabel();
-    // Hub + HTTP devem usar o JWT do pátio novo (EmpresaId/CodExportacao).
-    const url = this.router.url;
-    this.portariaAlertas.clear();
-    void this.dashboardHub.reconnectForSession().finally(() => {
-      void this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
-        void this.router.navigateByUrl(url);
-      });
-    });
-  }
-
-  /** Atalho quando o lookup de pátios falha: abre o mapa sem sessão operacional. */
-  abrirEcossistemaSemPatio(): void {
-    this.showEstacionamentoModal.set(false);
-    void this.router.navigateByUrl('/app/administracao/ecossistema');
-  }
-
-  trocarEstacionamento(): void {
-    if (!this.authService.isAdmin() && !this.authService.isTransportadoraRole()) return;
-    // Transportadora: abre a lista SEM limpar o pátio atual. A lista dos pátios dela depende de
-    // achar o CNPJ no banco do pátio da sessão; a troca acontece ao escolher outro pátio
-    // (ou "Continuar neste pátio" mantém o atual).
-    if (this.authService.isTransportadoraRole() && !this.authService.isAdmin()) {
-      this.showEstacionamentoModal.set(true);
-      return;
-    }
-    this.authService.selecionarEstacionamentoSessao({ limpar: true }).subscribe({
-      next: (res) => {
-        if (!res.success) {
-          // Mesmo com falha na API, limpa sessão local para reabrir o modal.
-          this.authService.clearSessionEstacionamento();
-        }
-        this.dashboardHub.clearState();
-        this.portariaAlertas.clear();
-        void this.dashboardHub.disconnect();
-        this.refreshSessionEstacionamentoLabel();
-        this.showEstacionamentoModal.set(true);
-      },
-      error: () => {
-        this.authService.clearSessionEstacionamento();
-        this.dashboardHub.clearState();
-        this.portariaAlertas.clear();
-        void this.dashboardHub.disconnect();
-        this.refreshSessionEstacionamentoLabel();
-        this.showEstacionamentoModal.set(true);
-      },
     });
   }
 

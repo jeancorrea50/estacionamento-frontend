@@ -76,53 +76,6 @@
   background: var(--surface-2, rgba(255, 255, 255, 0.03));
 }
 
-.bd-paginacao {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.bd-paginacao__info {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--muted);
-}
-
-.bd-paginacao__botoes {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.bd-page-size {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
-.bd-page-size__label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.bd-page-size__select {
-  height: 30px;
-  min-width: 64px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border-subtle);
-  background: var(--input-bg, var(--surface));
-  color: var(--text);
-  font: inherit;
-  font-size: 0.8125rem;
-}
-
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -163,87 +116,203 @@
   }
 }
 
-.data-table .meta-col {
-  font-size: 0.7rem;
-  line-height: 1.3;
-  white-space: normal;
-  max-width: 7.5rem;
-  color: var(--muted);
-}
-
-.data-table .acoes-cell {
-  position: relative;
-  width: 1%;
-  white-space: nowrap;
-  padding-top: 4px !important;
-  padding-bottom: 4px !important;
-}
-
-.data-table .table-actions {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.data-table .table-actions .acoes-menu-trigger {
-  width: 32px;
-  min-width: 32px;
-  padding: 0;
-  font-size: 1.125rem;
-  line-height: 1;
-  letter-spacing: -0.05em;
-}
-
-.acoes-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 40;
-  min-width: 11.5rem;
-  padding: 6px 0;
-  border-radius: var(--ds-select-radius, 10px);
-  border: 1px solid var(--ds-select-panel-border, var(--border-subtle));
-  background: var(--surface, var(--card-bg, #1a1b26));
-  box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.28));
-}
-
-.acoes-menu__item {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 14px;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.8125rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.acoes-menu__item:hover:not(:disabled) {
-  background: var(--table-row-hover, rgba(255, 255, 255, 0.06));
-}
-
-.acoes-menu__item:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.acoes-menu__item--danger {
-  color: var(--danger, #dc3545);
-  font-weight: 600;
-}
-
-.acoes-menu__item--danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger, #dc3545) 12%, transparent);
-}
-
 .btn-danger {
   background: var(--danger, #dc3545);
   color: #fff;
   border: 1px solid color-mix(in srgb, var(--danger, #dc3545) 80%, #000);
+  border-radius: var(--btn-radius, 6px);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger, #dc3545) 85%, #000);
+}
+
+.btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--primary, #5b7cff);
+  outline-offset: 2px;
+}
+
+/* ---------- Aba Conexões: barra (busca + ações) e AG Grid ---------- */
+
+.tab-content__actions--toolbar {
+  justify-content: space-between;
+}
+
+.tab-content__actions-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.bd-busca {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 420px;
+  margin: 0;
+}
+
+.bd-busca__ico {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 20px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.bd-busca__input {
+  min-height: 40px;
+  padding-left: 38px;
+}
+
+.bd-grid-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+/*
+ * A grade ocupa a altura útil da janela: 100dvh menos topbar, cabeçalho "Gerenciamento",
+ * abas e barra de ações (~385px, medido em 1600x900). A rolagem da página continua no
+ * main-content do shell; linhas além da altura rolam dentro da própria grade.
+ */
+.bd-grid--conexoes {
+  display: block;
+  width: 100%;
+  height: max(420px, calc(100dvh - 385px));
+}
+
+.bd-grid--estacs {
+  display: block;
+  width: 100%;
+}
+
+:host ::ng-deep .bd-grid {
+  .ag-header-cell-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .ag-cell {
+    display: flex;
+    align-items: center;
+    line-height: 1.35;
+  }
+
+  .ag-cell-wrap-text {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .bd-grid__servidor {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .bd-grid__host,
+  .bd-grid__db {
+    display: block;
+  }
+
+  .bd-grid__db {
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.75rem;
+    opacity: 0.75;
+  }
+
+  .bd-grid__num {
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bd-grid__meta {
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+}
+
+/* Itens do mat-menu de ações (o painel é renderizado em overlay fora do host). */
+::ng-deep .mat-mdc-menu-item .bd-menu-ico {
+  margin-right: 10px;
+  font-size: 18px;
+  vertical-align: -4px;
+}
+
+::ng-deep .mat-mdc-menu-item.bd-menu-danger,
+::ng-deep .mat-mdc-menu-item.bd-menu-danger .bd-menu-ico {
+  color: var(--danger, #f06468);
+}
+
+@media (max-width: 760px) {
+  .bd-busca {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .tab-content__actions-end {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Excluir tudo (estacionamento) ---------- */
+
+.bd-excluir-tudo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger, #dc3545) 55%, var(--border-subtle));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger, #dc3545) 8%, var(--surface, transparent));
+}
+
+.bd-excluir-tudo__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--danger, #dc3545);
+  overflow-wrap: anywhere;
+}
+
+.bd-excluir-tudo__texto {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.bd-excluir-tudo__esperado {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.bd-excluir-tudo-resultado {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #16a34a 45%, var(--border-subtle));
+  background: color-mix(in srgb, #16a34a 10%, transparent);
+  font-size: 0.8125rem;
+  color: var(--text);
+}
+
+.bd-excluir-tudo-resultado__avisos {
+  margin: 6px 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
 }
 
 .loading-msg,
@@ -287,7 +356,8 @@
 }
 
 .modal-content--estacs {
-  max-width: 960px;
+  /* Comporta a coluna "No tenant" e o botão Sincronizar sem rolagem horizontal. */
+  max-width: 1120px;
 }
 
 .modal-header {
@@ -595,4 +665,63 @@
   .form-grid--3 {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- Abas da tela (Visão geral, Conexões, Migrations, Backups, Atividade) ---------- */
+.bd-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.bd-abas {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border, #363642);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.bd-abas__aba {
+  position: relative;
+  background: none;
+  border: none;
+  color: var(--muted, #94a3b8);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 0.65rem 1rem;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 8px 8px 0 0;
+}
+
+.bd-abas__aba:hover {
+  color: inherit;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.bd-abas__aba:focus-visible {
+  outline: 2px solid var(--primary, #5b7cff);
+  outline-offset: -2px;
+}
+
+.bd-abas__aba--ativa {
+  color: var(--primary, #5b7cff);
+}
+
+.bd-abas__aba--ativa::after {
+  content: '';
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--primary, #5b7cff);
+}
+
+.bd-painel {
+  min-width: 0;
 }

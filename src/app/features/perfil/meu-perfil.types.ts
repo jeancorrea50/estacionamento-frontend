@@ -1,0 +1,39 @@
+/** Contrato de `GET|PUT /api/auth/Usuario/me` (MeuPerfilOutput / MeuPerfilInput do backend). */
+export interface MeuPerfilEndereco {
+  cep: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  cidade: string | null;
+  estado: string | null;
+}
+
+export interface MeuPerfil {
+  usuarioId: number;
+  userName: string;
+  email: string | null;
+  emailConfirmado: boolean;
+  perfil: string | null;
+  nome: string | null;
+  telefone: string | null;
+  documento: string | null;
+  /** Nome e endereço só são editáveis quando a pessoa é física e exclusiva do usuário. */
+  podeEditarDadosPessoais: boolean;
+  motivoBloqueioDadosPessoais: string | null;
+  endereco: MeuPerfilEndereco | null;
+}
+
+export interface MeuPerfilInput {
+  nome: string | null;
+  telefone: string | null;
+  /** null mantém o endereço atual (obrigatório quando os dados pessoais estão bloqueados). */
+  endereco: MeuPerfilEndereco | null;
+}
+
+/** Contrato de `POST /api/auth/Usuario/me/alterar-senha`. */
+export interface AlterarMinhaSenhaInput {
+  senhaAtual: string;
+  novaSenha: string;
+  confirmarNovaSenha: string;
+}

@@ -173,48 +173,6 @@
   font-size: 16px;
 }
 
-// ─── Busca ──────────────────────────────────────────────────────────────
-.tb__search {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 8px 0 10px;
-  border: 1px solid var(--gts-border);
-  border-radius: 8px;
-  background: var(--gts-input);
-  color: var(--gts-muted);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--gts-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--gts-primary);
-    outline-offset: 2px;
-  }
-
-  .material-symbols-outlined {
-    font-size: 20px;
-  }
-
-  kbd {
-    padding: 1px 6px;
-    border: 1px solid var(--gts-border);
-    border-radius: 4px;
-    font: inherit;
-    font-size: 11px;
-  }
-}
-
-.tb__search-txt {
-  min-width: 120px;
-  text-align: left;
-}
-
 // ─── Usuário ────────────────────────────────────────────────────────────
 .tb__user {
   display: flex;
@@ -516,21 +474,13 @@
 }
 
 @media (max-width: 1024px) {
-  .tb__search-txt,
-  .tb__search kbd,
   .tb__user-txt,
   .tb__user-chev {
     display: none;
   }
-
-  .tb__search {
-    width: 40px;
-    justify-content: center;
-    padding: 0;
-  }
 }
 
-// Celular: menu · pátio (compacto) ··· buscar · avisos · avatar
+// Celular: menu · pátio (compacto) ··· tema · avatar
 @media (max-width: 768px) {
   .tb {
     gap: 4px;
@@ -546,7 +496,6 @@
   .tb__crumbs,
   .tb__patio-cnpj,
   .tb__hide-xs,
-  .tb__search,
   .tb__spacer {
     display: none;
   }

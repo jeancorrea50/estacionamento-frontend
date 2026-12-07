@@ -8,8 +8,9 @@ import {
   CdkMenuTrigger,
 } from '@angular/cdk/menu';
 import { MatTooltip } from '@angular/material/tooltip';
+import { Router } from '@angular/router';
 
-import { ThemeMode, ThemeService } from '../../../services/theme.service';
+import { ThemeService } from '../../../services/theme.service';
 import { NotificationBellComponent } from '../../notification-bell/notification-bell.component';
 import { NavService } from '../nav.service';
 
@@ -24,8 +25,8 @@ export interface TopbarContexto {
 }
 
 /**
- * Barra superior: [menu] · pátio atual (troca) · onde estou (trilha) ··· buscar · tema ·
- * avisos · usuário. "Sair" fica no menu do usuário.
+ * Barra superior: [menu] · pátio atual (troca) · onde estou (trilha) ··· tema · avisos · usuário.
+ * A busca de telas fica no menu lateral; "Sair" fica no menu do usuário.
  */
 @Component({
   selector: 'app-shell-topbar',
@@ -46,6 +47,7 @@ export interface TopbarContexto {
 export class ShellTopbarComponent {
   readonly nav = inject(NavService);
   private readonly tema = inject(ThemeService);
+  private readonly router = inject(Router);
 
   /** Pátio da sessão (null = nenhum selecionado). */
   readonly patio = input<TopbarPatio | null>(null);
@@ -57,7 +59,6 @@ export class ShellTopbarComponent {
   readonly contextos = input<TopbarContexto[]>([]);
   readonly contextoAtual = input<string | null>(null);
 
-  readonly abrirBusca = output<void>();
   readonly trocarPatio = output<void>();
   readonly trocarContexto = output<string>();
   readonly sair = output<void>();
@@ -65,9 +66,8 @@ export class ShellTopbarComponent {
   private readonly temaAtual = toSignal(this.tema.theme$, {
     initialValue: this.tema.getCurrentTheme(),
   });
-  readonly modo = computed<ThemeMode>(() => this.temaAtual().mode);
   readonly claro = computed(() => {
-    const m = this.modo();
+    const m = this.temaAtual().mode;
     if (m === 'auto') {
       return (
         typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches
@@ -75,12 +75,6 @@ export class ShellTopbarComponent {
     }
     return m === 'light';
   });
-
-  readonly modos: ReadonlyArray<{ id: ThemeMode; label: string; icon: string }> = [
-    { id: 'dark', label: 'Escuro', icon: 'dark_mode' },
-    { id: 'light', label: 'Claro', icon: 'light_mode' },
-    { id: 'auto', label: 'Igual ao sistema', icon: 'contrast' },
-  ];
 
   readonly iniciais = computed(() => {
     const partes = this.usuario()
@@ -102,11 +96,11 @@ export class ShellTopbarComponent {
     );
   });
 
-  alternarTema(): void {
-    this.tema.setThemeMode(this.claro() ? 'dark' : 'light');
+  abrirMeuPerfil(): void {
+    void this.router.navigateByUrl('/app/perfil');
   }
 
-  definirTema(m: ThemeMode): void {
-    this.tema.setThemeMode(m);
+  alternarTema(): void {
+    this.tema.setThemeMode(this.claro() ? 'dark' : 'light');
   }
 }

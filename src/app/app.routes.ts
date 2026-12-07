@@ -198,6 +198,13 @@ export const routes: Routes = [
 				component: CadastroLayoutComponent,
 				children: CADASTRO_ROUTES
 			},
+			// Meu perfil: dados do próprio usuário (fora do menu; aberto pelo menu do usuário, sem pátio)
+			{
+				path: 'perfil',
+				loadComponent: () =>
+					import('./features/perfil/meu-perfil-page.component').then((m) => m.MeuPerfilPageComponent),
+				title: 'Meu perfil',
+			},
 			// Redirecionar /app para tela inicial vazia
 			{
 				path: '',

@@ -1,0 +1,178 @@
+<div class="page-container">
+  <div class="page-content mp">
+    <header class="mp-hero" aria-labelledby="mp-title">
+      <span class="mp-hero__avatar material-symbols-outlined" aria-hidden="true">account_circle</span>
+      <div>
+        <h1 id="mp-title" class="mp-hero__title">Meu perfil</h1>
+        <p class="mp-hero__sub">Seus dados pessoais, endereço e senha de acesso.</p>
+      </div>
+    </header>
+
+    @if (carregando()) {
+      <p class="mp-status" role="status">Carregando seu perfil…</p>
+    } @else if (erroCarga(); as erro) {
+      <div class="mp-status mp-status--erro" role="alert">
+        <span>{{ erro }}</span>
+        <button type="button" class="btn btn-secondary" (click)="carregar()">Tentar novamente</button>
+      </div>
+    } @else if (perfil(); as p) {
+      <section class="mp-conta" aria-label="Conta">
+        <div class="mp-conta__item">
+          <span class="mp-label">Usuário</span>
+          <strong>{{ p.userName }}</strong>
+        </div>
+        <div class="mp-conta__item">
+          <span class="mp-label">E-mail</span>
+          <strong>{{ p.email || '—' }}</strong>
+          @if (!p.emailConfirmado && p.email) {
+            <span class="mp-tag mp-tag--warn">não confirmado</span>
+          }
+        </div>
+        <div class="mp-conta__item">
+          <span class="mp-label">Perfil de acesso</span>
+          <strong>{{ p.perfil || '—' }}</strong>
+        </div>
+        <p class="mp-hint">Para alterar e-mail ou perfil de acesso, fale com o administrador.</p>
+      </section>
+
+      <div class="mp-tabs" role="tablist" aria-label="Seções do perfil">
+        <button type="button" role="tab" class="mp-tab" id="mp-tab-dados" aria-controls="mp-panel-dados"
+          [class.is-active]="aba() === 'dados'" [attr.aria-selected]="aba() === 'dados'" (click)="selecionarAba('dados')">
+          <span class="material-symbols-outlined" aria-hidden="true">badge</span>Dados pessoais
+        </button>
+        <button type="button" role="tab" class="mp-tab" id="mp-tab-endereco" aria-controls="mp-panel-endereco"
+          [class.is-active]="aba() === 'endereco'" [attr.aria-selected]="aba() === 'endereco'" (click)="selecionarAba('endereco')">
+          <span class="material-symbols-outlined" aria-hidden="true">home</span>Endereço
+        </button>
+        <button type="button" role="tab" class="mp-tab" id="mp-tab-seguranca" aria-controls="mp-panel-seguranca"
+          [class.is-active]="aba() === 'seguranca'" [attr.aria-selected]="aba() === 'seguranca'" (click)="selecionarAba('seguranca')">
+          <span class="material-symbols-outlined" aria-hidden="true">lock</span>Segurança
+        </button>
+      </div>
+
+      @if (!p.podeEditarDadosPessoais && aba() !== 'seguranca' && p.motivoBloqueioDadosPessoais) {
+        <p class="mp-aviso" role="note">
+          <span class="material-symbols-outlined" aria-hidden="true">info</span>
+          {{ p.motivoBloqueioDadosPessoais }}
+        </p>
+      }
+
+      @if (aba() !== 'seguranca') {
+        <form class="mp-card" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+          @if (aba() === 'dados') {
+            <div id="mp-panel-dados" role="tabpanel" aria-labelledby="mp-tab-dados" class="mp-grid">
+              <label class="mp-field mp-field--wide">
+                <span class="mp-label">Nome completo <span class="required">*</span></span>
+                <input class="input-control" type="text" formControlName="nome" maxlength="150" autocomplete="name" />
+                @if (form.controls.nome.touched && form.controls.nome.invalid) {
+                  <span class="mp-erro">Informe o nome (mínimo 2 caracteres).</span>
+                }
+              </label>
+              <label class="mp-field">
+                <span class="mp-label">CPF</span>
+                <input class="input-control" type="text" [value]="p.documento || '—'" disabled />
+              </label>
+              <label class="mp-field">
+                <span class="mp-label">Telefone</span>
+                <input class="input-control" type="tel" formControlName="telefone" appTelefoneFormat
+                  placeholder="(00) 00000-0000" autocomplete="tel" />
+                @if (form.controls.telefone.touched && form.controls.telefone.invalid) {
+                  <span class="mp-erro">Telefone inválido. Informe DDD e número.</span>
+                }
+              </label>
+            </div>
+          } @else {
+            <div id="mp-panel-endereco" role="tabpanel" aria-labelledby="mp-tab-endereco" class="mp-grid">
+              <label class="mp-field">
+                <span class="mp-label">CEP</span>
+                <input class="input-control" type="text" formControlName="cep" appCepFormat placeholder="00000-000"
+                  autocomplete="postal-code" (blur)="buscarCep()" />
+                @if (buscandoCep()) {
+                  <span class="mp-hint">Buscando CEP…</span>
+                } @else if (avisoCep(); as aviso) {
+                  <span class="mp-hint">{{ aviso }}</span>
+                }
+                @if (form.controls.cep.touched && form.controls.cep.invalid) {
+                  <span class="mp-erro">CEP inválido.</span>
+                }
+              </label>
+              <label class="mp-field mp-field--wide">
+                <span class="mp-label">Logradouro</span>
+                <input class="input-control" type="text" formControlName="logradouro" maxlength="150" autocomplete="address-line1" />
+              </label>
+              <label class="mp-field">
+                <span class="mp-label">Número</span>
+                <input class="input-control" type="text" formControlName="numero" maxlength="20" />
+              </label>
+              <label class="mp-field">
+                <span class="mp-label">Complemento</span>
+                <input class="input-control" type="text" formControlName="complemento" maxlength="100" autocomplete="address-line2" />
+              </label>
+              <label class="mp-field">
+                <span class="mp-label">Bairro</span>
+                <input class="input-control" type="text" formControlName="bairro" maxlength="100" />
+              </label>
+              <label class="mp-field">
+                <span class="mp-label">Cidade</span>
+                <input class="input-control" type="text" formControlName="cidade" maxlength="100" autocomplete="address-level2" />
+              </label>
+              <label class="mp-field">
+                <span class="mp-label">UF</span>
+                <select class="input-control" formControlName="estado" autocomplete="address-level1">
+                  <option value="">Selecione</option>
+                  @for (uf of ufs; track uf) {
+                    <option [value]="uf">{{ uf }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+          }
+
+          <footer class="mp-actions">
+            <button type="button" class="btn btn-secondary" [disabled]="salvando() || form.pristine" (click)="carregar()">
+              Descartar
+            </button>
+            <button type="submit" class="btn btn-primary" [disabled]="salvando() || form.pristine">
+              {{ salvando() ? 'Salvando…' : 'Salvar alterações' }}
+            </button>
+          </footer>
+        </form>
+      } @else {
+        <form id="mp-panel-seguranca" role="tabpanel" aria-labelledby="mp-tab-seguranca" class="mp-card"
+          [formGroup]="senhaForm" (ngSubmit)="alterarSenha()" novalidate>
+          <p class="mp-hint">
+            A nova senha deve ter no mínimo 6 caracteres, com letra maiúscula, minúscula e número.
+          </p>
+          <div class="mp-grid">
+            <label class="mp-field mp-field--wide">
+              <span class="mp-label">Senha atual <span class="required">*</span></span>
+              <input class="input-control" type="password" formControlName="senhaAtual" autocomplete="current-password" />
+              @if (senhaForm.controls.senhaAtual.touched && senhaForm.controls.senhaAtual.invalid) {
+                <span class="mp-erro">Informe a senha atual.</span>
+              }
+            </label>
+            <label class="mp-field">
+              <span class="mp-label">Nova senha <span class="required">*</span></span>
+              <input class="input-control" type="password" formControlName="novaSenha" autocomplete="new-password" />
+              @if (senhaForm.controls.novaSenha.touched && senhaForm.controls.novaSenha.invalid) {
+                <span class="mp-erro">Mínimo de 6 caracteres.</span>
+              }
+            </label>
+            <label class="mp-field">
+              <span class="mp-label">Confirmar nova senha <span class="required">*</span></span>
+              <input class="input-control" type="password" formControlName="confirmarNovaSenha" autocomplete="new-password" />
+              @if (senhaForm.controls.confirmarNovaSenha.touched && senhaForm.hasError('senhasDiferentes')) {
+                <span class="mp-erro">A confirmação não confere com a nova senha.</span>
+              }
+            </label>
+          </div>
+          <footer class="mp-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="trocandoSenha()">
+              {{ trocandoSenha() ? 'Alterando…' : 'Alterar senha' }}
+            </button>
+          </footer>
+        </form>
+      }
+    }
+  </div>
+</div>

@@ -23,6 +23,8 @@ export interface LookupOption {
   cidade?: string | null;
   bairro?: string | null;
   estado?: string | null;
+  /** Telefone do contato principal (catálogo GtCentral). */
+  telefone?: string | null;
   codExportacao?: string | null;
   /** Ambiente do perfil de conexão (1=Dev, 2=Homologação, 3=Produção). */
   ambiente?: number | null;
@@ -188,6 +190,7 @@ export class EstacionamentoLookupService {
       cidade: cidade || null,
       bairro: bairro || null,
       estado: estado || null,
+      telefone: String(row['telefone'] ?? row['Telefone'] ?? '').trim() || null,
       codExportacao,
       ambiente: Number.isFinite(ambiente as number) ? (ambiente as number) : null,
       ambienteDescricao,

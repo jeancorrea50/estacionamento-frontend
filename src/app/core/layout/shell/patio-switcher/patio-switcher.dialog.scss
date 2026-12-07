@@ -1,0 +1,230 @@
+// Escolher pátio — mesma "lista rápida" usada pela busca Ctrl+K.
+@use '../../../../shared/styles/gts-tokens' as tk;
+@use '../quick-list' as ql;
+
+:host {
+  @include tk.tokens;
+  display: block;
+}
+
+:host-context(html.theme-light) {
+  @include tk.tokens-light;
+}
+
+@include ql.quick-list;
+
+.ps__aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 16px 4px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gts-primary) var(--gts-tint), transparent);
+  color: var(--gts-text);
+  font-size: 13px;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--gts-primary);
+  }
+}
+
+.ps__opt {
+  align-items: flex-start;
+  padding: 10px;
+
+  &[aria-disabled='true'] {
+    cursor: progress;
+    opacity: 0.7;
+  }
+}
+
+.ps__mono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gts-primary) var(--gts-tint), transparent);
+  color: var(--gts-primary);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ps__info {
+  gap: 2px;
+}
+
+.ps__razao {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--gts-text);
+  opacity: 0.85;
+}
+
+.ps__dados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--gts-muted);
+}
+
+.ps__dado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+
+  .material-symbols-outlined {
+    font-size: 15px;
+  }
+}
+
+.ps__rot {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.ps__amb {
+  --_t: var(--gts-muted);
+  flex-shrink: 0;
+  align-self: center;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--_t) 50%, transparent);
+  border-radius: 999px;
+  color: var(--_t);
+  font-size: 11px;
+  font-weight: 600;
+
+  &[data-tone='dev'] {
+    --_t: var(--gts-mark-agendado);
+  }
+
+  &[data-tone='hot'] {
+    --_t: var(--gts-mark-warning);
+  }
+
+  &[data-tone='prod'] {
+    --_t: var(--gts-success);
+  }
+}
+
+.ps__check,
+.ps__go {
+  align-self: center;
+}
+
+.ps__check {
+  color: var(--gts-primary);
+}
+
+.ps__go {
+  color: var(--gts-muted);
+}
+
+.ps__estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--gts-muted);
+
+  p {
+    margin: 0;
+  }
+
+  &--erro .material-symbols-outlined {
+    color: var(--gts-danger);
+  }
+}
+
+.ps__estado-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ps__spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--gts-track);
+  border-top-color: var(--gts-primary);
+  border-radius: 50%;
+  animation: ps-gira 0.8s linear infinite;
+}
+
+@keyframes ps-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ps__foot {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ps__dicas {
+  display: flex;
+  gap: 16px;
+}
+
+.ps__btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--gts-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gts-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--gts-row-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--gts-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps__spinner {
+    animation-duration: 2s;
+  }
+}
+
+@media (max-width: 640px) {
+  // No celular a lista rápida esconde o rodapé; aqui ele fica para o botão "Continuar sem pátio".
+  .ps__foot {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .ps__dicas {
+    display: none;
+  }
+
+  .ps__amb {
+    display: none;
+  }
+}

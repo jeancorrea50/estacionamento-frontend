@@ -13,6 +13,7 @@ import {
   NavItem,
   flattenNav,
   navItemMatchesUrl,
+  rotaExigePatio,
 } from './nav.config';
 
 /** Mesma chave do layout antigo: quem tinha o menu recolhido continua com ele recolhido. */
@@ -53,6 +54,12 @@ export class NavService {
   readonly destinosMobile = computed(() => this.destinos().filter((d) => d.item.mobile));
   /** Primeira tela liberada — destino padrão depois do login. */
   readonly primeiraRota = computed(() => this.destinos()[0]?.item.route ?? null);
+  /** Primeira tela liberada que abre sem pátio (destino quando o usuário segue sem pátio). */
+  readonly primeiraRotaSemPatio = computed(
+    () =>
+      this.destinos().find((d) => d.item.route && !rotaExigePatio(d.item.route))?.item.route ??
+      '/app/inicio',
+  );
 
   readonly url = toSignal(
     this.router.events.pipe(

@@ -27,6 +27,7 @@ import { REDE_CREDENCIADA_ROUTES } from './features/rede-credenciada/rede-creden
 import { authGuard } from './core/guards/auth.guard';
 import { redirectAuthenticatedToAppGuard } from './core/guards/redirect-authenticated.guard';
 import { routeAccessGuard } from './core/guards/route-access.guard';
+import { patioObrigatorioGuard } from './core/guards/patio-obrigatorio.guard';
 import { MainLayoutComponent } from './core/layout/main-layout.component';
 
 export const routes: Routes = [
@@ -60,7 +61,7 @@ export const routes: Routes = [
 		path: 'app',
 		component: MainLayoutComponent,
 		canActivate: [authGuard],
-		canActivateChild: [routeAccessGuard],
+		canActivateChild: [routeAccessGuard, patioObrigatorioGuard],
 		children: [
 			// Início vazio (padrão pós-login — sem abrir menu)
 			{

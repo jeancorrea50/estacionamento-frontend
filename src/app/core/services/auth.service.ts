@@ -708,6 +708,7 @@ export class AuthService {
       cidade?: string | null;
       bairro?: string | null;
       estado?: string | null;
+      telefone?: string | null;
       codExportacao?: string | null;
       ambiente?: number | null;
       ambienteDescricao?: string | null;
@@ -730,6 +731,7 @@ export class AuthService {
             const cidade = String(o['cidade'] ?? o['Cidade'] ?? '').trim();
             const bairro = String(o['bairro'] ?? o['Bairro'] ?? '').trim();
             const estado = String(o['estado'] ?? o['Estado'] ?? '').trim();
+            const telefone = String(o['telefone'] ?? o['Telefone'] ?? '').trim();
             const codExportacao = String(o['codExportacao'] ?? o['CodExportacao'] ?? '').trim();
             const ambienteRaw = o['ambiente'] ?? o['Ambiente'];
             const ambiente =
@@ -756,6 +758,7 @@ export class AuthService {
               cidade: cidade || null,
               bairro: bairro || null,
               estado: estado || null,
+              telefone: telefone || null,
               codExportacao: codExportacao || null,
               ambiente: Number.isFinite(ambiente as number) ? (ambiente as number) : null,
               ambienteDescricao,

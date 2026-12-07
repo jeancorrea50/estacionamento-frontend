@@ -80,12 +80,5 @@
   </nav>
 }
 
-@if (showEstacionamentoModal()) {
-  <app-admin-estacionamento-select-modal
-    (selected)="onEstacionamentoSelected()"
-    (openEcossistema)="abrirEcossistemaSemPatio()"
-  />
-}
-
 <!-- Aviso de logout por inatividade (SessionInactivityService) -->
 <app-inactivity-warning />

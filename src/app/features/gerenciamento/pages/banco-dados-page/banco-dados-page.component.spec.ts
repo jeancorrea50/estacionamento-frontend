@@ -1,0 +1,177 @@
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { Subject, of, throwError } from 'rxjs';
+import { vi } from 'vitest';
+import { ToastService } from '../../../../core/api/services/toast.service';
+import { EstacionamentoService } from '../../../cadastro/services/estacionamento.service';
+import type {
+  BancoDadosConexao,
+  ExcluirTudoEstacionamentoResult,
+} from '../../models/banco-dados-conexao.models';
+import { BancoDadosConexaoService } from '../../services/banco-dados-conexao.service';
+import { BancoDadosPageComponent } from './banco-dados-page.component';
+
+function conexao(estacionamentos: BancoDadosConexao['estacionamentos']): BancoDadosConexao {
+  return {
+    id: 7,
+    nome: 'Perfil Dev',
+    tipoBanco: 1,
+    ambiente: 1,
+    host: 'sql.local',
+    porta: 1433,
+    nomeBanco: 'cuiaba_dev_01',
+    usuario: 'sa',
+    trustServerCertificate: true,
+    encrypt: false,
+    ativo: true,
+    quantidadeEstacionamentos: estacionamentos?.length ?? 0,
+    estacionamentos,
+    migration: [],
+  };
+}
+
+const ESTAC = {
+  codExportacao: 'ABC',
+  estacionamentoId: 42,
+  descricao: 'Pátio Centro',
+  isolationMode: 2 as const,
+  ativo: true,
+};
+
+const RESULTADO: ExcluirTudoEstacionamentoResult = {
+  estacionamentoId: 42,
+  descricao: 'Pátio Centro',
+  codExportacao: 'ABC',
+  linhasRemovidas: { 'a|dbo.X': 3, 'GtCentral|dbo.Usuario': 2 },
+  usuariosRemovidos: 2,
+  avisos: ['aviso 1'],
+};
+
+describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
+  let fixture: ComponentFixture<BancoDadosPageComponent>;
+  let component: BancoDadosPageComponent;
+
+  const apiMock = {
+    listar: vi.fn(),
+    listarOpcoes: vi.fn(),
+    listarEstacionamentos: vi.fn(),
+    excluirTudoEstacionamento: vi.fn(),
+    sugerirNome: vi.fn(),
+  };
+  const toastMock = { success: vi.fn(), error: vi.fn(), warning: vi.fn() };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiMock.listar.mockReturnValue(of([conexao([ESTAC])]));
+    apiMock.listarOpcoes.mockReturnValue(of(null));
+    apiMock.listarEstacionamentos.mockReturnValue(of([]));
+
+    TestBed.configureTestingModule({
+      imports: [BancoDadosPageComponent],
+      providers: [
+        { provide: BancoDadosConexaoService, useValue: apiMock },
+        { provide: EstacionamentoService, useValue: { atualizarConexao: vi.fn() } },
+        { provide: ToastService, useValue: toastMock },
+        { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ aba: 'conexoes' }) } },
+        },
+      ],
+    });
+
+    fixture = TestBed.createComponent(BancoDadosPageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    component.openEstacionamentos(component.lista()[0]);
+    fixture.detectChanges();
+  });
+
+  function el(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function botao(texto: string): HTMLButtonElement {
+    const b = Array.from(el().querySelectorAll('button')).find(
+      (x) => x.textContent?.trim() === texto
+    );
+    if (!b) throw new Error(`botão "${texto}" não encontrado`);
+    return b as HTMLButtonElement;
+  }
+
+  function digitar(valor: string): void {
+    const input = el().querySelector('#bd-excluir-tudo-input') as HTMLInputElement;
+    input.value = valor;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  it('renderiza "Excluir tudo" na linha e só habilita a confirmação com a descrição digitada', () => {
+    botao('Excluir tudo').click();
+    fixture.detectChanges();
+
+    const confirmar = botao('Excluir tudo definitivamente');
+    expect(confirmar.disabled).toBe(true);
+
+    digitar('pátio centro');
+    expect(confirmar.disabled).toBe(true);
+
+    digitar('Pátio Centro');
+    expect(confirmar.disabled).toBe(false);
+  });
+
+  it('usa o Id como texto de confirmação quando a descrição é vazia', () => {
+    expect(component.textoConfirmacaoExcluirTudo({ ...ESTAC, descricao: '  ' })).toBe('42');
+  });
+
+  it('envia a confirmação, bloqueia duplo clique e recarrega em sucesso', () => {
+    const resposta$ = new Subject<ExcluirTudoEstacionamentoResult>();
+    apiMock.excluirTudoEstacionamento.mockReturnValue(resposta$);
+
+    component.abrirExcluirTudo(ESTAC);
+    fixture.detectChanges();
+    digitar('Pátio Centro');
+
+    component.confirmarExcluirTudo();
+    component.confirmarExcluirTudo();
+    fixture.detectChanges();
+
+    expect(apiMock.excluirTudoEstacionamento).toHaveBeenCalledTimes(1);
+    expect(apiMock.excluirTudoEstacionamento).toHaveBeenCalledWith(42, 'Pátio Centro');
+    expect(botao('Excluindo...').disabled).toBe(true);
+    expect(botao('Fechar').disabled).toBe(true);
+
+    const chamadasListar = apiMock.listar.mock.calls.length;
+    resposta$.next(RESULTADO);
+    resposta$.complete();
+    fixture.detectChanges();
+
+    expect(component.excluindoTudoId()).toBeNull();
+    expect(component.excluirTudoAlvo()).toBeNull();
+    expect(component.ultimoExcluirTudo()).toEqual(RESULTADO);
+    expect(component.totalLinhasRemovidas(RESULTADO)).toBe(5);
+    expect(toastMock.success).toHaveBeenCalledWith(
+      expect.stringContaining('5 linha(s) e 2 usuário(s) removidos · 1 aviso(s)')
+    );
+    expect(apiMock.listar.mock.calls.length).toBe(chamadasListar + 1);
+    expect(el().textContent).toContain('aviso 1');
+  });
+
+  it('exibe a mensagem do backend em erro e mantém o painel aberto', () => {
+    apiMock.excluirTudoEstacionamento.mockReturnValue(
+      throwError(() => ({ status: 400, message: 'Confirmação não confere.' }))
+    );
+
+    component.abrirExcluirTudo(ESTAC);
+    fixture.detectChanges();
+    digitar('Pátio Centro');
+    component.confirmarExcluirTudo();
+    fixture.detectChanges();
+
+    expect(toastMock.error).toHaveBeenCalledWith('Confirmação não confere.');
+    expect(component.excluirTudoErro()).toBe('Confirmação não confere.');
+    expect(component.excluirTudoAlvo()).not.toBeNull();
+    expect(component.excluindoTudoId()).toBeNull();
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain('Confirmação não confere.');
+  });
+});

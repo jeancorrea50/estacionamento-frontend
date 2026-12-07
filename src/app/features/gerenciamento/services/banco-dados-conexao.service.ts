@@ -2,7 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { mergeServiceResultToRoot } from '../../../core/api/utils/service-result.util';
+import {
+  mergeServiceResultToRoot,
+  throwIfServiceFailure,
+} from '../../../core/api/utils/service-result.util';
 import type {
   AmbienteBancoDados,
   BancoDadosConexao,
@@ -23,6 +26,8 @@ import type {
   AuditoriaEvento,
   AuditoriaListaResult,
   LimparDadosBancoResult,
+  ExcluirTudoEstacionamentoPayload,
+  ExcluirTudoEstacionamentoResult,
   BackupRealizado,
   MigracoesBanco,
   PainelBackups,
@@ -87,6 +92,33 @@ function normalizeConexao(item: BancoDadosConexao): BancoDadosConexao {
         .map(normalizeMigrationItem)
     : [];
   return { ...item, migration: list };
+}
+
+function normalizeExcluirTudo(
+  raw: Record<string, unknown> | null | undefined,
+  estacionamentoIdFallback: number
+): ExcluirTudoEstacionamentoResult {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const linhasRaw = r['linhasRemovidas'] ?? r['LinhasRemovidas'];
+  const linhasRemovidas: Record<string, number> = {};
+  if (linhasRaw && typeof linhasRaw === 'object' && !Array.isArray(linhasRaw)) {
+    for (const [k, v] of Object.entries(linhasRaw as Record<string, unknown>)) {
+      linhasRemovidas[k] = Number(v ?? 0) || 0;
+    }
+  }
+  const avisosRaw = r['avisos'] ?? r['Avisos'];
+  return {
+    estacionamentoId:
+      Number(r['estacionamentoId'] ?? r['EstacionamentoId'] ?? estacionamentoIdFallback) ||
+      estacionamentoIdFallback,
+    descricao: String(r['descricao'] ?? r['Descricao'] ?? ''),
+    codExportacao: String(r['codExportacao'] ?? r['CodExportacao'] ?? ''),
+    linhasRemovidas,
+    usuariosRemovidos: Number(r['usuariosRemovidos'] ?? r['UsuariosRemovidos'] ?? 0) || 0,
+    avisos: Array.isArray(avisosRaw)
+      ? avisosRaw.filter((a): a is string => typeof a === 'string' && !!a.trim())
+      : [],
+  };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -326,6 +358,26 @@ export class BancoDadosConexaoService {
         };
       })
     );
+  }
+
+  /**
+   * POST /api/BancoDadosConexao/estacionamentos/{estacionamentoId}/excluir-tudo
+   * Remove o estacionamento, seus usuários e vínculos (banco do tenant + GtCentral). Irreversível.
+   * `confirmacao` = descrição do estacionamento (ou Id, se vazia) — validada no backend.
+   */
+  excluirTudoEstacionamento(
+    estacionamentoId: number,
+    confirmacao: string
+  ): Observable<ExcluirTudoEstacionamentoResult> {
+    const payload: ExcluirTudoEstacionamentoPayload = { confirmacao };
+    return this.http
+      .post<unknown>(`${API}/estacionamentos/${estacionamentoId}/excluir-tudo`, payload)
+      .pipe(
+        map((body) => {
+          throwIfServiceFailure(body);
+          return normalizeExcluirTudo(peel<Record<string, unknown>>(body), estacionamentoId);
+        })
+      );
   }
 
   /* ------------------------------------------------------------ painel (abas) */

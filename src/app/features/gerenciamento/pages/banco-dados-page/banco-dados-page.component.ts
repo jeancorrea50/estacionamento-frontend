@@ -25,6 +25,7 @@ import {
   type BancoDadosConexaoFormPayload,
   type BancoDadosConexaoOpcoes,
   type EstacionamentoSelect,
+  type ExcluirTudoEstacionamentoResult,
   type IsolationModeEstacionamento,
   type TipoBancoDados,
   type TransferenciaBancoDados,
@@ -117,6 +118,28 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   readonly conexaoEstacs = signal<BancoDadosConexao | null>(null);
   readonly formVinculoOpen = signal(false);
   readonly editandoVinculoCod = signal<string | null>(null);
+
+  /** "Excluir tudo" por estacionamento (confirmação digitada dentro do modal Estacionamentos). */
+  readonly excluirTudoAlvo = signal<BancoDadosConexaoEstacionamento | null>(null);
+  readonly excluirTudoTexto = signal('');
+  readonly excluindoTudoId = signal<number | null>(null);
+  readonly excluirTudoErro = signal<string | null>(null);
+  readonly ultimoExcluirTudo = signal<ExcluirTudoEstacionamentoResult | null>(null);
+
+  /** Texto que o usuário precisa digitar: Descrição (ou o Id, se a descrição for vazia). */
+  readonly excluirTudoEsperado = computed(() => {
+    const alvo = this.excluirTudoAlvo();
+    return alvo ? this.textoConfirmacaoExcluirTudo(alvo) : '';
+  });
+
+  readonly podeConfirmarExcluirTudo = computed(() => {
+    const esperado = this.excluirTudoEsperado();
+    return (
+      !!esperado &&
+      this.excluindoTudoId() == null &&
+      this.excluirTudoTexto().trim() === esperado
+    );
+  });
 
   readonly modalTransferOpen = signal(false);
   readonly conexaoTransfer = signal<BancoDadosConexao | null>(null);
@@ -486,18 +509,98 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     this.conexaoEstacs.set(item);
     this.formVinculoOpen.set(false);
     this.editandoVinculoCod.set(null);
+    this.resetExcluirTudo();
+    this.ultimoExcluirTudo.set(null);
     this.modalEstacsOpen.set(true);
   }
 
   closeModalEstacs(): void {
-    if (this.salvandoVinculo()) return;
+    if (this.salvandoVinculo() || this.excluindoTudoId() != null) return;
     this.modalEstacsOpen.set(false);
     this.formVinculoOpen.set(false);
     this.editandoVinculoCod.set(null);
     this.conexaoEstacs.set(null);
+    this.resetExcluirTudo();
+    this.ultimoExcluirTudo.set(null);
+  }
+
+  /* ---------- Excluir tudo (estacionamento) ---------- */
+
+  textoConfirmacaoExcluirTudo(e: BancoDadosConexaoEstacionamento): string {
+    return String(e.descricao ?? '').trim() || String(e.estacionamentoId ?? '');
+  }
+
+  abrirExcluirTudo(e: BancoDadosConexaoEstacionamento): void {
+    if (this.excluindoTudoId() != null) return;
+    this.cancelarVinculo();
+    this.excluirTudoAlvo.set(e);
+    this.excluirTudoTexto.set('');
+    this.excluirTudoErro.set(null);
+    this.ultimoExcluirTudo.set(null);
+    // Leva o foco ao campo de confirmação assim que o painel é renderizado.
+    setTimeout(() =>
+      (document.getElementById('bd-excluir-tudo-input') as HTMLInputElement | null)?.focus()
+    );
+  }
+
+  onExcluirTudoTextoInput(valor: string): void {
+    this.excluirTudoTexto.set(valor ?? '');
+    this.excluirTudoErro.set(null);
+  }
+
+  cancelarExcluirTudo(): void {
+    if (this.excluindoTudoId() != null) return;
+    this.resetExcluirTudo();
+  }
+
+  private resetExcluirTudo(): void {
+    this.excluirTudoAlvo.set(null);
+    this.excluirTudoTexto.set('');
+    this.excluirTudoErro.set(null);
+  }
+
+  confirmarExcluirTudo(): void {
+    const alvo = this.excluirTudoAlvo();
+    // Bloqueia duplo clique / Enter repetido enquanto a chamada está em andamento.
+    if (!alvo || !this.podeConfirmarExcluirTudo()) return;
+    const id = Number(alvo.estacionamentoId);
+    if (!Number.isFinite(id) || id <= 0) {
+      this.excluirTudoErro.set('Estacionamento sem Id; não é possível excluir.');
+      return;
+    }
+
+    this.excluindoTudoId.set(id);
+    this.excluirTudoErro.set(null);
+    this.api
+      .excluirTudoEstacionamento(id, this.excluirTudoTexto().trim())
+      .pipe(finalize(() => this.excluindoTudoId.set(null)))
+      .subscribe({
+        next: (r) => {
+          this.resetExcluirTudo();
+          this.ultimoExcluirTudo.set(r);
+          const nome = r.descricao || alvo.descricao || `#${id}`;
+          const avisos = r.avisos.length ? ` · ${r.avisos.length} aviso(s)` : '';
+          this.toast.success(
+            `Estacionamento "${nome}" excluído: ${this.totalLinhasRemovidas(r)} linha(s) ` +
+              `e ${r.usuariosRemovidos} usuário(s) removidos${avisos}.`
+          );
+          this.carregar();
+        },
+        error: (err: ApiError) => {
+          const msg = err?.message ?? 'Não foi possível excluir o estacionamento.';
+          this.excluirTudoErro.set(msg);
+          this.toast.error(msg);
+        },
+      });
+  }
+
+  totalLinhasRemovidas(r: ExcluirTudoEstacionamentoResult | null): number {
+    if (!r) return 0;
+    return Object.values(r.linhasRemovidas ?? {}).reduce((acc, n) => acc + (Number(n) || 0), 0);
   }
 
   openVincular(): void {
+    this.resetExcluirTudo();
     this.editandoVinculoCod.set(null);
     this.formVinculo.reset({
       codExportacao: '',
@@ -510,6 +613,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   }
 
   openEditarVinculo(e: BancoDadosConexaoEstacionamento): void {
+    this.resetExcluirTudo();
     this.editandoVinculoCod.set(e.codExportacao);
     this.formVinculo.reset({
       codExportacao: e.codExportacao,
@@ -826,6 +930,32 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     this.fecharMenu();
   }
 
+  /** Esc fecha o menu de ações e, depois, o modal aberto (respeitando operações em andamento). */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    const menuId = this.menuAbertoId();
+    if (menuId != null) {
+      this.fecharMenu();
+      (document.getElementById(`bd-acoes-${menuId}`) as HTMLElement | null)?.focus();
+      return;
+    }
+    if (this.dialog.openDialogs.length) return; // MatDialog trata o próprio Esc.
+    if (this.modalConexaoOpen()) this.closeModalConexao();
+    else if (this.modalTransferOpen()) this.closeModalTransfer();
+    else if (this.modalMigrationsOpen()) this.closeModalMigrations();
+    else if (this.modalEstacsOpen()) {
+      if (this.excluirTudoAlvo()) this.cancelarExcluirTudo();
+      else if (this.formVinculoOpen()) {
+        if (!this.salvandoVinculo()) this.cancelarVinculo();
+      } else this.closeModalEstacs();
+    }
+  }
+
+  /** Últimas linhas da página abrem o menu para cima, evitando corte no fim da tela. */
+  menuAbreParaCima(index: number, total: number): boolean {
+    return total > 3 && index >= total - 2;
+  }
+
   labelAutor(nome?: string | null, usuarioId?: number | null): string {
     const n = String(nome ?? '').trim();
     if (n) return n;
@@ -928,6 +1058,15 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
           }
           this.toast.success(r?.mensagem || 'Migrations aplicadas.');
           this.carregar();
+          // Modal de histórico aberto para esta conexão: recarrega o histórico atualizado.
+          if (this.modalMigrationsOpen() && this.conexaoMigrations()?.id === item.id) {
+            this.api.obterPorId(item.id).subscribe({
+              next: (atual) => this.conexaoMigrations.set(atual),
+              error: () => {
+                /* mantém snapshot */
+              },
+            });
+          }
         },
         error: (err: ApiError) => {
           this.toast.error(err?.message ?? 'Não foi possível aplicar migrations.');

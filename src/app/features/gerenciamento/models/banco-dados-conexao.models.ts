@@ -102,6 +102,23 @@ export interface LimparDadosBancoResult {
   limpezaEnfileirada?: boolean;
 }
 
+/** POST `/api/BancoDadosConexao/estacionamentos/{estacionamentoId}/excluir-tudo` — body. */
+export interface ExcluirTudoEstacionamentoPayload {
+  /** Descrição do estacionamento (ou o Id, quando a descrição é vazia), digitada pelo usuário. */
+  confirmacao: string;
+}
+
+/** POST `/api/BancoDadosConexao/estacionamentos/{estacionamentoId}/excluir-tudo` — 200. */
+export interface ExcluirTudoEstacionamentoResult {
+  estacionamentoId: number;
+  descricao: string;
+  codExportacao: string;
+  /** Chave "Banco|schema.tabela" → quantidade de linhas removidas. */
+  linhasRemovidas: Record<string, number>;
+  usuariosRemovidos: number;
+  avisos: string[];
+}
+
 export interface BancoDadosConexaoSelect {
   id: number;
   nome: string;

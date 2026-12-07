@@ -244,6 +244,168 @@
   background: var(--danger, #dc3545);
   color: #fff;
   border: 1px solid color-mix(in srgb, var(--danger, #dc3545) 80%, #000);
+  border-radius: var(--btn-radius, 6px);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger, #dc3545) 85%, #000);
+}
+
+.btn-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn:focus-visible,
+.acoes-menu__item:focus-visible {
+  outline: 2px solid var(--primary, #5b7cff);
+  outline-offset: 2px;
+}
+
+/* ---------- Tabela de conexões / estacionamentos sem rolagem horizontal ---------- */
+
+/* Sem overflow no wrapper: o menu (⋮) posicionado na célula de ações não é cortado. */
+.table-wrap--conexoes,
+.table-wrap--estacs {
+  overflow: visible;
+}
+
+.table-wrap--conexoes .data-table thead th:first-child,
+.table-wrap--estacs .data-table thead th:first-child {
+  border-top-left-radius: var(--ds-select-radius, 10px);
+}
+
+.table-wrap--conexoes .data-table thead th:last-child,
+.table-wrap--estacs .data-table thead th:last-child {
+  border-top-right-radius: var(--ds-select-radius, 10px);
+}
+
+.data-table--conexoes,
+.data-table--estacs {
+  th {
+    white-space: normal;
+  }
+
+  .col-texto {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 6rem;
+  }
+
+  .col-num {
+    text-align: center;
+    width: 1%;
+  }
+
+  .col-acoes {
+    width: 1%;
+  }
+
+  abbr[title] {
+    text-decoration: none;
+    cursor: help;
+  }
+}
+
+.data-table--conexoes .col-servidor {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 9rem;
+}
+
+.col-servidor__host,
+.col-servidor__db {
+  display: block;
+}
+
+.col-servidor__db {
+  margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.data-table .table-actions--gap {
+  gap: 6px;
+}
+
+.acoes-menu--up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+/* Colunas secundárias somem antes de surgir rolagem horizontal. */
+@media (max-width: 1279px) {
+  .data-table--conexoes .col-opt-autor {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .data-table--conexoes .col-opt-tipo,
+  .data-table--conexoes .col-opt-migrations {
+    display: none;
+  }
+}
+
+/* Último recurso em telas estreitas (celular): rolagem dentro da tabela. */
+@media (max-width: 639px) {
+  .table-wrap--conexoes,
+  .table-wrap--estacs {
+    overflow-x: auto;
+  }
+}
+
+/* ---------- Excluir tudo (estacionamento) ---------- */
+
+.bd-excluir-tudo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger, #dc3545) 55%, var(--border-subtle));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--danger, #dc3545) 8%, var(--surface, transparent));
+}
+
+.bd-excluir-tudo__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--danger, #dc3545);
+  overflow-wrap: anywhere;
+}
+
+.bd-excluir-tudo__texto {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.bd-excluir-tudo__esperado {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.bd-excluir-tudo-resultado {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, #16a34a 45%, var(--border-subtle));
+  background: color-mix(in srgb, #16a34a 10%, transparent);
+  font-size: 0.8125rem;
+  color: var(--text);
+}
+
+.bd-excluir-tudo-resultado__avisos {
+  margin: 6px 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+}
+
+.data-table tbody tr.bd-linha-alvo {
+  background: color-mix(in srgb, var(--danger, #dc3545) 10%, transparent);
 }
 
 .loading-msg,

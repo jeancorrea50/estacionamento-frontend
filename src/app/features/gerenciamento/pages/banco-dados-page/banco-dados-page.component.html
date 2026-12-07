@@ -43,45 +43,49 @@
   @if (loading()) {
     <p class="loading-msg" role="status">Carregando...</p>
   } @else if (erro()) {
-    <p class="error-msg">{{ erro() }}</p>
-    <button type="button" class="btn btn-secondary" (click)="carregar()">Tentar novamente</button>
+    <p class="error-msg" role="alert">{{ erro() }}</p>
+    <div class="tab-content__actions">
+      <button type="button" class="btn btn-secondary" (click)="carregar()">Tentar novamente</button>
+    </div>
   } @else {
-    <div class="table-wrap">
-      <table class="data-table">
+    <div class="table-wrap table-wrap--conexoes">
+      <table class="data-table data-table--conexoes">
         <thead>
           <tr>
             <th>Nome</th>
             <th>Ambiente</th>
-            <th>Host</th>
-            <th>Database</th>
-            <th>Tipo</th>
-            <th>Estacionamentos</th>
-            <th>Migrations</th>
+            <th>Host / Database</th>
+            <th class="col-opt-tipo">Tipo</th>
+            <th class="col-num"><abbr title="Estacionamentos vinculados">Estac.</abbr></th>
+            <th class="col-num col-opt-migrations">Migr.</th>
             <th>Ativo</th>
-            <th>Criado por</th>
-            <th>Alterado por</th>
-            <th>Ações</th>
+            <th class="col-opt-autor">Criado por</th>
+            <th class="col-opt-autor">Alterado por</th>
+            <th class="col-acoes"><span class="sr-only">Ações</span></th>
           </tr>
         </thead>
         <tbody>
-          @for (item of listaPaginada(); track item.id) {
+          @for (item of listaPaginada(); track item.id; let i = $index; let total = $count) {
             <tr>
-              <td>{{ item.nome }}</td>
+              <td class="col-texto">{{ item.nome }}</td>
               <td>{{ ambienteLabel[item.ambiente] || item.ambiente }}</td>
-              <td>{{ item.host }}{{ item.porta ? ':' + item.porta : '' }}</td>
-              <td>{{ item.nomeBanco }}</td>
-              <td>{{ tipoLabel[item.tipoBanco] || item.tipoBanco }}</td>
-              <td>{{ item.quantidadeEstacionamentos ?? item.estacionamentos?.length ?? 0 }}</td>
-              <td>{{ item.migration?.length ?? 0 }}</td>
+              <td class="col-servidor">
+                <span class="col-servidor__host">{{ item.host }}{{ item.porta ? ':' + item.porta : '' }}</span>
+                <span class="col-servidor__db">{{ item.nomeBanco }}</span>
+              </td>
+              <td class="col-opt-tipo">{{ tipoLabel[item.tipoBanco] || item.tipoBanco }}</td>
+              <td class="col-num">{{ item.quantidadeEstacionamentos ?? item.estacionamentos?.length ?? 0 }}</td>
+              <td class="col-num col-opt-migrations">{{ item.migration?.length ?? 0 }}</td>
               <td>{{ item.ativo ? 'Sim' : 'Não' }}</td>
-              <td class="meta-col">{{ labelAutor(item.criadoPorNome, item.criadoPorUsuarioId) }}</td>
-              <td class="meta-col">{{ labelAutor(item.alteradoPorNome, item.alteradoPorUsuarioId) }}</td>
+              <td class="meta-col col-opt-autor">{{ labelAutor(item.criadoPorNome, item.criadoPorUsuarioId) }}</td>
+              <td class="meta-col col-opt-autor">{{ labelAutor(item.alteradoPorNome, item.alteradoPorUsuarioId) }}</td>
               <td class="acoes-cell">
                 <div class="table-actions" (click)="$event.stopPropagation()">
                   <button
                     type="button"
                     class="btn btn-secondary btn--sm acoes-menu-trigger"
-                    aria-label="Ações"
+                    [id]="'bd-acoes-' + item.id"
+                    [attr.aria-label]="'Ações da conexão ' + item.nome"
                     aria-haspopup="menu"
                     [attr.aria-expanded]="isMenuOpen(item.id)"
                     (click)="toggleMenu(item.id, $event)"
@@ -89,7 +93,13 @@
                     ⋮
                   </button>
                   @if (isMenuOpen(item.id)) {
-                    <div class="acoes-menu" role="menu" (click)="$event.stopPropagation()">
+                    <div
+                      class="acoes-menu"
+                      [class.acoes-menu--up]="menuAbreParaCima(i, total)"
+                      role="menu"
+                      [attr.aria-labelledby]="'bd-acoes-' + item.id"
+                      (click)="$event.stopPropagation()"
+                    >
                       <button type="button" class="acoes-menu__item" role="menuitem" (click)="acaoEditar(item)">
                         Editar
                       </button>
@@ -160,7 +170,7 @@
       <p class="empty-msg">Nenhum perfil de conexão cadastrado.</p>
     }
 
-    <div class="bd-paginacao" aria-label="Paginação das conexões">
+    <nav class="bd-paginacao" aria-label="Paginação das conexões">
       <span class="bd-paginacao__info">
         Página {{ numeroPagina() }} de {{ totalPaginas() }} · {{ totalCount() }} conexão(ões)
         · {{ intervaloExibicao().de }}–{{ intervaloExibicao().ate }}
@@ -196,7 +206,7 @@
           Próxima
         </button>
       </div>
-    </div>
+    </nav>
   }
 </div>
       }
@@ -413,7 +423,7 @@
           <button
             type="button"
             class="btn btn-primary"
-            [disabled]="salvandoVinculo() || formVinculoOpen()"
+            [disabled]="salvandoVinculo() || formVinculoOpen() || excluindoTudoId() !== null"
             (click)="openVincular()"
           >
             Vincular estacionamento
@@ -480,37 +490,117 @@
           </form>
         }
 
-        <div class="table-wrap">
-          <table class="data-table">
+        @if (excluirTudoAlvo(); as alvo) {
+          <form
+            class="bd-excluir-tudo"
+            role="group"
+            aria-labelledby="bd-excluir-tudo-title"
+            (submit)="$event.preventDefault(); confirmarExcluirTudo()"
+          >
+            <h3 id="bd-excluir-tudo-title" class="bd-excluir-tudo__title">
+              Excluir tudo · {{ alvo.descricao || '#' + alvo.estacionamentoId }}
+            </h3>
+            <p class="bd-excluir-tudo__texto">
+              Remove de forma <strong>irreversível</strong> o estacionamento
+              <strong>#{{ alvo.estacionamentoId }}</strong> ({{ alvo.codExportacao }}), os
+              <strong>usuários</strong> dele e <strong>todos os vínculos</strong> no banco do tenant e no
+              GtCentral. A exclusão vale em <strong>qualquer ambiente</strong>, inclusive Produção, e não pode
+              ser desfeita.
+            </p>
+            <label class="form-group">
+              <span>
+                Para confirmar, digite
+                <strong class="bd-excluir-tudo__esperado">{{ excluirTudoEsperado() }}</strong>
+              </span>
+              <input
+                id="bd-excluir-tudo-input"
+                class="input-control"
+                type="text"
+                name="confirmacaoExcluirTudo"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="excluirTudoTexto()"
+                [disabled]="excluindoTudoId() !== null"
+                [attr.aria-invalid]="excluirTudoErro() ? true : null"
+                (input)="onExcluirTudoTextoInput($any($event.target).value)"
+              />
+            </label>
+            @if (excluirTudoErro()) {
+              <p class="error-msg" role="alert">{{ excluirTudoErro() }}</p>
+            }
+            <footer class="modal-footer modal-footer--inline">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="excluindoTudoId() !== null"
+                (click)="cancelarExcluirTudo()"
+              >
+                Cancelar
+              </button>
+              <button type="submit" class="btn btn-danger" [disabled]="!podeConfirmarExcluirTudo()">
+                {{ excluindoTudoId() !== null ? 'Excluindo...' : 'Excluir tudo definitivamente' }}
+              </button>
+            </footer>
+          </form>
+        }
+
+        @if (ultimoExcluirTudo(); as r) {
+          <div class="bd-excluir-tudo-resultado" role="status">
+            <strong>
+              Estacionamento {{ r.descricao || '#' + r.estacionamentoId }} excluído.
+            </strong>
+            {{ totalLinhasRemovidas(r) }} linha(s) e {{ r.usuariosRemovidos }} usuário(s) removidos.
+            @if (r.avisos.length) {
+              <ul class="bd-excluir-tudo-resultado__avisos">
+                @for (a of r.avisos; track $index) {
+                  <li>{{ a }}</li>
+                }
+              </ul>
+            }
+          </div>
+        }
+
+        <div class="table-wrap table-wrap--estacs">
+          <table class="data-table data-table--estacs">
             <thead>
               <tr>
-                <th>Id</th>
+                <th class="col-num">Id</th>
                 <th>Descrição</th>
                 <th>Fantasia</th>
                 <th>Cidade</th>
                 <th>Isolamento</th>
                 <th>Ativo</th>
-                <th>Ações</th>
+                <th class="col-acoes">Ações</th>
               </tr>
             </thead>
             <tbody>
               @for (e of conexaoEstacs()?.estacionamentos ?? []; track e.codExportacao) {
-                <tr>
-                  <td>{{ e.estacionamentoId }}</td>
-                  <td>{{ e.descricao || e.codExportacao }}</td>
-                  <td>{{ e.fantasia || '—' }}</td>
-                  <td>{{ e.cidade || '—' }}{{ e.estado ? '/' + e.estado : '' }}</td>
+                <tr [class.bd-linha-alvo]="excluirTudoAlvo()?.codExportacao === e.codExportacao">
+                  <td class="col-num">{{ e.estacionamentoId }}</td>
+                  <td class="col-texto">{{ e.descricao || e.codExportacao }}</td>
+                  <td class="col-texto">{{ e.fantasia || '—' }}</td>
+                  <td class="col-texto">{{ e.cidade || '—' }}{{ e.estado ? '/' + e.estado : '' }}</td>
                   <td>{{ isolationLabel[e.isolationMode] || e.isolationMode }}</td>
                   <td>{{ e.ativo ? 'Sim' : 'Não' }}</td>
                   <td class="acoes-cell">
-                    <div class="table-actions">
+                    <div class="table-actions table-actions--gap">
                       <button
                         type="button"
                         class="btn btn-primary btn--sm"
-                        [disabled]="salvandoVinculo()"
+                        [disabled]="salvandoVinculo() || excluindoTudoId() !== null"
+                        [attr.aria-label]="'Editar vínculo de ' + (e.descricao || e.codExportacao)"
                         (click)="openEditarVinculo(e)"
                       >
                         Editar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-danger btn--sm"
+                        [disabled]="salvandoVinculo() || excluindoTudoId() !== null"
+                        [attr.aria-label]="'Excluir tudo do estacionamento ' + (e.descricao || e.estacionamentoId)"
+                        (click)="abrirExcluirTudo(e)"
+                      >
+                        {{ excluindoTudoId() === e.estacionamentoId ? 'Excluindo...' : 'Excluir tudo' }}
                       </button>
                     </div>
                   </td>
@@ -524,7 +614,14 @@
         }
       </div>
       <div class="modal-footer modal-footer--bar">
-        <button type="button" class="btn btn-secondary" (click)="closeModalEstacs()">Fechar</button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="salvandoVinculo() || excluindoTudoId() !== null"
+          (click)="closeModalEstacs()"
+        >
+          Fechar
+        </button>
       </div>
     </div>
   </div>

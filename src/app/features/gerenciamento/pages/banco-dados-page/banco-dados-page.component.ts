@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription, merge } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, finalize, map, take } from 'rxjs/operators';
 import type { ApiError } from '../../../../core/api/models';
@@ -29,11 +30,32 @@ import {
   type TransferenciaBancoDados,
 } from '../../models/banco-dados-conexao.models';
 import { BancoDadosConexaoService } from '../../services/banco-dados-conexao.service';
+import type { AbaBancoDados, RestauracaoRealizada } from '../../models/banco-dados-conexao.models';
+import { BdAtividadeComponent } from './abas/bd-atividade.component';
+import { BdBackupsComponent } from './abas/bd-backups.component';
+import { BdMigracoesComponent } from './abas/bd-migracoes.component';
+import { BdVisaoGeralComponent } from './abas/bd-visao-geral.component';
+
+const ABAS: ReadonlyArray<{ id: AbaBancoDados; rotulo: string }> = [
+  { id: 'visao', rotulo: 'Visão geral' },
+  { id: 'conexoes', rotulo: 'Conexões' },
+  { id: 'migracoes', rotulo: 'Migrations' },
+  { id: 'backups', rotulo: 'Backups e restauração' },
+  { id: 'atividade', rotulo: 'Atividade' },
+];
 
 @Component({
   selector: 'app-banco-dados-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MatDialogModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    MatDialogModule,
+    BdVisaoGeralComponent,
+    BdMigracoesComponent,
+    BdBackupsComponent,
+    BdAtividadeComponent,
+  ],
   templateUrl: './banco-dados-page.component.html',
   styleUrls: ['./banco-dados-page.component.scss'],
 })
@@ -203,7 +225,42 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     return NOME_BANCO_MAX_LENGTH[tipo] ?? 128;
   });
 
+  /* ---------- abas (a aba fica na URL: ?aba=migracoes) ---------- */
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  readonly abas = ABAS;
+  readonly aba = signal<AbaBancoDados>('visao');
+
+  selecionarAba(aba: AbaBancoDados): void {
+    if (this.aba() === aba) return;
+    this.fecharMenu();
+    this.aba.set(aba);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { aba },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Setas esquerda/direita entre as abas (padrão WAI-ARIA tabs). */
+  onTeclaAba(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    const i = ABAS.findIndex((a) => a.id === this.aba());
+    const prox = (i + (event.key === 'ArrowRight' ? 1 : ABAS.length - 1)) % ABAS.length;
+    this.selecionarAba(ABAS[prox].id);
+    event.preventDefault();
+    (document.getElementById(`bd-aba-${ABAS[prox].id}`) as HTMLElement | null)?.focus();
+  }
+
+  onRestaurado(r: RestauracaoRealizada): void {
+    // GtCentral restaurado: perfis repontados, lista de conexões mudou.
+    if (r?.bancoCentral) this.carregar();
+  }
+
   ngOnInit(): void {
+    const inicial = this.route.snapshot.queryParamMap.get('aba') as AbaBancoDados | null;
+    if (inicial && ABAS.some((a) => a.id === inicial)) this.aba.set(inicial);
     this.carregar();
     this.watchNomeBancoSugestao();
   }

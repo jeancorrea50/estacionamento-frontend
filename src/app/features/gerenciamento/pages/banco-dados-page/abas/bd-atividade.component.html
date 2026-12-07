@@ -1,0 +1,75 @@
+<section class="bd-aba" aria-label="Atividade dos bancos de dados">
+  <div class="bd-toolbar">
+    <div class="bd-toolbar__grupo" role="group" aria-label="Filtrar atividade">
+      <button type="button" class="bd-chip" [class.bd-chip--ativo]="filtro() === 'tudo'" (click)="filtro.set('tudo')">
+        Tudo
+      </button>
+      <button
+        type="button"
+        class="bd-chip"
+        [class.bd-chip--ativo]="filtro() === 'transferencias'"
+        (click)="filtro.set('transferencias')"
+      >
+        Transferências ({{ transferencias().length }})
+      </button>
+      <button
+        type="button"
+        class="bd-chip"
+        [class.bd-chip--ativo]="filtro() === 'auditoria'"
+        (click)="filtro.set('auditoria')"
+      >
+        Auditoria ({{ auditoria().length }})
+      </button>
+    </div>
+    <div class="bd-toolbar__grupo">
+      @if (emAndamento() > 0) {
+        <span class="bd-badge bd-badge--atencao">{{ emAndamento() }} em andamento · atualiza sozinho</span>
+      }
+      <span class="bd-toolbar__info">
+        @if (atualizadoEm(); as q) { {{ q | date: 'HH:mm:ss' }} }
+      </span>
+      <button type="button" class="btn btn-secondary btn--sm" [disabled]="carregando()" (click)="recarregar()">
+        Atualizar
+      </button>
+    </div>
+  </div>
+
+  @if (erro()) {
+    <div class="bd-aviso bd-aviso--perigo" role="alert">{{ erro() }}</div>
+  }
+
+  <article class="bd-card">
+    @if (carregando() && !itens().length) {
+      <div class="bd-skeleton"></div>
+    } @else {
+      <ol class="bd-atividade">
+        @for (i of itens(); track i.chave) {
+          <li class="bd-atividade__item">
+            <span class="bd-atividade__icone" [attr.data-tipo]="i.tipo" aria-hidden="true">
+              {{ i.tipo === 'transferencia' ? '⇄' : '✎' }}
+            </span>
+            <div class="bd-atividade__corpo">
+              <div class="bd-atividade__cab">
+                <strong>{{ i.titulo }}</strong>
+                <span [class]="'bd-badge bd-badge--' + i.badgeClasse">{{ i.badge }}</span>
+              </div>
+              <div class="bd-muted">
+                {{ i.data | date: 'dd/MM/yyyy HH:mm' }}
+                @if (i.usuario) { · {{ i.usuario }} }
+                @if (i.tipo === 'transferencia') { · <span class="bd-mono">{{ i.detalhe }}</span> }
+              </div>
+              @if (i.extra) {
+                <details>
+                  <summary>Detalhes</summary>
+                  <pre class="bd-pre">{{ i.extra }}</pre>
+                </details>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="bd-muted">Nenhuma atividade registrada.</li>
+        }
+      </ol>
+    }
+  </article>
+</section>

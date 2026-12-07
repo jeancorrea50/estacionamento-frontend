@@ -1,0 +1,226 @@
+<section class="bd-aba" aria-label="Visão geral dos bancos de dados">
+  <div class="bd-toolbar">
+    <span class="bd-toolbar__info" role="status">
+      @if (carregando()) {
+        Lendo os servidores...
+      } @else if (atualizadoEm(); as quando) {
+        Atualizado às {{ quando | date: 'HH:mm:ss' }}
+      }
+    </span>
+    <button type="button" class="btn btn-secondary btn--sm" [disabled]="carregando()" (click)="recarregar()">
+      Atualizar
+    </button>
+  </div>
+
+  <div class="bd-kpis">
+    <div class="bd-kpi" [class.bd-kpi--critico]="!carregando() && resumo().online < resumo().servidores">
+      <span class="bd-kpi__rotulo">Servidores</span>
+      <span class="bd-kpi__valor">{{ resumo().online }}/{{ resumo().servidores }}</span>
+      <span class="bd-kpi__detalhe">online</span>
+    </div>
+    <div class="bd-kpi">
+      <span class="bd-kpi__rotulo">Bancos</span>
+      <span class="bd-kpi__valor">{{ resumo().bancos }}</span>
+      <span class="bd-kpi__detalhe">{{ formatarMb(resumo().dadosMb + resumo().logMb) }} no total</span>
+    </div>
+    <button type="button" class="bd-kpi" (click)="irPara.emit('conexoes')">
+      <span class="bd-kpi__rotulo">Conexões</span>
+      <span class="bd-kpi__valor">{{ conexoesAtivas() }}/{{ conexoes().length }}</span>
+      <span class="bd-kpi__detalhe">
+        @for (a of ambientes; track a) {
+          {{ ambienteLabel[a] }} {{ porAmbiente()[a] }}@if (!$last) { · }
+        }
+      </span>
+    </button>
+    <div class="bd-kpi">
+      <span class="bd-kpi__rotulo">Estacionamentos</span>
+      <span class="bd-kpi__valor">{{ estacionamentos() }}</span>
+      <span class="bd-kpi__detalhe">vinculados às conexões</span>
+    </div>
+    <div class="bd-kpi" [class]="'bd-kpi bd-kpi--' + nivelUso(discoPct())">
+      <span class="bd-kpi__rotulo">Disco usado</span>
+      <span class="bd-kpi__valor">{{ discoPct() }}%</span>
+      <span class="bd-kpi__detalhe">
+        {{ formatarBytes(resumo().discoLivreBytes) }} livres de {{ formatarBytes(resumo().discoTotalBytes) }}
+      </span>
+    </div>
+    <button
+      type="button"
+      class="bd-kpi"
+      [class.bd-kpi--atencao]="resumoMig().totalPendencias > 0"
+      [class.bd-kpi--critico]="resumoMig().erro > 0"
+      [class.bd-kpi--ok]="!carregando() && migracoes() && resumoMig().totalPendencias === 0 && resumoMig().erro === 0"
+      (click)="irPara.emit('migracoes')"
+    >
+      <span class="bd-kpi__rotulo">Migrations pendentes</span>
+      <span class="bd-kpi__valor">{{ migracoes() ? resumoMig().totalPendencias : '—' }}</span>
+      <span class="bd-kpi__detalhe">
+        {{ resumoMig().emDia }} em dia · {{ resumoMig().pendentes }} pendente(s) · {{ resumoMig().erro }} com erro
+      </span>
+    </button>
+  </div>
+
+  @if (erro()) {
+    <div class="bd-aviso bd-aviso--perigo" role="alert">
+      <strong>{{ erro() }}</strong>
+      <p><button type="button" class="btn btn-secondary btn--sm" (click)="recarregar()">Tentar novamente</button></p>
+    </div>
+  }
+
+  @if (carregando() && !servidores().length) {
+    <div class="bd-grid">
+      <div class="bd-skeleton"></div>
+      <div class="bd-skeleton"></div>
+    </div>
+  } @else {
+    <div class="bd-grid">
+      @for (c of cartoes(); track c.rotulo) {
+        <article class="bd-card bd-servidor" [class.bd-servidor--offline]="!c.servidor.online">
+          <header class="bd-servidor__topo">
+            <div>
+              <h3 class="bd-card__titulo">
+                <span class="bd-servidor__ponto" [class.bd-servidor__ponto--on]="c.servidor.online"></span>
+                {{ c.rotulo }}
+              </h3>
+              <p class="bd-card__sub">
+                @if (c.servidor.online) {
+                  SQL Server {{ c.servidor.versao }} · {{ c.servidor.edicao }}
+                  @if (c.servidor.cpus) { · {{ c.servidor.cpus }} CPU(s) }
+                } @else {
+                  Sem conexão
+                }
+              </p>
+            </div>
+            <div class="bd-servidor__badges">
+              @if (c.servidor.central) {
+                <span class="bd-badge bd-badge--info">GtCentral</span>
+              }
+              <span class="bd-badge bd-badge--neutro">{{ c.servidor.quantidadePerfis }} perfil(is)</span>
+            </div>
+          </header>
+
+          @if (!c.servidor.online) {
+            <p class="bd-erro bd-servidor__erro">{{ c.servidor.erro || 'Servidor indisponível.' }}</p>
+          } @else {
+            <div class="bd-servidor__gauges">
+              <div class="bd-servidor__gauge">
+                <apx-chart
+                  [series]="gaugeSeries(c.discoPct)"
+                  [chart]="chartGauge()"
+                  [plotOptions]="gaugeOptions()"
+                  [colors]="gaugeCor(c.discoPct)"
+                  [labels]="['Disco']"
+                  [theme]="tema.tema()"
+                ></apx-chart>
+                <span class="bd-muted">{{ formatarBytes(c.discoLivre) }} livres de {{ formatarBytes(c.discoTotal) }}</span>
+              </div>
+              <div class="bd-servidor__gauge">
+                <apx-chart
+                  [series]="gaugeSeries(c.memoriaPct)"
+                  [chart]="chartGauge()"
+                  [plotOptions]="gaugeOptions()"
+                  [colors]="gaugeCor(c.memoriaPct)"
+                  [labels]="['Memória']"
+                  [theme]="tema.tema()"
+                ></apx-chart>
+                <span class="bd-muted">
+                  SQL usa {{ formatarMb(c.servidor.memoriaSqlMb ?? 0) }} · livre {{ formatarMb(c.servidor.memoriaDisponivelMb ?? 0) }}
+                </span>
+              </div>
+            </div>
+
+            @if (c.servidor.volumes.length > 1) {
+              <ul class="bd-servidor__volumes">
+                @for (v of c.servidor.volumes; track v.ponto) {
+                  <li>
+                    <span class="bd-mono">{{ v.ponto }}</span>
+                    <div class="bd-barra">
+                      <div
+                        class="bd-barra__fill"
+                        [class]="'bd-barra__fill bd-barra__fill--' + nivelUso(100 - (v.livreBytes * 100) / (v.totalBytes || 1))"
+                        [style.width.%]="100 - (v.livreBytes * 100) / (v.totalBytes || 1)"
+                      ></div>
+                    </div>
+                    <span class="bd-muted">{{ formatarBytes(v.livreBytes) }} livres</span>
+                  </li>
+                }
+              </ul>
+            }
+
+            <table class="data-table bd-servidor__bancos">
+              <thead>
+                <tr>
+                  <th>Banco</th>
+                  <th>Tamanho</th>
+                  <th>Último backup</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (b of c.servidor.bancos; track b.nome) {
+                  <tr>
+                    <td>
+                      <span class="bd-mono">{{ b.nome }}</span>
+                      @if (b.central) {
+                        <span class="bd-badge bd-badge--info">central</span>
+                      } @else if (b.perfilNome) {
+                        <span class="bd-muted"> · {{ b.perfilNome }}</span>
+                      }
+                      @if (b.estado && b.estado !== 'ONLINE') {
+                        <span class="bd-badge bd-badge--critico">{{ b.estado }}</span>
+                      }
+                    </td>
+                    <td>{{ formatarMb(b.dadosMb + b.logMb) }}</td>
+                    <td>
+                      @if (b.ultimoBackup) {
+                        {{ b.ultimoBackup | date: 'dd/MM/yy HH:mm' }}
+                      } @else {
+                        <span class="bd-muted">nunca</span>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="bd-muted">Nenhum banco de usuário.</td></tr>
+                }
+              </tbody>
+            </table>
+          }
+        </article>
+      } @empty {
+        <p class="empty-msg">Nenhum servidor encontrado.</p>
+      }
+    </div>
+
+    @if (servidores().length) {
+      <div class="bd-grid bd-grid--2">
+        <article class="bd-card">
+          <h3 class="bd-card__titulo">Tamanho dos bancos</h3>
+          <p class="bd-card__sub">Os 15 maiores, somando dados e log</p>
+          <apx-chart
+            [series]="bancosSeries()"
+            [chart]="chartBancos()"
+            [xaxis]="bancosXaxis()"
+            [plotOptions]="barrasHorizontais"
+            [dataLabels]="semRotulos"
+            [tooltip]="tooltipMb()"
+            [legend]="legenda()"
+            [theme]="tema.tema()"
+          ></apx-chart>
+        </article>
+        <article class="bd-card">
+          <h3 class="bd-card__titulo">Disco por servidor</h3>
+          <p class="bd-card__sub">Usado e livre nos volumes onde ficam os bancos (GB)</p>
+          <apx-chart
+            [series]="discoSeries()"
+            [chart]="chartDisco()"
+            [xaxis]="discoXaxis()"
+            [plotOptions]="barrasVerticais"
+            [dataLabels]="semRotulos"
+            [tooltip]="tooltipGb()"
+            [legend]="legenda()"
+            [theme]="tema.tema()"
+          ></apx-chart>
+        </article>
+      </div>
+    }
+  }
+</section>

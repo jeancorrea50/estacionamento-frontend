@@ -596,3 +596,62 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Abas da tela (Visão geral, Conexões, Migrations, Backups, Atividade) ---------- */
+.bd-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.bd-abas {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border, #363642);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.bd-abas__aba {
+  position: relative;
+  background: none;
+  border: none;
+  color: var(--muted, #94a3b8);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 0.65rem 1rem;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 8px 8px 0 0;
+}
+
+.bd-abas__aba:hover {
+  color: inherit;
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.bd-abas__aba:focus-visible {
+  outline: 2px solid var(--primary, #5b7cff);
+  outline-offset: -2px;
+}
+
+.bd-abas__aba--ativa {
+  color: var(--primary, #5b7cff);
+}
+
+.bd-abas__aba--ativa::after {
+  content: '';
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--primary, #5b7cff);
+}
+
+.bd-painel {
+  min-width: 0;
+}

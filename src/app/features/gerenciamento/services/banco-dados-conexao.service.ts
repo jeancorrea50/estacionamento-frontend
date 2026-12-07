@@ -23,7 +23,31 @@ import type {
   AuditoriaEvento,
   AuditoriaListaResult,
   LimparDadosBancoResult,
+  BackupRealizado,
+  MigracoesBanco,
+  PainelBackups,
+  PainelMigracoes,
+  RestauracaoRealizada,
+  RestaurarPayload,
+  ServidorBancoDados,
 } from '../models/banco-dados-conexao.models';
+
+function normalizeServidor(s: ServidorBancoDados): ServidorBancoDados {
+  return {
+    ...s,
+    volumes: Array.isArray(s.volumes) ? s.volumes : [],
+    bancos: Array.isArray(s.bancos) ? s.bancos : [],
+    quantidadePerfis: Number(s.quantidadePerfis ?? 0) || 0,
+  };
+}
+
+function normalizeMigracoesBanco(m: MigracoesBanco): MigracoesBanco {
+  return {
+    ...m,
+    aplicadas: Number(m.aplicadas ?? 0) || 0,
+    pendentes: Array.isArray(m.pendentes) ? m.pendentes : [],
+  };
+}
 
 const API = `${environment.API_BASE_URL}/BancoDadosConexao`;
 
@@ -300,6 +324,68 @@ export class BancoDadosConexaoService {
           hangfireJobId: (o['hangfireJobId'] ?? o['HangfireJobId']) as string | undefined,
           limpezaEnfileirada: Boolean(o['limpezaEnfileirada'] ?? o['LimpezaEnfileirada'] ?? false),
         };
+      })
+    );
+  }
+
+  /* ------------------------------------------------------------ painel (abas) */
+
+  /** GET painel/servidores — capacidade (disco, memória, bancos) de cada servidor SQL. */
+  painelServidores(): Observable<ServidorBancoDados[]> {
+    return this.http.get<unknown>(`${API}/painel/servidores`).pipe(
+      map((body) => {
+        const raw = peel<unknown>(body);
+        return Array.isArray(raw) ? (raw as ServidorBancoDados[]).map(normalizeServidor) : [];
+      })
+    );
+  }
+
+  /** GET painel/migracoes — aplicadas/pendentes do GtCentral e de cada perfil. */
+  painelMigracoes(): Observable<PainelMigracoes> {
+    return this.http.get<unknown>(`${API}/painel/migracoes`).pipe(
+      map((body) => {
+        const raw = (peel<Partial<PainelMigracoes>>(body) ?? {}) as Partial<PainelMigracoes>;
+        return {
+          central: raw.central ? normalizeMigracoesBanco(raw.central) : null,
+          perfis: Array.isArray(raw.perfis) ? raw.perfis.map(normalizeMigracoesBanco) : [],
+          totalMigrationsGts: Number(raw.totalMigrationsGts ?? 0) || 0,
+        };
+      })
+    );
+  }
+
+  /** GET painel/backups — .bak da pasta de backup do servidor central. */
+  painelBackups(): Observable<PainelBackups> {
+    return this.http.get<unknown>(`${API}/painel/backups`).pipe(
+      map((body) => {
+        const raw = (peel<Partial<PainelBackups>>(body) ?? {}) as Partial<PainelBackups>;
+        return {
+          restauracaoHabilitada: Boolean(raw.restauracaoHabilitada),
+          motivoRestauracaoDesabilitada: raw.motivoRestauracaoDesabilitada ?? null,
+          pastaBackup: String(raw.pastaBackup ?? ''),
+          bancoCentral: String(raw.bancoCentral ?? ''),
+          hostCentral: String(raw.hostCentral ?? ''),
+          erro: raw.erro ?? null,
+          arquivos: Array.isArray(raw.arquivos) ? raw.arquivos : [],
+          bancosDisponiveis: Array.isArray(raw.bancosDisponiveis) ? raw.bancosDisponiveis : [],
+        };
+      })
+    );
+  }
+
+  /** POST painel/backups — backup COPY_ONLY de um banco do servidor central. */
+  realizarBackup(banco: string): Observable<BackupRealizado> {
+    return this.http
+      .post<unknown>(`${API}/painel/backups`, { banco })
+      .pipe(map((body) => peel<BackupRealizado>(body)));
+  }
+
+  /** POST painel/restaurar — só fora da produção (o backend recusa em produção). */
+  restaurar(payload: RestaurarPayload): Observable<RestauracaoRealizada> {
+    return this.http.post<unknown>(`${API}/painel/restaurar`, payload).pipe(
+      map((body) => {
+        const raw = peel<RestauracaoRealizada>(body);
+        return { ...raw, migrationsCentralAplicadas: raw?.migrationsCentralAplicadas ?? [] };
       })
     );
   }

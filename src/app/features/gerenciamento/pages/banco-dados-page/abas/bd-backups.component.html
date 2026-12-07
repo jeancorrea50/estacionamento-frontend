@@ -1,0 +1,224 @@
+<section class="bd-aba" aria-label="Backups e restauração">
+  @if (painel(); as p) {
+    @if (p.restauracaoHabilitada) {
+      <div class="bd-aviso bd-aviso--atencao">
+        <strong>Restauração liberada neste ambiente</strong> (fora da produção).
+        <p>Restaurar <strong>substitui</strong> o banco destino inteiro pelo conteúdo do backup. Não há como desfazer.</p>
+      </div>
+    } @else {
+      <div class="bd-aviso">
+        <strong>Restauração desligada.</strong>
+        <p>{{ p.motivoRestauracaoDesabilitada || 'Este ambiente não permite restaurar bancos.' }} Backups continuam disponíveis.</p>
+      </div>
+    }
+  }
+
+  <div class="bd-toolbar">
+    <span class="bd-toolbar__info">
+      @if (painel(); as p) {
+        Pasta <span class="bd-mono">{{ p.pastaBackup }}</span> no servidor <span class="bd-mono">{{ p.hostCentral }}</span>
+        · {{ p.arquivos.length }} arquivo(s), {{ formatarBytes(totalBytes()) }}
+      }
+    </span>
+    <button type="button" class="btn btn-secondary btn--sm" [disabled]="carregando()" (click)="recarregar()">
+      {{ carregando() ? 'Lendo...' : 'Atualizar' }}
+    </button>
+  </div>
+
+  @if (erroCarga()) {
+    <div class="bd-aviso bd-aviso--perigo" role="alert">{{ erroCarga() }}</div>
+  }
+
+  <div class="bd-grid bd-grid--2">
+    <article class="bd-card">
+      <h3 class="bd-card__titulo">Fazer backup agora</h3>
+      <p class="bd-card__sub">Backup completo COPY_ONLY (não interfere na rotina de backups do servidor).</p>
+      <div class="bd-linha-form">
+        <label class="bd-campo bd-campo--cresce">
+          <span>Banco</span>
+          <select [ngModel]="bancoBackup()" (ngModelChange)="bancoBackup.set($event)" [disabled]="fazendoBackup()">
+            @for (b of painel()?.bancosDisponiveis ?? []; track b) {
+              <option [value]="b">{{ b }}</option>
+            }
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!bancoBackup() || fazendoBackup() || restaurando()"
+          (click)="fazerBackup()"
+        >
+          {{ fazendoBackup() ? 'Gerando backup...' : 'Gerar backup' }}
+        </button>
+      </div>
+    </article>
+
+    @if (painel()?.restauracaoHabilitada) {
+      <article class="bd-card">
+        <h3 class="bd-card__titulo">Trazer o GtCentral de produção</h3>
+        <ol class="bd-passos">
+          <li>
+            Na sua máquina, na pasta do <span class="bd-mono">estacionamento-backend</span>, rode:
+            <div class="bd-comando">
+              <code class="bd-mono">{{ comandoCopia }}</code>
+              <button type="button" class="btn btn-secondary btn--sm" (click)="copiarComando()">Copiar</button>
+            </div>
+          </li>
+          <li>Clique em <strong>Atualizar</strong>: o arquivo <span class="bd-mono">GtCentral_prod_…bak</span> aparece na lista.</li>
+          <li>Clique em <strong>Restaurar</strong> nele, com destino <span class="bd-mono">{{ painel()?.bancoCentral }}</span>.</li>
+        </ol>
+        <p class="bd-muted">
+          Produção só faz um backup COPY_ONLY; nada é alterado lá. Depois da restauração as conexões passam a
+          apontar para o SQL Server deste ambiente.
+        </p>
+      </article>
+    }
+  </div>
+
+  @if (arquivoRestaurar(); as a) {
+    <article class="bd-card bd-restaurar" aria-live="polite">
+      <h3 class="bd-card__titulo">Restaurar <span class="bd-mono">{{ a.arquivo }}</span></h3>
+      <p class="bd-card__sub">
+        Backup de <strong>{{ a.bancoOrigem || '?' }}</strong>
+        @if (a.servidorOrigem) { no servidor {{ a.servidorOrigem }} }
+        @if (a.dataBackup) { em {{ a.dataBackup | date: 'dd/MM/yyyy HH:mm' }} }
+        · {{ formatarBytes(a.tamanhoBytes) }}
+      </p>
+
+      <div class="bd-linha-form">
+        <label class="bd-campo bd-campo--cresce">
+          <span>Banco destino</span>
+          <input
+            type="text"
+            [ngModel]="bancoDestino()"
+            (ngModelChange)="bancoDestino.set($event); confirmacao.set('')"
+            [disabled]="restaurando()"
+            maxlength="128"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
+      @if (destinoEhCentral()) {
+        <div class="bd-aviso bd-aviso--perigo">
+          <strong>Você vai substituir o GtCentral deste ambiente</strong> (catálogo, usuários e permissões).
+          <ul>
+            <li>Usuários e senhas passam a ser os do backup; sua sessão pode cair e você entra de novo.</li>
+            <li>As migrations do GtCentral que faltarem no backup são aplicadas na hora.</li>
+            <li>Todas as conexões SQL Server passam a apontar para o SQL Server deste ambiente, com a senha daqui.</li>
+            <li>Bancos de estacionamento que não existirem aqui são criados vazios na próxima migração.</li>
+          </ul>
+        </div>
+      } @else if (destinoExiste()) {
+        <div class="bd-aviso bd-aviso--atencao">
+          O banco <strong class="bd-mono">{{ bancoDestino() }}</strong> já existe e será <strong>substituído</strong>.
+        </div>
+      } @else if (bancoDestino().trim()) {
+        <div class="bd-aviso">O banco <strong class="bd-mono">{{ bancoDestino() }}</strong> será criado.</div>
+      }
+
+      <label class="bd-campo">
+        <span>Para confirmar, digite <strong class="bd-mono">{{ bancoDestino().trim() }}</strong></span>
+        <input
+          type="text"
+          [ngModel]="confirmacao()"
+          (ngModelChange)="confirmacao.set($event)"
+          [disabled]="restaurando()"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </label>
+
+      @if (erroRestauracao()) {
+        <div class="bd-aviso bd-aviso--perigo" role="alert">{{ erroRestauracao() }}</div>
+      }
+
+      <div class="bd-tabela-acoes bd-restaurar__acoes">
+        <button type="button" class="btn btn-secondary" [disabled]="restaurando()" (click)="cancelarRestauracao()">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-danger" [disabled]="!podeConfirmar()" (click)="restaurar()">
+          {{ restaurando() ? 'Restaurando... não feche a página' : 'Restaurar e substituir' }}
+        </button>
+      </div>
+    </article>
+  }
+
+  @if (resultado(); as r) {
+    <div class="bd-aviso bd-aviso--ok" role="status">
+      <strong>{{ r.banco }} restaurado de {{ r.arquivo }}</strong> em {{ duracao(r.duracaoMs) }}.
+      @if (r.bancoCentral) {
+        <ul>
+          <li>Migrations do GtCentral aplicadas depois: {{ r.migrationsCentralAplicadas.length || 'nenhuma' }}</li>
+          <li>Conexões repontadas para este SQL Server: {{ r.perfisRepontados }}</li>
+        </ul>
+      }
+      @if (r.aviso) {
+        <p>{{ r.aviso }}</p>
+      }
+    </div>
+  }
+
+  <article class="bd-card">
+    <h3 class="bd-card__titulo">Arquivos de backup</h3>
+    @if (carregando() && !painel()) {
+      <div class="bd-skeleton"></div>
+    } @else {
+      @if (painel()?.erro; as e) {
+        <p class="bd-muted">
+          Não foi possível ler a pasta de backup ({{ e }}). Ela é criada no primeiro backup.
+        </p>
+      }
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Arquivo</th>
+              <th>Banco de origem</th>
+              <th>Data do backup</th>
+              <th>Tamanho</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of painel()?.arquivos ?? []; track a.arquivo) {
+              <tr [class.bd-linha-ativa]="arquivoRestaurar()?.arquivo === a.arquivo">
+                <td class="bd-mono">{{ a.arquivo }}</td>
+                <td>
+                  @if (a.erro) {
+                    <span class="bd-erro" [attr.title]="a.erro">ilegível</span>
+                  } @else {
+                    {{ a.bancoOrigem || '—' }}
+                    @if (a.servidorOrigem) {
+                      <div class="bd-muted">{{ a.servidorOrigem }}</div>
+                    }
+                  }
+                </td>
+                <td>{{ (a.dataBackup || a.dataArquivo) | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ formatarBytes(a.tamanhoBytes) }}</td>
+                <td>
+                  <div class="bd-tabela-acoes">
+                    @if (painel()?.restauracaoHabilitada) {
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn--sm"
+                        [disabled]="!!a.erro || restaurando() || fazendoBackup()"
+                        (click)="abrirRestauracao(a)"
+                      >
+                        Restaurar
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="bd-muted">Nenhum .bak na pasta de backup.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </article>
+</section>

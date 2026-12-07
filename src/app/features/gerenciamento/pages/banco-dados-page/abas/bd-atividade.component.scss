@@ -1,0 +1,76 @@
+.bd-chip {
+  border: 1px solid var(--color-border, #363642);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.bd-chip--ativo {
+  border-color: var(--primary, #5b7cff);
+  background: rgba(91, 124, 255, 0.14);
+  font-weight: 650;
+}
+
+.bd-atividade {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bd-atividade__item {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--color-border, #363642);
+}
+
+.bd-atividade__item:last-child {
+  border-bottom: none;
+}
+
+.bd-atividade__icone {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(59, 130, 246, 0.14);
+  color: #3b82f6;
+}
+
+.bd-atividade__icone[data-tipo='auditoria'] {
+  background: rgba(168, 85, 247, 0.14);
+  color: #a855f7;
+}
+
+.bd-atividade__corpo {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.bd-atividade__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bd-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.78rem;
+  max-height: 200px;
+  overflow: auto;
+  margin: 0.35rem 0 0;
+}

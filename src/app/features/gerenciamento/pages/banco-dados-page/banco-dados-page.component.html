@@ -1,3 +1,37 @@
+<div class="bd-shell">
+  <nav class="bd-abas" role="tablist" aria-label="Seções de banco de dados" (keydown)="onTeclaAba($event)">
+    @for (a of abas; track a.id) {
+      <button
+        type="button"
+        role="tab"
+        class="bd-abas__aba"
+        [id]="'bd-aba-' + a.id"
+        [class.bd-abas__aba--ativa]="aba() === a.id"
+        [attr.aria-selected]="aba() === a.id"
+        [attr.aria-controls]="'bd-painel-' + a.id"
+        [attr.tabindex]="aba() === a.id ? 0 : -1"
+        (click)="selecionarAba(a.id)"
+      >
+        {{ a.rotulo }}
+      </button>
+    }
+  </nav>
+
+  <div class="bd-painel" role="tabpanel" [id]="'bd-painel-' + aba()" [attr.aria-labelledby]="'bd-aba-' + aba()">
+    @switch (aba()) {
+      @case ('visao') {
+        <app-bd-visao-geral [conexoes]="lista()" (irPara)="selecionarAba($event)" />
+      }
+      @case ('migracoes') {
+        <app-bd-migracoes [conexoes]="lista()" (alterado)="carregar()" />
+      }
+      @case ('backups') {
+        <app-bd-backups (restaurado)="onRestaurado($event)" />
+      }
+      @case ('atividade') {
+        <app-bd-atividade />
+      }
+      @default {
 <div class="tab-content">
   <div class="tab-content__actions">
     <button type="button" class="btn btn-secondary" [disabled]="migrandoTodos()" (click)="migrarTodos()">
@@ -164,6 +198,10 @@
       </div>
     </div>
   }
+</div>
+      }
+    }
+  </div>
 </div>
 
 @if (modalConexaoOpen()) {

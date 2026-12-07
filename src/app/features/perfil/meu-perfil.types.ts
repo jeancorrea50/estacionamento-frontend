@@ -37,3 +37,21 @@ export interface AlterarMinhaSenhaInput {
   novaSenha: string;
   confirmarNovaSenha: string;
 }
+
+/** Contrato de `POST /api/auth/Usuario/me/alterar-email` (o e-mail só muda após confirmar o link). */
+export interface AlterarMeuEmailInput {
+  novoEmail: string;
+  senhaAtual: string;
+}
+
+export interface AlterarMeuEmailOutput {
+  novoEmail: string;
+  emailDeConfirmacaoEnviado: boolean;
+}
+
+/** Resultado de `POST /api/auth/Usuario/confirmar-troca-email` (rota pública, código `c` do link). */
+export interface ConfirmarTrocaEmailOutput {
+  emailAlterado: boolean;
+  usuarioId: number;
+  email: string;
+}

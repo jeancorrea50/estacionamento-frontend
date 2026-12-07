@@ -1,0 +1,19 @@
+<div class="page-container confirmar-email" role="main">
+  <h1>Confirmação do novo e-mail</h1>
+  @switch (status()) {
+    @case ('loading') {
+      <p class="status" aria-live="polite">Confirmando o novo e-mail, aguarde…</p>
+    }
+    @case ('ok') {
+      <p class="status status--ok" role="status">{{ message() }}</p>
+    }
+    @case ('error') {
+      <p class="status status--err" role="alert">{{ message() }}</p>
+    }
+  }
+  @if (status() !== 'loading') {
+    <p>
+      <a [routerLink]="linkSistema()" class="link-login">{{ textoLink() }}</a>
+    </p>
+  }
+</div>

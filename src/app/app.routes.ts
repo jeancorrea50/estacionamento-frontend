@@ -47,6 +47,15 @@ export const routes: Routes = [
 				(m) => m.ConviteTransportadoraPageComponent
 			),
 	},
+	// Link da troca de e-mail (Meu perfil): público e fora do redirect de logados,
+	// porque quem abre o link costuma estar logado no mesmo navegador.
+	{
+		path: 'auth/confirmar-troca-email',
+		loadComponent: () =>
+			import('./features/login/pages/confirmar-troca-email-page/confirmar-troca-email-page.component').then(
+				(m) => m.ConfirmarTrocaEmailPageComponent
+			),
+	},
 
 	// 1. ROTA RAIZ: se autenticado → /app/dashboard; senão → login
 	{

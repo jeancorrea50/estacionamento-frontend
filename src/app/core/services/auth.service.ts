@@ -452,6 +452,17 @@ export class AuthService {
   /**
    * Obtém o usuário logado
    */
+  /**
+   * Troca de e-mail confirmada (Meu perfil): atualiza o e-mail da sessão salva quando a troca
+   * foi do próprio usuário logado neste navegador. O claim do JWT só muda no próximo login.
+   */
+  atualizarEmailDaSessao(usuarioId: number, email: string): boolean {
+    const user = this.getLoggedUser();
+    if (!user || !email || String(usuarioId) !== user.nameId) return false;
+    localStorage.setItem(this.LOGGED_USER_KEY, JSON.stringify({ ...user, email }));
+    return true;
+  }
+
   getLoggedUser(): LoggedUser | null {
     const data = localStorage.getItem(this.LOGGED_USER_KEY);
     if (!data) return null;

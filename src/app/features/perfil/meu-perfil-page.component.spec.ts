@@ -57,6 +57,21 @@ describe('MeuPerfilApiService', () => {
 
     api.alterarSenha({ senhaAtual: 'a', novaSenha: 'b', confirmarNovaSenha: 'b' }).subscribe();
     http.expectOne({ url: `${ME}/alterar-senha`, method: 'POST' }).flush(ok({ senhaAlterada: true }));
+
+    api.solicitarTrocaEmail({ novoEmail: 'n@x.com', senhaAtual: 'a' }).subscribe();
+    const troca = http.expectOne({ url: `${ME}/alterar-email`, method: 'POST' });
+    expect(troca.request.body).toEqual({ novoEmail: 'n@x.com', senhaAtual: 'a' });
+    troca.flush(ok({ novoEmail: 'n@x.com', emailDeConfirmacaoEnviado: true }));
+  });
+
+  it('confirma a troca de e-mail pela rota pública com o código do link', () => {
+    let resultado: unknown;
+    api.confirmarTrocaEmail('cod-123').subscribe((r) => (resultado = r));
+
+    const req = http.expectOne({ url: `${environment.API_BASE_URL}/auth/Usuario/confirmar-troca-email`, method: 'POST' });
+    expect(req.request.body).toEqual({ codigo: 'cod-123' });
+    req.flush(ok({ emailAlterado: true, email: 'n@x.com' }));
+    expect(resultado).toEqual({ emailAlterado: true, email: 'n@x.com' });
   });
 });
 
@@ -117,5 +132,61 @@ describe('MeuPerfilPageComponent', () => {
 
     http.expectNone({ url: `${ME}/alterar-senha` });
     expect(c.senhaForm.hasError('senhasDiferentes')).toBe(true);
+  });
+
+  it('pede a troca de e-mail e mantém o e-mail atual até a confirmação', () => {
+    const c = criar(perfil());
+    c.emailForm.setValue({ novoEmail: ' nova@exemplo.com ', senhaAtual: 'Atual@1' });
+    c.alterarEmail();
+
+    const req = http.expectOne({ url: `${ME}/alterar-email`, method: 'POST' });
+    expect(req.request.body).toEqual({ novoEmail: 'nova@exemplo.com', senhaAtual: 'Atual@1' });
+    req.flush(ok({ novoEmail: 'nova@exemplo.com', emailDeConfirmacaoEnviado: true }));
+
+    expect(c.emailPendente()).toBe('nova@exemplo.com');
+    expect(c.perfil()?.email).toBe('maria@exemplo.com');
+    expect(c.emailForm.controls.senhaAtual.value).toBe('');
+  });
+
+  it('não envia troca de e-mail inválido, sem senha ou igual ao atual', () => {
+    const c = criar(perfil());
+    c.emailForm.setValue({ novoEmail: 'invalido', senhaAtual: 'Atual@1' });
+    c.alterarEmail();
+    c.emailForm.setValue({ novoEmail: 'nova@exemplo.com', senhaAtual: '' });
+    c.alterarEmail();
+    c.emailForm.setValue({ novoEmail: 'MARIA@exemplo.com', senhaAtual: 'Atual@1' });
+    c.alterarEmail();
+
+    http.expectNone({ url: `${ME}/alterar-email` });
+    expect(c.emailPendente()).toBeNull();
+  });
+
+  it('"Já confirmei" recarrega o perfil e limpa o aviso quando o e-mail já é o novo', () => {
+    const c = criar(perfil());
+    c.emailForm.setValue({ novoEmail: 'nova@exemplo.com', senhaAtual: 'Atual@1' });
+    c.alterarEmail();
+    http.expectOne({ url: `${ME}/alterar-email`, method: 'POST' }).flush(ok({ novoEmail: 'nova@exemplo.com', emailDeConfirmacaoEnviado: true }));
+
+    c.carregar();
+    http.expectOne({ url: ME, method: 'GET' }).flush(ok(perfil()));
+    expect(c.emailPendente()).toBe('nova@exemplo.com');
+
+    c.carregar();
+    http.expectOne({ url: ME, method: 'GET' }).flush(ok(perfil({ email: 'Nova@exemplo.com' })));
+    expect(c.emailPendente()).toBeNull();
+    expect(c.perfil()?.email).toBe('Nova@exemplo.com');
+  });
+
+  it('erro da API na troca de e-mail não marca e-mail pendente', () => {
+    const c = criar(perfil());
+    c.emailForm.setValue({ novoEmail: 'nova@exemplo.com', senhaAtual: 'errada' });
+    c.alterarEmail();
+
+    http
+      .expectOne({ url: `${ME}/alterar-email`, method: 'POST' })
+      .flush({ success: false, message: 'Senha atual incorreta.', result: null }, { status: 400, statusText: 'Bad Request' });
+
+    expect(c.emailPendente()).toBeNull();
+    expect(c.trocandoEmail()).toBe(false);
   });
 });

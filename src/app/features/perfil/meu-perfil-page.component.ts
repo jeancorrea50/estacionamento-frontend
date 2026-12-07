@@ -12,6 +12,7 @@ import { finalize } from 'rxjs';
 import { CepFormatDirective, formatCep } from '../cadastro/directives/cep-format.directive';
 import { TelefoneFormatDirective, formatTelefone } from '../cadastro/directives/telefone-format.directive';
 import { ViacepService } from '../cadastro/services/viacep.service';
+import { AuthService } from '../../core/services/auth.service';
 import { MeuPerfilApiService } from './meu-perfil-api.service';
 import type { MeuPerfil, MeuPerfilEndereco, MeuPerfilInput } from './meu-perfil.types';
 
@@ -35,8 +36,9 @@ function senhasIguais(group: AbstractControl): ValidationErrors | null {
 }
 
 /**
- * "Meu perfil": o próprio usuário consulta e altera nome, telefone, endereço e senha.
- * Perfil de acesso, pátio e e-mail não são alterados aqui (o e-mail é só exibido).
+ * "Meu perfil": o próprio usuário consulta e altera nome, telefone, endereço, senha e e-mail.
+ * O e-mail só muda depois da confirmação pelo link enviado ao novo endereço.
+ * Perfil de acesso e pátio não são alterados aqui.
  */
 @Component({
   selector: 'app-meu-perfil-page',
@@ -52,6 +54,7 @@ export class MeuPerfilPageComponent {
   private readonly snack = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
 
   readonly ufs = UFS;
   readonly aba = signal<Aba>('dados');
@@ -60,6 +63,9 @@ export class MeuPerfilPageComponent {
   readonly erroCarga = signal<string | null>(null);
   readonly salvando = signal(false);
   readonly trocandoSenha = signal(false);
+  readonly trocandoEmail = signal(false);
+  /** Novo e-mail que aguarda confirmação pelo link (o e-mail da conta ainda não mudou). */
+  readonly emailPendente = signal<string | null>(null);
   readonly buscandoCep = signal(false);
   readonly avisoCep = signal<string | null>(null);
 
@@ -83,6 +89,11 @@ export class MeuPerfilPageComponent {
     },
     { validators: senhasIguais },
   );
+
+  readonly emailForm = this.fb.nonNullable.group({
+    novoEmail: ['', [Validators.required, Validators.email, Validators.maxLength(256)]],
+    senhaAtual: ['', Validators.required],
+  });
 
   constructor() {
     this.carregar();
@@ -187,8 +198,51 @@ export class MeuPerfilPageComponent {
       });
   }
 
+  /** Pede a troca: a API envia um link ao novo e-mail; a conta só muda depois da confirmação. */
+  alterarEmail(): void {
+    if (this.trocandoEmail()) return;
+    // Espaços colados junto do e-mail não devem invalidar o campo.
+    const campoEmail = this.emailForm.controls.novoEmail;
+    if (campoEmail.value !== campoEmail.value.trim()) campoEmail.setValue(campoEmail.value.trim());
+    if (this.emailForm.invalid) {
+      this.emailForm.markAllAsTouched();
+      return;
+    }
+    const v = this.emailForm.getRawValue();
+    const novoEmail = v.novoEmail;
+    if (novoEmail.toLowerCase() === (this.perfil()?.email ?? '').trim().toLowerCase()) {
+      this.snack.open('O novo e-mail deve ser diferente do atual.', 'Fechar', { duration: 5000 });
+      return;
+    }
+
+    this.trocandoEmail.set(true);
+    this.api
+      .solicitarTrocaEmail({ novoEmail, senhaAtual: v.senhaAtual })
+      .pipe(
+        finalize(() => this.trocandoEmail.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (r) => {
+          this.emailForm.reset();
+          this.emailPendente.set(r.novoEmail);
+          this.snack.open('Enviamos o link de confirmação para o novo e-mail.', 'Fechar', { duration: 5000 });
+        },
+        error: (err) =>
+          this.snack.open(mensagemErro(err, 'Não foi possível solicitar a troca de e-mail.'), 'Fechar', {
+            duration: 6000,
+          }),
+      });
+  }
+
   private aplicarPerfil(p: MeuPerfil): void {
     this.perfil.set(p);
+    const pendente = this.emailPendente();
+    if (pendente && pendente.toLowerCase() === (p.email ?? '').toLowerCase()) {
+      // A troca foi confirmada (em outra aba ou dispositivo): o e-mail já é o novo.
+      this.emailPendente.set(null);
+      this.auth.atualizarEmailDaSessao(p.usuarioId, p.email!);
+    }
     const e = p.endereco;
     this.form.reset({
       nome: p.nome ?? '',

@@ -32,7 +32,7 @@
           <span class="mp-label">Perfil de acesso</span>
           <strong>{{ p.perfil || '—' }}</strong>
         </div>
-        <p class="mp-hint">Para alterar e-mail ou perfil de acesso, fale com o administrador.</p>
+        <p class="mp-hint">O e-mail pode ser alterado na aba Segurança. Para alterar o perfil de acesso, fale com o administrador.</p>
       </section>
 
       <div class="mp-tabs" role="tablist" aria-label="Seções do perfil">
@@ -138,8 +138,8 @@
           </footer>
         </form>
       } @else {
-        <form id="mp-panel-seguranca" role="tabpanel" aria-labelledby="mp-tab-seguranca" class="mp-card"
-          [formGroup]="senhaForm" (ngSubmit)="alterarSenha()" novalidate>
+        <div id="mp-panel-seguranca" role="tabpanel" aria-labelledby="mp-tab-seguranca" class="mp-seguranca">
+        <form class="mp-card" [formGroup]="senhaForm" (ngSubmit)="alterarSenha()" novalidate aria-label="Alterar senha">
           <p class="mp-hint">
             A nova senha deve ter no mínimo 6 caracteres, com letra maiúscula, minúscula e número.
           </p>
@@ -172,6 +172,42 @@
             </button>
           </footer>
         </form>
+
+        <form class="mp-card" [formGroup]="emailForm" (ngSubmit)="alterarEmail()" novalidate aria-label="Alterar e-mail">
+          <p class="mp-hint">
+            Enviaremos um link de confirmação para o novo e-mail. O e-mail da conta só muda depois que você
+            abrir esse link; até lá, login e recuperação de senha continuam com o e-mail atual.
+          </p>
+          @if (emailPendente(); as pendente) {
+            <p class="mp-aviso" role="status">
+              <span class="material-symbols-outlined" aria-hidden="true">mark_email_unread</span>
+              Link de confirmação enviado para {{ pendente }}. Abra o e-mail para concluir a troca.
+              <button type="button" class="btn btn-secondary" (click)="carregar()">Já confirmei</button>
+            </p>
+          }
+          <div class="mp-grid">
+            <label class="mp-field">
+              <span class="mp-label">Novo e-mail <span class="required">*</span></span>
+              <input class="input-control" type="email" formControlName="novoEmail" maxlength="256" autocomplete="email" />
+              @if (emailForm.controls.novoEmail.touched && emailForm.controls.novoEmail.invalid) {
+                <span class="mp-erro">Informe um e-mail válido.</span>
+              }
+            </label>
+            <label class="mp-field">
+              <span class="mp-label">Senha atual <span class="required">*</span></span>
+              <input class="input-control" type="password" formControlName="senhaAtual" autocomplete="current-password" />
+              @if (emailForm.controls.senhaAtual.touched && emailForm.controls.senhaAtual.invalid) {
+                <span class="mp-erro">Informe a senha atual.</span>
+              }
+            </label>
+          </div>
+          <footer class="mp-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="trocandoEmail()">
+              {{ trocandoEmail() ? 'Enviando…' : 'Enviar link de confirmação' }}
+            </button>
+          </footer>
+        </form>
+        </div>
       }
     }
   </div>

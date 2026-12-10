@@ -439,6 +439,9 @@
                 }
               </div>
 
+              @if (ehPapelAdministrador) {
+                <p class="form-hint form-group--full">Administrador é global: não é vinculado a estacionamento nem a transportadora.</p>
+              } @else {
               <div class="form-group form-group--full">
                 <label>Vincular a <span class="required">*</span></label>
                 <div class="vinculo-toggle">
@@ -551,6 +554,7 @@
                     <span class="form-hint">Buscando transportadoras...</span>
                   }
                 </div>
+              }
               }
               @if (vinculoBuscaErro) {
                 <p class="modal-save-error form-group--full">{{ vinculoBuscaErro }}</p>

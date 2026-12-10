@@ -88,6 +88,11 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     return this.opcoesCadastro?.papelLogado === 4;
   }
 
+  /** Papel Administrador (4) é global: não exige vínculo com estacionamento/transportadora. */
+  get ehPapelAdministrador(): boolean {
+    return this.form.tipoPapel === 4;
+  }
+
   /** Perfis listáveis/atribuíveis conforme o nível do usuário logado. */
   get perfisDisponiveis(): ApplicationRole[] {
     if (this.podeAtribuirPerfilAdmin) {
@@ -948,12 +953,13 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
       return;
     }
-    if (this.form.vinculoTipo === 'estacionamento' && (!this.form.EstacionamentoId || this.form.EstacionamentoId <= 0)) {
+    const exigeVinculo = !this.ehPapelAdministrador;
+    if (exigeVinculo && this.form.vinculoTipo === 'estacionamento' && (!this.form.EstacionamentoId || this.form.EstacionamentoId <= 0)) {
       this.saveError.set('Selecione o estacionamento para o vínculo.');
       this.cdr.markForCheck();
       return;
     }
-    if (this.form.vinculoTipo === 'transportadora' && (!this.form.transportadoraId || this.form.transportadoraId <= 0)) {
+    if (exigeVinculo && this.form.vinculoTipo === 'transportadora' && (!this.form.transportadoraId || this.form.transportadoraId <= 0)) {
       this.saveError.set('Selecione a transportadora para o vínculo.');
       this.cdr.markForCheck();
       return;
@@ -1017,11 +1023,11 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
       perfilId: this.form.perfilId || undefined,
       perfilNome,
       EstacionamentoId:
-        this.form.vinculoTipo === 'estacionamento' && typeof this.form.EstacionamentoId === 'number'
+        exigeVinculo && this.form.vinculoTipo === 'estacionamento' && typeof this.form.EstacionamentoId === 'number'
           ? this.form.EstacionamentoId
           : 0,
       transportadoraId:
-        this.form.vinculoTipo === 'transportadora' && typeof this.form.transportadoraId === 'number'
+        exigeVinculo && this.form.vinculoTipo === 'transportadora' && typeof this.form.transportadoraId === 'number'
           ? this.form.transportadoraId
           : 0,
       ...(this.editItem()?.id ? { id: this.editItem()!.id } : {})

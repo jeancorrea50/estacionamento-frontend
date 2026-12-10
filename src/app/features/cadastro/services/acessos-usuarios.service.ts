@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { map, Observable, throwError } from 'rxjs';
-import { UsuarioApiService } from '../../../core/api/services/usuario-api.service';
+import { UsuarioApiService, UsuarioListarFiltro } from '../../../core/api/services/usuario-api.service';
 import type {
   RegisterInputRegister,
   RegisterInputUpdate,
@@ -110,10 +110,10 @@ export class AcessosUsuariosService {
 
   /**
    * Listagem: sempre `GET /api/auth/Usuario` (Swagger v1).
-   * O parâmetro `termo` só filtra em memória — a API não expõe query de busca nesse GET.
+   * O parâmetro `termo` só filtra em memória; `filtroApi` (estacionamento/transportadora) vai na query.
    */
-  buscar(termo?: string): Observable<unknown> {
-    return this.api.listar().pipe(
+  buscar(termo?: string, filtroApi?: UsuarioListarFiltro): Observable<unknown> {
+    return this.api.listar(filtroApi).pipe(
       map((list) => {
         let items = (list ?? []).map((u) => this.mapOutputToListItem(u));
         const t = (termo ?? '').trim().toLowerCase();

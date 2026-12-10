@@ -27,6 +27,10 @@ export interface GerenciamentoFiltros {
   perfilNome: string;
   /** Vazio = todos; filtro em memória sobre `UsuarioGerenciamentoItem.ativo`. */
   statusFiltro: '' | 'ativo' | 'inativo';
+  /** Admin: filtro na API por estacionamento (Id do catálogo GtCentral). */
+  estacionamentoId?: number | null;
+  /** Admin: filtro na API por transportadora (CodExportacao do catálogo GtCentral). */
+  transportadoraCodExportacao?: string | null;
 }
 
 export interface UsuarioGerenciamentoForm {

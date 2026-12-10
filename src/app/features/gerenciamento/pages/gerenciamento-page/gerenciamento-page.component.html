@@ -54,11 +54,106 @@
           <option value="ativo">Ativo</option>
           <option value="inativo">Inativo</option>
         </select>
+        @if (exibeFiltrosGlobais) {
+          <div class="vinculo-combo usuarios-filtro-vinculo">
+            <div class="vinculo-busca-row">
+              <div class="vinculo-busca-input-wrap">
+                <input
+                  type="text"
+                  class="input-control input-control--vinculo-search"
+                  [(ngModel)]="filtroEstacionamentoTermo"
+                  placeholder="Estacionamento (todos)"
+                  aria-label="Filtrar por estacionamento"
+                  autocomplete="off"
+                  (input)="onFiltroEstacionamentoInput()"
+                  (keydown)="onFiltroEstacionamentoKeydown($event)"
+                  (blur)="fecharFiltroDropdownsComDelay()"
+                />
+                @if (filtroEstacionamentoTermo) {
+                  <button
+                    type="button"
+                    class="vinculo-clear-btn"
+                    aria-label="Limpar filtro de estacionamento"
+                    (click)="limparFiltroEstacionamento()"
+                  >
+                    ×
+                  </button>
+                }
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary vinculo-busca-btn"
+                aria-label="Buscar estacionamento"
+                (click)="buscarFiltroEstacionamento()"
+                [disabled]="filtroEstacionamentoCarregando()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+              </button>
+            </div>
+            @if (filtroEstacionamentoDropdownOpen()) {
+              <ul class="autocomplete-dropdown vinculo-dropdown">
+                @for (o of filtroEstacionamentoOptions(); track o.id) {
+                  <li>
+                    <button type="button" (mousedown)="selecionarFiltroEstacionamento(o); $event.preventDefault()">{{ o.label }}</button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+          <div class="vinculo-combo usuarios-filtro-vinculo">
+            <div class="vinculo-busca-row">
+              <div class="vinculo-busca-input-wrap">
+                <input
+                  type="text"
+                  class="input-control input-control--vinculo-search"
+                  [(ngModel)]="filtroTransportadoraTermo"
+                  placeholder="Transportadora (todas)"
+                  aria-label="Filtrar por transportadora"
+                  autocomplete="off"
+                  (input)="onFiltroTransportadoraInput()"
+                  (keydown)="onFiltroTransportadoraKeydown($event)"
+                  (blur)="fecharFiltroDropdownsComDelay()"
+                />
+                @if (filtroTransportadoraTermo) {
+                  <button
+                    type="button"
+                    class="vinculo-clear-btn"
+                    aria-label="Limpar filtro de transportadora"
+                    (click)="limparFiltroTransportadora()"
+                  >
+                    ×
+                  </button>
+                }
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary vinculo-busca-btn"
+                aria-label="Buscar transportadora"
+                (click)="buscarFiltroTransportadora()"
+                [disabled]="filtroTransportadoraCarregando()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+              </button>
+            </div>
+            @if (filtroTransportadoraDropdownOpen()) {
+              <ul class="autocomplete-dropdown vinculo-dropdown">
+                @for (o of filtroTransportadoraOptions(); track o.codExportacao) {
+                  <li>
+                    <button type="button" (mousedown)="selecionarFiltroTransportadora(o); $event.preventDefault()">{{ o.label }}</button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
         <button type="button" class="btn btn-primary usuarios-btn-buscar" (click)="buscar()">
           <span class="material-symbols-outlined" aria-hidden="true">filter_alt</span>
           Buscar
         </button>
       </div>
+      @if (filtroBuscaErro) {
+        <p class="modal-save-error">{{ filtroBuscaErro }}</p>
+      }
 
       <section class="usuarios-data-card" aria-label="Lista de usuários">
         @if (buscaRealizada) {

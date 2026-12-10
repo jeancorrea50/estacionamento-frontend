@@ -1190,6 +1190,12 @@
   }
 }
 
+.usuarios-filtro-vinculo {
+  flex: 1;
+  min-width: 200px;
+  max-width: 280px;
+}
+
 .usuarios-select {
   height: 36px;
   min-width: 9.5rem;
@@ -1500,6 +1506,10 @@
 
   .usuarios-select {
     width: 100%;
+  }
+
+  .usuarios-filtro-vinculo {
+    max-width: none;
   }
 
   .usuarios-btn-buscar {

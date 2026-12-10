@@ -19,10 +19,13 @@ export class GerenciamentoService {
     private EstacionamentoLookup: EstacionamentoLookupService
   ) {}
 
-  /** GET /api/auth/Usuario + filtros em memória. */
+  /** GET /api/auth/Usuario (estacionamento/transportadora na query) + demais filtros em memória. */
   buscar(filtros: GerenciamentoFiltros): Observable<UsuarioGerenciamentoItem[]> {
     return forkJoin({
-      usuariosBody: this.usuariosService.buscar(),
+      usuariosBody: this.usuariosService.buscar(undefined, {
+        estacionamentoId: filtros.estacionamentoId,
+        transportadoraCodExportacao: filtros.transportadoraCodExportacao
+      }),
       estacionamentos: this.EstacionamentoLookup.list().pipe(catchError(() => of([] as LookupOption[])))
     }).pipe(
       map(({ usuariosBody, estacionamentos }) => this.normalizeList(usuariosBody, filtros, estacionamentos))

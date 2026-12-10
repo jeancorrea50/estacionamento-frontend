@@ -24,7 +24,8 @@ import {
 } from '../../../cadastro/services/estacionamento-lookup.service';
 import {
   TransportadoraLookupService,
-  LookupOption as TransportadoraOption
+  LookupOption as TransportadoraOption,
+  TransportadoraCentralOption
 } from '../../../cadastro/services/transportadora-lookup.service';
 import { ProfilePermissionsStoreService } from '../../../cadastro/services/profile-permissions-store.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
@@ -161,6 +162,17 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
   vinculoDropdownOpen = signal(false);
   perfilDropdownOpen = signal(false);
   opcoesCadastro: UsuarioCadastroOpcoes | null = null;
+
+  /** Filtros da lista (Admin): mesmo padrão de busca do vínculo (campo + lupa + lista). */
+  filtroEstacionamentoTermo = '';
+  filtroEstacionamentoOptions = signal<EstacionamentoOption[]>([]);
+  filtroEstacionamentoCarregando = signal(false);
+  filtroEstacionamentoDropdownOpen = signal(false);
+  filtroTransportadoraTermo = '';
+  filtroTransportadoraOptions = signal<TransportadoraCentralOption[]>([]);
+  filtroTransportadoraCarregando = signal(false);
+  filtroTransportadoraDropdownOpen = signal(false);
+  filtroBuscaErro: string | null = null;
   private subs = new Subscription();
   private buscaSub?: Subscription;
 
@@ -499,7 +511,144 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Admin vê todos os usuários (todos os bancos) e filtra por estacionamento/transportadora. */
+  get exibeFiltrosGlobais(): boolean {
+    return this.podeAtribuirPerfilAdmin;
+  }
+
+  onFiltroEstacionamentoKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.buscarFiltroEstacionamento();
+    }
+  }
+
+  onFiltroEstacionamentoInput(): void {
+    this.filtros.estacionamentoId = null;
+    this.filtroBuscaErro = null;
+    this.filtroEstacionamentoDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  buscarFiltroEstacionamento(): void {
+    const termo = this.filtroEstacionamentoTermo.trim();
+    this.filtroBuscaErro = null;
+    if (!termo) {
+      this.filtroBuscaErro = 'Informe um termo para buscar Estacionamentos.';
+      this.filtroEstacionamentoOptions.set([]);
+      this.cdr.markForCheck();
+      return;
+    }
+    this.filtroEstacionamentoCarregando.set(true);
+    this.EstacionamentoLookup.search(termo).subscribe({
+      next: (opts) => {
+        this.filtroEstacionamentoCarregando.set(false);
+        this.filtroEstacionamentoOptions.set(opts);
+        if (opts.length === 0) {
+          this.filtroBuscaErro = 'Nenhum estacionamento encontrado para o termo informado.';
+        }
+        this.filtroEstacionamentoDropdownOpen.set(opts.length > 0);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.filtroEstacionamentoCarregando.set(false);
+        this.filtroEstacionamentoOptions.set([]);
+        this.filtroBuscaErro = 'Não foi possível buscar Estacionamentos.';
+        this.filtroEstacionamentoDropdownOpen.set(false);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  selecionarFiltroEstacionamento(opt: EstacionamentoOption): void {
+    this.filtros.estacionamentoId = opt.id;
+    this.filtroEstacionamentoTermo = opt.label;
+    this.filtroBuscaErro = null;
+    this.filtroEstacionamentoDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  limparFiltroEstacionamento(): void {
+    this.filtros.estacionamentoId = null;
+    this.filtroEstacionamentoTermo = '';
+    this.filtroEstacionamentoOptions.set([]);
+    this.filtroBuscaErro = null;
+    this.filtroEstacionamentoDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  onFiltroTransportadoraKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.buscarFiltroTransportadora();
+    }
+  }
+
+  onFiltroTransportadoraInput(): void {
+    this.filtros.transportadoraCodExportacao = null;
+    this.filtroBuscaErro = null;
+    this.filtroTransportadoraDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  buscarFiltroTransportadora(): void {
+    const termo = this.filtroTransportadoraTermo.trim();
+    this.filtroBuscaErro = null;
+    if (!termo) {
+      this.filtroBuscaErro = 'Informe um termo para buscar Transportadoras.';
+      this.filtroTransportadoraOptions.set([]);
+      this.cdr.markForCheck();
+      return;
+    }
+    this.filtroTransportadoraCarregando.set(true);
+    this.transportadoraLookup.searchCentral(termo).subscribe({
+      next: (opts) => {
+        this.filtroTransportadoraCarregando.set(false);
+        this.filtroTransportadoraOptions.set(opts);
+        if (opts.length === 0) {
+          this.filtroBuscaErro = 'Nenhuma transportadora encontrada para o termo informado.';
+        }
+        this.filtroTransportadoraDropdownOpen.set(opts.length > 0);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.filtroTransportadoraCarregando.set(false);
+        this.filtroTransportadoraOptions.set([]);
+        this.filtroBuscaErro = 'Não foi possível buscar Transportadoras.';
+        this.filtroTransportadoraDropdownOpen.set(false);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  selecionarFiltroTransportadora(opt: TransportadoraCentralOption): void {
+    this.filtros.transportadoraCodExportacao = opt.codExportacao;
+    this.filtroTransportadoraTermo = opt.label;
+    this.filtroBuscaErro = null;
+    this.filtroTransportadoraDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  limparFiltroTransportadora(): void {
+    this.filtros.transportadoraCodExportacao = null;
+    this.filtroTransportadoraTermo = '';
+    this.filtroTransportadoraOptions.set([]);
+    this.filtroBuscaErro = null;
+    this.filtroTransportadoraDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  fecharFiltroDropdownsComDelay(): void {
+    setTimeout(() => {
+      this.filtroEstacionamentoDropdownOpen.set(false);
+      this.filtroTransportadoraDropdownOpen.set(false);
+      this.cdr.markForCheck();
+    }, 180);
+  }
+
   limparFiltros(): void {
+    this.limparFiltroEstacionamento();
+    this.limparFiltroTransportadora();
     this.filtros = { nomeOuEmail: '', perfilNome: '', statusFiltro: '' };
     this.buscaRealizada = false;
     this.itens = [];

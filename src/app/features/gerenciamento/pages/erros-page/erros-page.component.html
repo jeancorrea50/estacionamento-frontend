@@ -1,0 +1,242 @@
+<div class="tab-content erros">
+  <header class="erros-header">
+    <div>
+      <h2 class="erros-header__titulo">Monitor de erros</h2>
+      <p class="erros-header__sub">Exceções não tratadas da API, agrupadas por causa.</p>
+    </div>
+    <button type="button" class="btn btn-primary" [disabled]="exportando() || loading()" (click)="baixarPdf()">
+      {{ exportando() ? 'Gerando PDF...' : 'Relatório PDF' }}
+    </button>
+  </header>
+
+  <form class="tab-content__actions erros-filtros" (ngSubmit)="aplicarFiltro()">
+    <label class="form-group">
+      <span>De</span>
+      <input class="input-control" type="date" name="dataInicio" [(ngModel)]="dataInicio" />
+    </label>
+    <label class="form-group">
+      <span>Até</span>
+      <input class="input-control" type="date" name="dataFim" [(ngModel)]="dataFim" />
+    </label>
+    <label class="form-group">
+      <span>Status</span>
+      <select class="input-control" name="status" [(ngModel)]="status">
+        <option [ngValue]="null">Todos</option>
+        @for (s of statusOpcoes; track s.valor) {
+          <option [ngValue]="s.valor">{{ s.rotulo }}</option>
+        }
+      </select>
+    </label>
+    <label class="form-group">
+      <span>Estacionamento (código)</span>
+      <input class="input-control" type="text" name="codExportacao" [(ngModel)]="codExportacao" maxlength="40" />
+    </label>
+    <label class="form-group erros-filtros__texto">
+      <span>Texto</span>
+      <input class="input-control" type="text" name="texto" [(ngModel)]="texto" maxlength="200" placeholder="Mensagem, tipo ou rota" />
+    </label>
+    <button type="submit" class="btn btn-secondary" [disabled]="loading()">Filtrar</button>
+    <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="limparFiltro()">Limpar</button>
+  </form>
+
+  @if (loading()) {
+    <p class="loading-msg" role="status">Carregando...</p>
+  } @else if (erro()) {
+    <p class="error-msg">{{ erro() }}</p>
+    <button type="button" class="btn btn-secondary" (click)="carregar()">Tentar novamente</button>
+  } @else {
+    @if (dashboard(); as d) {
+      <section class="erros-kpis">
+        <article class="erros-kpi">
+          <span class="erros-kpi__label">Ocorrências</span>
+          <strong class="erros-kpi__value erros-kpi__value--critico">{{ d.totalOcorrencias | number }}</strong>
+        </article>
+        <article class="erros-kpi">
+          <span class="erros-kpi__label">Erros distintos</span>
+          <strong class="erros-kpi__value">{{ d.errosDistintos | number }}</strong>
+        </article>
+        <article class="erros-kpi">
+          <span class="erros-kpi__label">Novos no período</span>
+          <strong class="erros-kpi__value erros-kpi__value--atencao">{{ d.errosNovosNoPeriodo | number }}</strong>
+        </article>
+        <article class="erros-kpi">
+          <span class="erros-kpi__label">Em aberto</span>
+          <strong class="erros-kpi__value erros-kpi__value--critico">{{ d.errosEmAberto | number }}</strong>
+        </article>
+        <article class="erros-kpi">
+          <span class="erros-kpi__label">Resolvidos</span>
+          <strong class="erros-kpi__value erros-kpi__value--ok">{{ d.errosResolvidos | number }}</strong>
+        </article>
+      </section>
+
+      @if (d.totalOcorrencias > 0) {
+        <section class="erros-graficos">
+          <article class="erros-card erros-card--largo">
+            <h3>Ocorrências por dia</h3>
+            <apx-chart
+              [series]="serieDia()"
+              [chart]="chartDia()"
+              [xaxis]="eixoDia()"
+              [dataLabels]="{ enabled: false }"
+              [stroke]="{ curve: 'smooth', width: 2 }"
+              [grid]="{ borderColor: tema.grade() }"
+              [tooltip]="{ theme: tema.tooltip() }"
+              [theme]="tema.tema()"
+            ></apx-chart>
+          </article>
+          <article class="erros-card">
+            <h3>Erros por status</h3>
+            <apx-chart
+              [series]="serieStatus()"
+              [chart]="chartStatus()"
+              [labels]="rotulosStatus()"
+              [colors]="coresStatus()"
+              [legend]="{ position: 'bottom' }"
+              [tooltip]="{ theme: tema.tooltip() }"
+              [theme]="tema.tema()"
+            ></apx-chart>
+          </article>
+          <article class="erros-card">
+            <h3>Por estacionamento</h3>
+            <apx-chart
+              [series]="serieEstacionamento()"
+              [chart]="chartBarras()"
+              [xaxis]="eixoEstacionamento()"
+              [plotOptions]="barrasHorizontais"
+              [dataLabels]="{ enabled: false }"
+              [grid]="{ borderColor: tema.grade() }"
+              [tooltip]="{ theme: tema.tooltip() }"
+              [theme]="tema.tema()"
+            ></apx-chart>
+          </article>
+          <article class="erros-card">
+            <h3>Por rota</h3>
+            <apx-chart
+              [series]="serieRota()"
+              [chart]="chartBarras()"
+              [xaxis]="eixoRota()"
+              [plotOptions]="barrasHorizontais"
+              [dataLabels]="{ enabled: false }"
+              [grid]="{ borderColor: tema.grade() }"
+              [tooltip]="{ theme: tema.tooltip() }"
+              [theme]="tema.tema()"
+            ></apx-chart>
+          </article>
+        </section>
+      }
+    }
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Tipo</th>
+            <th>Mensagem</th>
+            <th>Rota</th>
+            <th class="num">No período</th>
+            <th class="num">Total</th>
+            <th>Última</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of itens(); track e.id) {
+            <tr class="erros-linha" tabindex="0" (click)="abrirDetalhe(e)" (keydown.enter)="abrirDetalhe(e)">
+              <td><span [class]="classeStatus(e.status)">{{ rotuloStatus(e.status) }}</span></td>
+              <td [title]="e.tipoExcecao">{{ nomeCurto(e.tipoExcecao) }}</td>
+              <td class="detalhe-col" [title]="e.mensagem">{{ resumir(e.mensagem, 110) }}</td>
+              <td class="detalhe-col" [title]="e.rota || ''">{{ e.metodo }} {{ resumir(e.rota, 50) }}</td>
+              <td class="num">{{ e.ocorrenciasPeriodo | number }}</td>
+              <td class="num">{{ e.ocorrencias | number }}</td>
+              <td>{{ e.ultimaOcorrencia | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (!itens().length) {
+      <p class="empty-msg">Nenhum erro registrado no período.</p>
+    }
+
+    <div class="auditoria-paginacao">
+      <span class="auditoria-paginacao__info">Página {{ pagina() }} de {{ totalPaginas() }} · {{ total() }} erro(s)</span>
+      <div class="auditoria-paginacao__botoes">
+        <button type="button" class="btn btn-secondary btn--sm" [disabled]="pagina() <= 1" (click)="carregarPagina(pagina() - 1)">
+          Anterior
+        </button>
+        <button type="button" class="btn btn-secondary btn--sm" [disabled]="pagina() >= totalPaginas()" (click)="carregarPagina(pagina() + 1)">
+          Próxima
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (carregandoDetalhe() || detalhe()) {
+    <div class="erros-overlay" (click)="fecharDetalhe()"></div>
+    <aside class="erros-detalhe" role="dialog" aria-label="Detalhe do erro">
+      @if (carregandoDetalhe()) {
+        <p class="loading-msg" role="status">Carregando...</p>
+      } @else if (detalhe(); as d) {
+        <header class="erros-detalhe__header">
+          <div>
+            <span [class]="classeStatus(d.status)">{{ rotuloStatus(d.status) }}</span>
+            <h3>{{ nomeCurto(d.tipoExcecao) }} <small>#{{ d.id }}</small></h3>
+            <p class="erros-detalhe__meta">{{ d.metodo }} {{ d.rota || '—' }} · {{ d.origem }}</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn--sm" (click)="fecharDetalhe()">Fechar</button>
+        </header>
+
+        <dl class="erros-detalhe__grid">
+          <dt>Ocorrências</dt><dd>{{ d.ocorrencias | number }}</dd>
+          <dt>Primeira</dt><dd>{{ d.primeiraOcorrencia | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+          <dt>Última</dt><dd>{{ d.ultimaOcorrencia | date: 'dd/MM/yyyy HH:mm:ss' }}</dd>
+          @if (d.alteradoPorNome) {
+            <dt>Alterado por</dt><dd>{{ d.alteradoPorNome }} em {{ d.alteradoEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          }
+        </dl>
+
+        <h4>Mensagem</h4>
+        <p class="erros-detalhe__mensagem">{{ d.mensagem }}</p>
+
+        <h4>
+          Stack trace
+          <button type="button" class="btn btn-secondary btn--sm" (click)="copiar(d.stackTrace)">Copiar</button>
+        </h4>
+        <pre class="erros-detalhe__stack">{{ d.stackTrace || '—' }}</pre>
+
+        <h4>Status</h4>
+        <div class="erros-detalhe__status">
+          <select class="input-control" [(ngModel)]="novoStatus" name="novoStatus">
+            @for (s of statusOpcoes; track s.valor) {
+              <option [ngValue]="s.valor">{{ s.rotulo }}</option>
+            }
+          </select>
+          <textarea class="input-control" rows="2" maxlength="1000" [(ngModel)]="observacao" name="observacao" placeholder="Observação (causa, PR, etc.)"></textarea>
+          <button type="button" class="btn btn-primary" [disabled]="salvandoStatus()" (click)="salvarStatus()">
+            {{ salvandoStatus() ? 'Salvando...' : 'Salvar status' }}
+          </button>
+        </div>
+
+        <h4>Últimas ocorrências</h4>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Data</th><th>Estacionamento</th><th>Usuário</th><th>TraceId</th></tr>
+            </thead>
+            <tbody>
+              @for (o of d.ultimasOcorrencias; track $index) {
+                <tr>
+                  <td>{{ o.dataOcorrencia | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td>{{ o.codExportacao || '—' }}</td>
+                  <td>{{ o.usuarioId ? '#' + o.usuarioId : '—' }}</td>
+                  <td class="mono">{{ o.traceId || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </aside>
+  }
+</div>

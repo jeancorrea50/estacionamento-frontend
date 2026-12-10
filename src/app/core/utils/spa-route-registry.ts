@@ -114,6 +114,7 @@ function collectStaticRoutes(): void {
     '/app/gerenciamento/estacionamento',
     '/app/gerenciamento/horario',
     '/app/gerenciamento/custos',
+    '/app/gerenciamento/erros',
     '/app/cadastro',
     '/app/cadastro/transportadoras',
     '/app/cadastro/veiculos',

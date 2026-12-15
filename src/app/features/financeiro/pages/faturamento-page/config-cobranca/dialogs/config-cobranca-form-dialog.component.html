@@ -118,7 +118,7 @@
       </section>
 
       <!-- 2 — Vencimento e automações -->
-      <section class="cfg-block" [class.cfg-block--locked]="!gerarAuto && !envioAuto">
+      <section class="cfg-block">
         <div class="cfg-block__head cfg-block__head--with-action">
           <div class="cfg-block__head-main">
             <span class="cfg-block__num">2</span>
@@ -173,7 +173,7 @@
               <mat-hint>Dias após o fechamento</mat-hint>
             </mat-form-field>
           }
-          <div class="cfg-field cfg-field--full cfg-emails" [class.cfg-emails--disabled]="!envioAuto">
+          <div class="cfg-field cfg-field--full cfg-emails">
             <label class="cfg-emails__label" for="cfg-email-rascunho">
               E-mails financeiros
               @if (envioAuto) {
@@ -191,7 +191,6 @@
                   <button
                     type="button"
                     class="cfg-emails__chip-remove"
-                    [disabled]="!envioAuto"
                     [attr.aria-label]="'Remover ' + mail"
                     (click)="removerEmail(mail)"
                   >
@@ -717,7 +716,7 @@
           <div class="cfg-field">
             <label class="cfg-field__label">Responsável financeiro</label>
             <div class="cfg-readonly">{{ transportadoraResumoLabel }}</div>
-            <p class="cfg-hint">Pré-preenchido com a transportadora selecionada em Regras. Operação: {{ tipoOperacaoLabel }}.</p>
+            <p class="cfg-hint">Pré-preenchido com a transportadora selecionada em Cadastro. Operação: {{ tipoOperacaoLabel }}.</p>
           </div>
         } @else {
           <div class="cfg-field cfg-field--lookup-row">

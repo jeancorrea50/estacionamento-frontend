@@ -320,13 +320,6 @@
   margin-left: auto;
 }
 
-.cfg-block--locked .cfg-block__body,
-.cfg-block--locked .cfg-block__grid {
-  opacity: 0.48;
-  pointer-events: none;
-  user-select: none;
-}
-
 .cfg-block__head--toggle {
   margin-bottom: 0;
   background: none;
@@ -457,11 +450,6 @@
 .cfg-emails__box:focus-within {
   border-color: var(--cfg-primary);
   box-shadow: var(--focus-ring, 0 0 0 2px color-mix(in srgb, var(--cfg-primary) 32%, transparent));
-}
-
-.cfg-emails--disabled .cfg-emails__box {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 .cfg-emails__chip {
@@ -660,6 +648,191 @@
   font-size: 20px;
   color: var(--cfg-primary);
   line-height: 1;
+}
+
+/* ── Aba Responsável ───────────────────────────────────────────────── */
+.cfg-block--responsavel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cfg-block__head--plain {
+  align-items: flex-start;
+  margin-bottom: 0;
+}
+
+.cfg-block__head-ico {
+  flex: 0 0 auto;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--cfg-primary);
+  margin-top: 1px;
+}
+
+.cfg-block__sub {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--cfg-muted);
+}
+
+.cfg-pagador {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cfg-pagador__opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--cfg-border);
+  border-radius: var(--cfg-radius-sm);
+  background: var(--cfg-option-bg);
+  color: var(--cfg-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.cfg-pagador__opt:hover:not(.cfg-pagador__opt--active) {
+  background: var(--cfg-option-hover);
+  border-color: color-mix(in srgb, var(--cfg-primary) 35%, var(--cfg-border));
+}
+
+.cfg-pagador__opt:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring, 0 0 0 2px color-mix(in srgb, var(--cfg-primary) 32%, transparent));
+}
+
+.cfg-pagador__opt--active {
+  border-color: var(--cfg-primary);
+  background: color-mix(in srgb, var(--cfg-primary) 12%, var(--cfg-option-bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cfg-primary) 40%, transparent);
+}
+
+.cfg-pagador__radio {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--cfg-input-border);
+  background: var(--cfg-input-bg);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.cfg-pagador__opt--active .cfg-pagador__radio {
+  border-color: var(--cfg-primary);
+  box-shadow: inset 0 0 0 4px var(--cfg-input-bg);
+  background: var(--cfg-primary);
+}
+
+.cfg-pagador__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cfg-pagador__copy strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--cfg-text);
+}
+
+.cfg-pagador__copy small {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--cfg-muted);
+}
+
+.cfg-block--responsavel > .cfg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cfg-readonly {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--cfg-input-border);
+  border-radius: var(--cfg-radius-sm);
+  background: color-mix(in srgb, var(--cfg-input-bg) 70%, transparent);
+  color: var(--cfg-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.cfg-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--cfg-muted);
+}
+
+.cfg-lookup-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cfg-lookup-row__field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cfg-btn--icon {
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--cfg-input-bg);
+  border-color: var(--cfg-border);
+  color: var(--cfg-primary);
+}
+
+.cfg-btn--icon:hover:not(:disabled) {
+  border-color: var(--cfg-primary);
+  background: var(--cfg-primary-soft);
+}
+
+.cfg-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--cfg-border);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--cfg-muted);
+}
+
+.cfg-info .material-symbols-outlined {
+  flex: 0 0 auto;
+  font-size: 18px;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .cfg-pagador {
+    grid-template-columns: 1fr;
+  }
 }
 
 .cfg-link-btn {

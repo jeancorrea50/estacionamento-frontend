@@ -232,7 +232,7 @@ export class ConfigCobrancaFormDialogComponent {
   }
 
   get transportadoraResumoLabel(): string {
-    return (this.transportadoraNome || '').trim() || 'Transportadora das Regras';
+    return (this.transportadoraNome || '').trim() || 'Selecione a transportadora na aba Cadastro';
   }
 
   get exigeDataCobranca(): boolean {
@@ -546,7 +546,7 @@ export class ConfigCobrancaFormDialogComponent {
   }
 
   get podeAdicionarEmail(): boolean {
-    return this.envioAuto && this.emails.length < EMAIL_FINANCEIRO_MAX;
+    return this.emails.length < EMAIL_FINANCEIRO_MAX;
   }
 
   onEmailRascunhoKeydown(event: KeyboardEvent): void {
@@ -561,7 +561,6 @@ export class ConfigCobrancaFormDialogComponent {
   }
 
   adicionarEmailDoRascunho(): void {
-    if (!this.envioAuto) return;
     const candidatos = parseEmailsFinanceiros(this.emailRascunho);
     if (!candidatos.length) {
       const bruto = this.emailRascunho.trim();

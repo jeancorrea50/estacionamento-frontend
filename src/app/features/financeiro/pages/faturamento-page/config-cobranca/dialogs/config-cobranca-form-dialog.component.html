@@ -757,9 +757,16 @@
   <footer class="cfg-modal__footer">
     <button type="button" class="cfg-btn cfg-btn--outline" (click)="cancelar()">Cancelar</button>
     <span class="cfg-modal__footer-spacer"></span>
-    <button type="button" class="cfg-btn cfg-btn--outline" (click)="testarEnvio()">
+    <button
+      type="button"
+      class="cfg-btn cfg-btn--outline"
+      [disabled]="enviandoTeste()"
+      [attr.aria-busy]="enviandoTeste()"
+      title="Envia um e-mail de teste para os e-mails financeiros (nada é gravado)"
+      (click)="testarEnvio()"
+    >
       <span class="material-symbols-outlined" aria-hidden="true">outgoing_mail</span>
-      Testar envio
+      {{ enviandoTeste() ? 'Enviando…' : 'Testar envio' }}
     </button>
     <button type="button" class="cfg-btn cfg-btn--outline" (click)="visualizarRegra()">
       <span class="material-symbols-outlined" aria-hidden="true">visibility</span>

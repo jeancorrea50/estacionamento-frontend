@@ -211,4 +211,27 @@ describe('ConfiguracaoCobrancaService', () => {
     req.flush({ result: true });
     expect(resolved).toBeNull();
   });
+
+  it('testarEnvio faz POST em testar-envio e mapeia enviados e falhas', () => {
+    let resultado: { mensagem: string; enviados: string[]; falhas: { email: string; motivo: string }[] } | null =
+      null;
+    service
+      .testarEnvio({ emailFinanceiro: 'a@b.com, c@d.com', transportadoraNome: 'Transp X' })
+      .subscribe((r) => (resultado = r));
+
+    const req = httpMock.expectOne(`${base}/testar-envio`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ emailFinanceiro: 'a@b.com, c@d.com', transportadoraNome: 'Transp X' });
+    req.flush({
+      success: true,
+      message: 'E-mail de teste enviado para 1 de 2 destinatários.',
+      result: { enviados: ['a@b.com'], falhas: [{ email: 'c@d.com', motivo: 'Caixa inexistente.' }] }
+    });
+
+    expect(resultado).toEqual({
+      mensagem: 'E-mail de teste enviado para 1 de 2 destinatários.',
+      enviados: ['a@b.com'],
+      falhas: [{ email: 'c@d.com', motivo: 'Caixa inexistente.' }]
+    });
+  });
 });

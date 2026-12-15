@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroupDirective, FormsModule, NgForm } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -10,7 +10,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { finalize } from 'rxjs';
 
+import { ConfiguracaoCobrancaService } from '../../../../services/configuracao-cobranca.service';
 import { formatCnpj } from '../../../../../cadastro/directives/cnpj-format.directive';
 import {
   ResponsavelFaturamentoFormDialogComponent,
@@ -131,6 +133,11 @@ export class ConfigCobrancaFormDialogComponent {
   readonly data = inject<ConfigCobrancaFormDialogData>(MAT_DIALOG_DATA);
   private readonly snack = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  private readonly configuracaoCobrancaService = inject(ConfiguracaoCobrancaService);
+
+  /** Evita disparar dois testes de envio seguidos (o backend também limita por usuário). */
+  /** Signal: o app é zoneless, e o fim da requisição precisa atualizar o botão. */
+  readonly enviandoTeste = signal(false);
 
   readonly RegraFechamento = RegraFechamento;
   readonly EMAIL_FINANCEIRO_MAX = EMAIL_FINANCEIRO_MAX;
@@ -595,22 +602,29 @@ export class ConfigCobrancaFormDialogComponent {
   }
 
   testarEnvio(): void {
-    if (!this.envioAuto) {
-      this.snack.open('Ative o envio automático por e-mail para testar o envio.', 'Fechar', { duration: 4500 });
-      return;
-    }
+    if (this.enviandoTeste()) return;
     this.adicionarEmailDoRascunho();
     const mail = this.emailFinanceiroSerializado;
     if (!mail) {
+      this.abaAtiva = 'cadastro';
       this.snack.open('Cadastre um e-mail financeiro para testar o envio.', 'Fechar', { duration: 4500 });
       return;
     }
-    // A API publicada não tem rota de teste. O aviso anterior só simulava o envio.
-    this.snack.open(
-      `Nenhum e-mail foi enviado para ${mail}. A API não expõe envio de teste da configuração de cobrança; o endereço só é gravado ao salvar.`,
-      'Fechar',
-      { duration: 7000 }
-    );
+
+    this.enviandoTeste.set(true);
+    this.configuracaoCobrancaService
+      .testarEnvio({ emailFinanceiro: mail, transportadoraNome: this.transportadoraNome || null })
+      .pipe(finalize(() => this.enviandoTeste.set(false)))
+      .subscribe({
+        next: (r) => {
+          const falhas = r.falhas.map((f) => `${f.email}: ${f.motivo}`).join(' ');
+          this.snack.open(falhas ? `${r.mensagem} Falhas — ${falhas}` : r.mensagem, 'Fechar', {
+            duration: falhas ? 9000 : 6000
+          });
+        },
+        // Mensagem do erro (SMTP, e-mail inválido, intervalo entre testes) já vem no toast do interceptor.
+        error: () => undefined
+      });
   }
 
   visualizarRegra(): void {

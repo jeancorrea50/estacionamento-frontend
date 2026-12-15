@@ -191,6 +191,19 @@ export interface ConfiguracaoCobrancaPostInput extends ConfiguracaoCobrancaServi
 
 export type ConfiguracaoCobrancaPutInput = ConfiguracaoCobrancaPostInput & { id: number };
 
+/** POST /api/financeiro/ConfiguracaoCobranca/testar-envio — envia um e-mail de teste, nada é gravado. */
+export interface ConfiguracaoCobrancaTesteEnvioInput {
+  /** Um ou mais e-mails separados por vírgula. */
+  emailFinanceiro: string;
+  transportadoraNome?: string | null;
+}
+
+export interface ConfiguracaoCobrancaTesteEnvioResultado {
+  mensagem: string;
+  enviados: string[];
+  falhas: { email: string; motivo: string }[];
+}
+
 export interface ConfiguracaoCobrancaPagedResult {
   items: ConfiguracaoCobrancaSearchOutput[];
   totalCount: number;

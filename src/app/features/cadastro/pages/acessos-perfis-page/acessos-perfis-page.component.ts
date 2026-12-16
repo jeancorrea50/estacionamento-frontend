@@ -121,8 +121,8 @@ export class AcessosPerfisPageComponent implements OnInit {
       colId: 'descricao',
       flex: 2,
       minWidth: 200,
-      valueGetter: (p) => gtsDash(p.data?.normalizedName),
-      tooltipValueGetter: (p) => p.data?.normalizedName?.trim() || null,
+      valueGetter: (p) => gtsDash(p.data?.descricao),
+      tooltipValueGetter: (p) => p.data?.descricao?.trim() || null,
     },
     {
       headerName: 'Qtde permissões',
@@ -191,7 +191,7 @@ export class AcessosPerfisPageComponent implements OnInit {
   saveError = signal<string | null>(null);
   deleting = signal(false);
 
-  form = { name: '', normalizedName: '', permissionIds: [] as string[] };
+  form = { name: '', descricao: '', permissionIds: [] as string[] };
   private backendMenuCatalog = signal<MenuAdmin[]>([]);
   permissionTree = signal<TreeMenuNode[]>([]);
 
@@ -539,7 +539,8 @@ export class AcessosPerfisPageComponent implements OnInit {
       perfil: this.readString(raw, 'perfil', 'permissao', 'nome', 'name'),
       name: this.readString(raw, 'name', 'nome', 'permissao', 'perfil'),
       nome,
-      normalizedName: this.readString(raw, 'normalizedName', 'descricao'),
+      normalizedName: this.readString(raw, 'normalizedName'),
+      descricao: this.readString(raw, 'descricao'),
       concurrencyStamp: this.readString(raw, 'concurrencyStamp'),
       menus,
       permissionIds,
@@ -556,7 +557,7 @@ export class AcessosPerfisPageComponent implements OnInit {
     if (q) {
       list = list.filter((item) => {
         const nome = (item.name ?? item.nome ?? '').toLowerCase();
-        const desc = (item.normalizedName ?? '').toLowerCase();
+        const desc = (item.descricao ?? '').toLowerCase();
         return nome.includes(q) || desc.includes(q);
       });
     }
@@ -628,7 +629,7 @@ export class AcessosPerfisPageComponent implements OnInit {
     const suffix = base !== '—' ? `${base} (cópia)` : 'Perfil (cópia)';
     this.form = {
       name: suffix,
-      normalizedName: item.normalizedName ?? '',
+      descricao: item.descricao ?? '',
       permissionIds: [...(item.permissionIds ?? [])],
     };
     this.permissionTree.set(
@@ -844,7 +845,7 @@ export class AcessosPerfisPageComponent implements OnInit {
   openNovo(): void {
     this.saveError.set(null);
     this.editItem.set(null);
-    this.form = { name: '', normalizedName: '', permissionIds: [] };
+    this.form = { name: '', descricao: '', permissionIds: [] };
     this.permissionTree.set(buildPermissionTreeState(this.backendMenuCatalog(), null, []));
     this.modalKind.set('create');
     this.cdr.markForCheck();
@@ -855,7 +856,7 @@ export class AcessosPerfisPageComponent implements OnInit {
     this.editItem.set(item);
     this.form = {
       name: item.name ?? item.nome ?? item.perfil ?? '',
-      normalizedName: item.normalizedName ?? '',
+      descricao: item.descricao ?? '',
       permissionIds: [...(item.permissionIds ?? [])],
     };
     this.permissionTree.set(
@@ -1023,6 +1024,7 @@ export class AcessosPerfisPageComponent implements OnInit {
     // Contrato Swagger: PerfilCreateInput / PerfilUpdateInput → { id?, nome, menus }
     const dto: PerfilUpsertInput = {
       nome,
+      descricao: this.form.descricao.trim() || null,
       menus: mapTreeToPerfilMenusPayload(this.permissionTree()),
     };
     const id = this.toOptionalNumber(editingItem?.id ?? editingItem?.perfilId);

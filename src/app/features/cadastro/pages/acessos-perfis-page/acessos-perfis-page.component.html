@@ -117,7 +117,8 @@
               id="perfil-desc"
               type="text"
               class="input-control"
-              [(ngModel)]="form.normalizedName"
+              [(ngModel)]="form.descricao"
+              maxlength="256"
               placeholder="Descrição (opcional)"
             />
           </div>
@@ -220,7 +221,7 @@
           <div class="modal-body modal-body--view">
             <div class="perfis-view-head">
               <p class="perfis-view-name">{{ perfilDisplayName(v) }}</p>
-              <p class="perfis-view-desc">{{ v.normalizedName?.trim() || 'Sem descrição' }}</p>
+              <p class="perfis-view-desc">{{ v.descricao?.trim() || 'Sem descrição' }}</p>
             </div>
             <dl class="perfis-view-dl">
               <dt>Qtde permissões</dt>

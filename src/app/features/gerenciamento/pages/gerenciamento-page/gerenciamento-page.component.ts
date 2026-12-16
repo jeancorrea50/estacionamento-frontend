@@ -9,6 +9,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { Subscription } from 'rxjs';
 import { filter, finalize, take } from 'rxjs/operators';
 import { GerenciamentoService } from '../../services/gerenciamento.service';
@@ -31,6 +33,16 @@ import { ProfilePermissionsStoreService } from '../../../cadastro/services/profi
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPill,
+} from '../../../../shared/grid';
+import {
   CadastroConfirmDialogComponent,
   type CadastroConfirmDialogData
 } from '../../../cadastro/components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
@@ -45,7 +57,7 @@ import { ApiError } from '../../../../core/api/models';
 @Component({
   selector: 'app-gerenciamento-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [CommonModule, FormsModule, MatDialogModule, AgGridAngular],
   templateUrl: './gerenciamento-page.component.html',
   styleUrls: ['./gerenciamento-page.component.scss']
 })
@@ -195,9 +207,162 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     return Math.max(1, Math.ceil(this.totalRegistros / this.itensPorPagina));
   }
 
+  /** Memoizado: a grade recebe a mesma referência enquanto lista e página não mudam. */
+  private paginaCache: {
+    itens: UsuarioGerenciamentoItem[];
+    pagina: number;
+    linhas: UsuarioGerenciamentoItem[];
+  } | null = null;
+
   get itensPagina(): UsuarioGerenciamentoItem[] {
+    const c = this.paginaCache;
+    if (c && c.itens === this.itens && c.pagina === this.paginaAtual) return c.linhas;
     const start = (this.paginaAtual - 1) * this.itensPorPagina;
-    return this.itens.slice(start, start + this.itensPorPagina);
+    const linhas = this.itens.slice(start, start + this.itensPorPagina);
+    this.paginaCache = { itens: this.itens, pagina: this.paginaAtual, linhas };
+    return linhas;
+  }
+
+  /* ---------- Grade padrão (shared/grid) — paginação pelo rodapé da tela ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<UsuarioGerenciamentoItem>({
+    emptyMessage: 'Nenhum registro encontrado.',
+  });
+
+  readonly columnDefs: ColDef<UsuarioGerenciamentoItem>[] = [
+    {
+      headerName: 'Nome',
+      field: 'nome',
+      flex: 1.4,
+      minWidth: 170,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nome',
+    },
+    {
+      headerName: 'CPF',
+      field: 'cpf',
+      width: 140,
+      minWidth: 130,
+      cellClass: 'gts-grid__mono',
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'E-mail',
+      field: 'email',
+      flex: 1.4,
+      minWidth: 180,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'email',
+    },
+    gtsPillColumn<UsuarioGerenciamentoItem>('E-mail conf.', (u) => this.emailConfirmadoPill(u), {
+      colId: 'emailConfirmado',
+      width: 140,
+      minWidth: 130,
+    }),
+    {
+      headerName: 'Login',
+      field: 'userName',
+      flex: 1,
+      minWidth: 130,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'userName',
+    },
+    gtsPillColumn<UsuarioGerenciamentoItem>('Perfil', (u) => this.perfilPill(u.perfil), {
+      colId: 'perfil',
+      width: 150,
+      minWidth: 130,
+      tooltipField: 'perfil',
+    }),
+    {
+      headerName: 'Vínculo',
+      colId: 'vinculo',
+      flex: 1.3,
+      minWidth: 170,
+      autoHeight: true,
+      valueGetter: (p) =>
+        p.data
+          ? [this.textoVinculoEstacionamento(p.data), this.textoVinculoTransportadora(p.data)]
+              .filter(Boolean)
+              .join(' · ') || '—'
+          : '',
+      tooltipValueGetter: (p) => (p.value as string) || null,
+      cellRenderer: (p: ICellRendererParams<UsuarioGerenciamentoItem>) => {
+        const u = p.data;
+        if (!u) return '';
+        const linhas: string[] = [];
+        if (this.temVinculoEstacionamento(u)) {
+          linhas.push(this.vinculoHtml('apartment', this.textoVinculoEstacionamento(u)));
+        }
+        if (this.temVinculoTransportadora(u)) {
+          linhas.push(this.vinculoHtml('local_shipping', this.textoVinculoTransportadora(u)));
+        }
+        return linhas.length
+          ? `<span class="gts-grid__icon-list">${linhas.join('')}</span>`
+          : '<span class="gts-grid__muted">—</span>';
+      },
+    },
+    gtsActionsColumn<UsuarioGerenciamentoItem>({
+      rowLabel: (u) => 'do usuário ' + (u.nome ?? u.userName ?? ''),
+      actions: [
+        {
+          id: 'visualizar',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          variant: 'primary',
+          disabled: () => !this.canVisualizar,
+          run: (u) => this.abrirVisualizar(u),
+        },
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          display: 'text',
+          hidden: () => !this.canAlterar,
+          disabled: (u) => !this.podeEditarUsuario(u),
+          run: (u) => this.abrirEditar(u),
+        },
+        {
+          id: 'reenviar',
+          icon: 'forward_to_inbox',
+          label: 'Reenviar e-mail de confirmação',
+          overflow: true,
+          hidden: () => !this.canAlterar,
+          // Só para e-mail ainda não confirmado.
+          disabled: (u) => u.emailConfirmed !== false || this.reenviandoId() === u.id,
+          run: (u) => this.reenviarConfirmacaoEmail(u),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          overflow: true,
+          hidden: () => !this.canExcluir,
+          run: (u) => this.excluir(u),
+        },
+      ],
+    }),
+  ];
+
+  private emailConfirmadoPill(u: UsuarioGerenciamentoItem): GtsPill | null {
+    if (u.emailConfirmed === true) return { label: 'Confirmado', tone: 'success', icon: 'mark_email_read' };
+    if (u.emailConfirmed === false) return { label: 'Pendente', tone: 'warning', icon: 'mark_email_unread' };
+    return null;
+  }
+
+  private perfilPill(perfil: string | null | undefined): GtsPill | null {
+    if (!perfil) return null;
+    const p = perfil.toLowerCase();
+    if (p.includes('admin')) return { label: perfil, tone: 'info' };
+    if (p.includes('transport')) return { label: perfil, tone: 'success' };
+    return { label: perfil, tone: 'neutral' };
+  }
+
+  private vinculoHtml(icone: string, texto: string): string {
+    return `<span class="gts-grid__icon-text"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span>${gtsEscapeHtml(texto)}</span>`;
   }
 
   get intervaloExibicao(): { de: number; ate: number } {
@@ -219,13 +384,6 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
       this.paginaAtual++;
       this.cdr.markForCheck();
     }
-  }
-
-  perfilChipClass(perfil: string | null | undefined): string {
-    const p = (perfil ?? '').toLowerCase();
-    if (p.includes('admin')) return 'usuarios-perfil-chip--admin';
-    if (p.includes('transport')) return 'usuarios-perfil-chip--transport';
-    return 'usuarios-perfil-chip--muted';
   }
 
   temVinculoEstacionamento(item: UsuarioGerenciamentoItem): boolean {

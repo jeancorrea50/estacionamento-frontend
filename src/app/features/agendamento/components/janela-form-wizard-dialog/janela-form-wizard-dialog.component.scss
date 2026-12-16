@@ -464,106 +464,18 @@
   }
 }
 
-.jn-table-wrap {
-  overflow: auto;
-  max-height: min(58vh, 540px);
-  border: 1px solid var(--jan-border);
-  border-radius: 8px;
-}
-
-.jn-table {
-  width: 100%;
-  border-collapse: collapse;
+/* Grade de horários: células com o seletor de horário e o campo de vagas (ng-templates desta tela). */
+.jn-horarios-grid .jn-input--vagas {
+  min-height: 30px;
+  height: 30px;
+  padding: 2px 6px;
+  border-radius: 6px;
   font-size: 0.78rem;
-
-  th,
-  td {
-    padding: 4px 8px;
-    text-align: left;
-    border-bottom: 1px solid var(--jan-border);
-    vertical-align: middle;
-    overflow: visible;
-  }
-
-  tbody tr {
-    position: relative;
-    z-index: 0;
-  }
-
-  tbody tr:has(app-periodo-hora-picker.periodo-hora-picker--open) {
-    z-index: 20;
-  }
-
-  th {
-    padding: 6px 8px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: var(--jan-muted);
-    background: color-mix(in srgb, var(--jan-text) 3%, transparent);
-  }
-
-  tbody tr:last-child td {
-    border-bottom: 0;
-  }
-
-  .jn-input--vagas {
-    min-height: 30px;
-    height: 30px;
-    padding: 2px 6px;
-    border-radius: 6px;
-    font-size: 0.78rem;
-  }
-
-  .jn-icon-btn {
-    width: 28px;
-    height: 28px;
-
-    .material-symbols-outlined {
-      font-size: 16px;
-    }
-  }
-
-  .jn-icon-btn--quiet {
-    width: 24px;
-    height: 24px;
-  }
 }
 
-.jn-table__empty {
-  text-align: center;
-  color: var(--jan-muted);
-  padding: 14px 10px !important;
-}
-
-.jn-table__col-ord {
-  width: 36px;
-}
-
-.jn-table__col-vagas {
-  width: 72px;
-}
-
-.jn-table__col-acoes {
-  width: 88px;
-  white-space: nowrap;
-}
-
-.jn-ord {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
-  color: var(--jan-muted);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
-}
-
-.jn-acoes {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 2px;
+/* Linha com o seletor aberto fica acima das vizinhas (painel do calendário). */
+:host ::ng-deep .jn-horarios-grid .ag-row:has(app-periodo-hora-picker.periodo-hora-picker--open) {
+  z-index: 20;
 }
 
 .jn-icon-btn {
@@ -591,25 +503,6 @@
   .material-symbols-outlined {
     font-size: 18px;
   }
-}
-
-.jn-icon-btn--replicar {
-  color: var(--jan-focus);
-
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--jan-focus) 14%, transparent);
-    color: var(--jan-focus);
-  }
-}
-
-.jn-icon-btn--danger:hover:not(:disabled) {
-  color: #f06468;
-  background: color-mix(in srgb, #f06468 12%, transparent);
-}
-
-.jn-icon-btn--quiet {
-  width: 28px;
-  height: 28px;
 }
 
 .jn-vagas-hint {
@@ -803,9 +696,5 @@
 
   .jn-field--status {
     justify-content: flex-start;
-  }
-
-  .jn-table-wrap {
-    max-height: none;
   }
 }

@@ -205,66 +205,14 @@
     </button>
 
     @if (reservasAbertas()) {
-      <div class="vaga-reserva-panel__table-wrap">
-        <table class="vaga-reserva-panel__table">
-          <thead>
-            <tr>
-              <th>Transportadora</th>
-              <th>Modalidade</th>
-              <th>Qtd</th>
-              <th>Vigência</th>
-              <th>Recorrência</th>
-              <th>Período</th>
-              <th>Situação</th>
-              @if (podeGerenciar) {
-                <th></th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (r of reservas(); track r.id) {
-              <tr [class.is-inactive]="!r.ativo">
-                <td>{{ r.transportadoraNome || (r.avulso ? 'Avulso' : '—') }}</td>
-                <td>{{ r.modalidadeLabel }}</td>
-                <td>{{ r.quantidade }}</td>
-                <td>
-                  {{ r.dataInicio | date: 'dd/MM/yyyy' }}
-                  @if (r.dataFim) {
-                    — {{ r.dataFim | date: 'dd/MM/yyyy' }}
-                  }
-                </td>
-                <td>{{ r.periodicidadeLabel }}</td>
-                <td>{{ r.periodoDiaLabel || '—' }}</td>
-                <td>
-                  <span
-                    class="vaga-status"
-                    [class.vaga-status--on]="r.ativo"
-                    [class.vaga-status--off]="!r.ativo"
-                  >
-                    {{ r.ativo ? 'Ativa' : 'Inativa' }}
-                  </span>
-                </td>
-                @if (podeGerenciar) {
-                  <td>
-                    @if (r.ativo) {
-                      <button
-                        type="button"
-                        class="vaga-reserva-panel__btn vaga-reserva-panel__btn--ghost vaga-reserva-panel__btn--sm"
-                        (click)="inativar(r.id)"
-                      >
-                        Inativar
-                      </button>
-                    }
-                  </td>
-                }
-              </tr>
-            }
-          </tbody>
-        </table>
-        @if (reservas().length === 0) {
-          <p class="vaga-reserva-panel__msg vaga-reserva-panel__msg--empty">Nenhuma reserva cadastrada.</p>
-        }
-      </div>
+      <ag-grid-angular
+        class="gts-grid"
+        [theme]="gridTheme()"
+        [rowData]="reservas()"
+        [columnDefs]="reservasColumnDefs"
+        [defaultColDef]="reservasDefaultColDef"
+        [gridOptions]="reservasGridOptions"
+      />
     }
   </div>
 </section>

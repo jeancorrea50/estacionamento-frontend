@@ -37,42 +37,19 @@
     </section>
 
     <div class="acordos-page__layout">
-      <div class="table-wrap acordos-page__list" role="region" aria-label="Lista de acordos">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th scope="col">Transportadora</th>
-              <th scope="col">Período</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (loading()) {
-              <tr>
-                <td colspan="3">Carregando acordos…</td>
-              </tr>
-            } @else if (!items().length) {
-              <tr>
-                <td colspan="3">Nenhum acordo ativo encontrado.</td>
-              </tr>
-            } @else {
-              @for (item of items(); track item.id) {
-                <tr
-                  [class.is-selected]="selecionadoId() === item.id"
-                  (click)="selecionar(item)"
-                  (keydown.enter)="selecionar(item)"
-                  tabindex="0"
-                  role="button"
-                  [attr.aria-pressed]="selecionadoId() === item.id"
-                >
-                  <td>{{ item.transportadora || '—' }}</td>
-                  <td>{{ periodoLabel(item) }}</td>
-                  <td>{{ item.status }}</td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
+      <div class="acordos-page__list" role="region" aria-label="Lista de acordos">
+        <ag-grid-angular
+          class="gts-grid gts-grid--fill"
+          [theme]="gridTheme()"
+          [rowData]="items()"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+          [loading]="loading()"
+          (rowClicked)="onRowClicked($event)"
+          (cellKeyDown)="onCellKeyDown($event)"
+          (rowDataUpdated)="sincronizarSelecaoGrid($event.api)"
+        />
       </div>
 
       <aside class="acordos-page__detail" aria-label="Detalhe do acordo">

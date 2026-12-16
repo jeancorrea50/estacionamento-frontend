@@ -153,10 +153,24 @@ export class AcessosPerfisPageComponent implements OnInit {
     gtsActionsColumn<ApplicationRole>({
       rowLabel: (r) => 'do perfil ' + this.perfilDisplayName(r),
       actions: [
-        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.openVisualizar(r) },
-        { id: 'editar', icon: 'edit', label: 'Editar', variant: 'accent', run: (r) => this.openEditar(r) },
-        { id: 'duplicar', icon: 'content_copy', label: 'Duplicar', run: (r) => this.openDuplicar(r) },
-        { id: 'excluir', icon: 'delete', label: 'Excluir', variant: 'danger', run: (r) => this.openExcluir(r) },
+        {
+          id: 'ver',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          variant: 'primary',
+          run: (r) => this.openVisualizar(r),
+        },
+        { id: 'editar', icon: 'edit', label: 'Editar', display: 'text', run: (r) => this.openEditar(r) },
+        { id: 'duplicar', icon: 'content_copy', label: 'Duplicar', overflow: true, run: (r) => this.openDuplicar(r) },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          overflow: true,
+          run: (r) => this.openExcluir(r),
+        },
       ],
     }),
   ];

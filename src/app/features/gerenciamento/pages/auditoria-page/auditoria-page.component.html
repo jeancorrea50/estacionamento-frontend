@@ -26,36 +26,14 @@
     <p class="error-msg">{{ erro() }}</p>
     <button type="button" class="btn btn-secondary" (click)="carregar()">Tentar novamente</button>
   } @else {
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Data</th>
-            <th>Entidade</th>
-            <th>Id</th>
-            <th>Ação</th>
-            <th>Usuário</th>
-            <th>Detalhe</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (ev of itens(); track ev.id) {
-            <tr>
-              <td>{{ ev.dataEvento | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-              <td>{{ ev.entidade || '—' }}</td>
-              <td>{{ ev.entidadeId || '—' }}</td>
-              <td>{{ ev.acao || '—' }}</td>
-              <td>{{ usuarioLabel(ev) }}</td>
-              <td class="detalhe-col" [title]="ev.detalheJson || ''">{{ detalheResumido(ev.detalheJson) }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    @if (!itens().length) {
-      <p class="empty-msg">Nenhum evento de auditoria encontrado.</p>
-    }
+    <ag-grid-angular
+      class="gts-grid"
+      [theme]="gridTheme()"
+      [rowData]="itens()"
+      [columnDefs]="columnDefs"
+      [defaultColDef]="defaultColDef"
+      [gridOptions]="gridOptions"
+    />
 
     <div class="auditoria-paginacao">
       <span class="auditoria-paginacao__info">

@@ -105,11 +105,6 @@
   color: var(--text);
 }
 
-.vaga-reserva-panel__msg--empty {
-  text-align: center;
-  padding: 0.85rem 0.5rem;
-}
-
 .vaga-reserva-panel__kpis {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -373,75 +368,6 @@
   font-weight: 700;
   color: var(--primary, #3d8bff);
   background: color-mix(in srgb, var(--primary, #3d8bff) 14%, transparent);
-}
-
-.vaga-reserva-panel__table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--border-subtle, var(--border));
-  border-radius: 10px;
-  background: var(--surface, var(--card-bg));
-  max-height: min(28vh, 240px);
-  overflow-y: auto;
-}
-
-.vaga-reserva-panel__table {
-  width: 100%;
-  border-collapse: collapse;
-  color: var(--text);
-
-  th,
-  td {
-    padding: 0.45rem 0.6rem;
-    text-align: left;
-    border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
-    vertical-align: middle;
-    font-size: 0.78rem;
-  }
-
-  th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--surface-2, var(--card-bg));
-    color: var(--muted);
-    font-weight: 650;
-    white-space: nowrap;
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  tbody tr:hover td {
-    background: color-mix(in srgb, var(--primary, #3d8bff) 5%, transparent);
-  }
-}
-
-.vaga-status {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.vaga-status--on {
-  color: var(--success, #36c98f);
-  background: color-mix(in srgb, var(--success, #36c98f) 16%, transparent);
-}
-
-.vaga-status--off {
-  color: var(--muted);
-  background: color-mix(in srgb, var(--muted) 16%, transparent);
-}
-
-.is-inactive td {
-  color: var(--muted);
 }
 
 .vaga-reserva-panel__btn {

@@ -346,91 +346,15 @@
               <button type="button" class="link-btn" (click)="onBuscar()">Tentar de novo</button>
             </div>
           } @else if (linhasVisiveis().length) {
-            <table class="tl__table">
-              <caption class="sr-only">
-                Ocupação por janela de horário
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Horário</th>
-                  <th scope="col" class="tl__col-bar">Ocupação</th>
-                  <th scope="col" class="num">Agend.</th>
-                  <th scope="col" class="num">No pátio</th>
-                  <th scope="col" class="num">Livres</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (l of linhasVisiveis(); track l.key) {
-                  <tr
-                    class="tl__row"
-                    [class.is-now]="l.agora"
-                    [class.is-past]="l.passou"
-                    [class.is-empty]="l.vazio"
-                    [attr.aria-current]="l.agora ? 'time' : null"
-                  >
-                    <th scope="row" class="tl__hora">
-                      <span class="mono"
-                        >{{ l.inicio }}<span class="tl__fim">–{{ l.fim }}</span></span
-                      >
-                      @if (l.agora) {
-                        <span class="pa-pill" data-tone="info">agora</span>
-                      }
-                    </th>
-                    <td class="tl__col-bar">
-                      <div class="tl__bar">
-                        <div
-                          class="stack"
-                          role="img"
-                          [attr.aria-label]="
-                            l.pct +
-                            '% ocupado: ' +
-                            l.agendados +
-                            ' agendados, ' +
-                            l.noPatio +
-                            ' no pátio, ' +
-                            l.livres +
-                            ' livres. ' +
-                            l.nivelLabel
-                          "
-                        >
-                          <span
-                            class="stack__seg"
-                            data-kind="agendado"
-                            [style.width.%]="l.pAgendado"
-                          ></span>
-                          <span
-                            class="stack__seg"
-                            data-kind="patio"
-                            [style.width.%]="l.pPatio"
-                          ></span>
-                        </div>
-                        @if (l.nivel !== 'ok') {
-                          <span class="pa-pill pa-pill--sm" [attr.data-tone]="l.nivel"
-                            >{{ l.pct }}%</span
-                          >
-                        } @else {
-                          <!-- Sempre presente para as barras terem a mesma largura -->
-                          <span class="tl__pct mono" [attr.aria-hidden]="l.vazio || null">{{
-                            l.vazio ? '' : l.pct + '%'
-                          }}</span>
-                        }
-                      </div>
-                    </td>
-                    <td class="num mono">
-                      <span class="tl__dot" data-kind="agendado" aria-hidden="true"></span
-                      ><span class="tl__num-label">Agend. </span>{{ l.agendados }}
-                    </td>
-                    <td class="num mono">
-                      <span class="tl__dot" data-kind="patio" aria-hidden="true"></span
-                      ><span class="tl__num-label">No pátio </span>{{ l.noPatio }}
-                    </td>
-                    <td class="num mono tl__livres">
-                      <strong>{{ l.livres }}</strong><span class="muted">/{{ l.capacidade }}</span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+            <ag-grid-angular
+              class="gts-grid gts-grid--embedded tl__grid"
+              aria-label="Ocupação por janela de horário"
+              [theme]="gridTheme()"
+              [rowData]="linhasVisiveis()"
+              [columnDefs]="timelineColumnDefs"
+              [defaultColDef]="timelineDefaultColDef"
+              [gridOptions]="timelineGridOptions"
+            />
             @if (ocultas()) {
               <p class="tl__foot">
                 {{ ocultas() }}
@@ -480,109 +404,15 @@
               <h2>Veículos agendados para {{ dataSelecionadaLabel() }}</h2>
             </div>
             <div class="trn-list-table-scroll">
-              <table class="data-table trn-table">
-                <thead>
-                  <tr>
-                    <th scope="col">ID</th>
-                    <th scope="col">Placa</th>
-                    <th scope="col">Motorista</th>
-                    <th scope="col">Telefone</th>
-                    @if (podeOperarPatio) {
-                      <th scope="col">Transportadora</th>
-                    }
-                    <th scope="col">Data agendada</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Observação</th>
-                    <th scope="col" class="trn-table__th-acoes">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of items(); track item.id) {
-                    <tr class="trn-table__row">
-                      <td>{{ item.id }}</td>
-                      <td>{{ formatPlaca(item.placaVeiculo) }}</td>
-                      <td>{{ item.nomeMotorista || '—' }}</td>
-                      <td>{{ formatCelularMotorista(item.celularMotorista) }}</td>
-                      @if (podeOperarPatio) {
-                        <td>
-                          {{ item.nomeTransportadora || '—' }}
-                          @if (item.tipoPagador === 2) {
-                            <span
-                              class="ag-pagador-pill"
-                              [title]="
-                                'Fatura para ' +
-                                (item.pagadorNome || 'terceiro') +
-                                '; vaga e movimento da transportadora'
-                              "
-                              >Paga: {{ item.pagadorNome || 'terceiro' }}</span
-                            >
-                          }
-                        </td>
-                      }
-                      <td>{{ formatDateTime(item.dataHoraEntrada) }}</td>
-                      <td>
-                        <span class="ag-status-pill">{{ statusLabel(item.status) }}</span>
-                      </td>
-                      <td>{{ item.observacao || '—' }}</td>
-                      <td class="trn-table__acoes">
-                        @if (temAcoes(item)) {
-                          <div
-                            class="trn-act-btns"
-                            role="group"
-                            [attr.aria-label]="'Ações para agendamento ' + item.id"
-                          >
-                            <button
-                              type="button"
-                              class="trn-act-btn trn-act-btn--neutral"
-                              title="Recibo A4"
-                              aria-label="Gerar recibo do agendamento"
-                              [disabled]="gerandoReciboId() === item.id"
-                              (click)="emitirRecibo(item)"
-                            >
-                              <span class="material-symbols-outlined" aria-hidden="true"
-                                >receipt_long</span
-                              >
-                            </button>
-                            @if (podeConfirmarItem(item)) {
-                              <button
-                                type="button"
-                                class="trn-act-btn trn-act-btn--accent"
-                                title="Confirmar entrada"
-                                (click)="confirmarEntrada(item)"
-                              >
-                                <span class="material-symbols-outlined" aria-hidden="true"
-                                  >login</span
-                                >
-                              </button>
-                            }
-                            @if (podeCancelarItem(item)) {
-                              <button
-                                type="button"
-                                class="trn-act-btn trn-act-btn--danger"
-                                title="Cancelar agendamento"
-                                (click)="cancelar(item)"
-                              >
-                                <span class="material-symbols-outlined" aria-hidden="true"
-                                  >cancel</span
-                                >
-                              </button>
-                            }
-                          </div>
-                        } @else {
-                          <span class="ag-acoes-vazio" aria-hidden="true">—</span>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+              <ag-grid-angular
+                class="gts-grid"
+                [theme]="gridTheme()"
+                [rowData]="items()"
+                [columnDefs]="listaColumnDefs"
+                [defaultColDef]="listaDefaultColDef"
+                [gridOptions]="listaGridOptions"
+              />
             </div>
-            @if (items().length === 0) {
-              <div class="empty-state empty-state--compact empty-state--table trn-list-empty">
-                <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
-                <p class="empty-msg">Nenhum agendamento encontrado.</p>
-              </div>
-            }
           </div>
 
           <footer class="trn-list-footer">
@@ -660,3 +490,46 @@
     (salvo)="onNovoSalvo()"
   />
 </div>
+
+<!-- Células da linha do tempo (ng-template desta tela: mantém os estilos de painel-patio.scss). -->
+<ng-template #tlHoraTpl let-l>
+  <span class="tl__hora">
+    <span class="mono"
+      >{{ l.inicio }}<span class="tl__fim">–{{ l.fim }}</span></span
+    >
+    @if (l.agora) {
+      <span class="pa-pill" data-tone="info">agora</span>
+    }
+  </span>
+</ng-template>
+
+<ng-template #tlBarTpl let-l>
+  <div class="tl__bar">
+    <div
+      class="stack"
+      role="img"
+      [attr.aria-label]="
+        l.pct +
+        '% ocupado: ' +
+        l.agendados +
+        ' agendados, ' +
+        l.noPatio +
+        ' no pátio, ' +
+        l.livres +
+        ' livres. ' +
+        l.nivelLabel
+      "
+    >
+      <span class="stack__seg" data-kind="agendado" [style.width.%]="l.pAgendado"></span>
+      <span class="stack__seg" data-kind="patio" [style.width.%]="l.pPatio"></span>
+    </div>
+    @if (l.nivel !== 'ok') {
+      <span class="pa-pill pa-pill--sm" [attr.data-tone]="l.nivel">{{ l.pct }}%</span>
+    } @else {
+      <!-- Sempre presente para as barras terem a mesma largura -->
+      <span class="tl__pct mono" [attr.aria-hidden]="l.vazio || null">{{
+        l.vazio ? '' : l.pct + '%'
+      }}</span>
+    }
+  </div>
+</ng-template>

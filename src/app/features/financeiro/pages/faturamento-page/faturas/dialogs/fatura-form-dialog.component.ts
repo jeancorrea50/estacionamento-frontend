@@ -1,6 +1,8 @@
-import { Component, inject } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { Component, LOCALE_ID, inject } from '@angular/core';
+import { DecimalPipe, formatDate, formatNumber } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridOptions } from 'ag-grid-community';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -16,6 +18,15 @@ import type {
   ModalidadeRecebimentoLabel
 } from '../faturamento-faturas.types';
 import { formatPlacaDisplay } from '../../../../../cadastro/utils/placa-br';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsDash,
+  gtsGridOptions,
+  injectGtsGridTheme
+} from '../../../../../../shared/grid';
+
+/** Até este total de movimentos a grade do diálogo mostra tudo sem paginação. */
+const ITENS_SEM_PAGINACAO = 10;
 
 export type FaturaFormMode = 'create' | 'view';
 
@@ -38,7 +49,7 @@ export interface FaturaFormDialogResult {
   selector: 'app-fatura-form-dialog',
   standalone: true,
   imports: [
-    DatePipe,
+    AgGridAngular,
     DecimalPipe,
     FormsModule,
     MatButtonModule,
@@ -108,13 +119,25 @@ export class FaturaFormDialogComponent {
   readonly itens: FaturaItemLista[] = this.data.item?.itens ?? [];
   readonly valorTotalExcedente = Number(this.data.item?.valorTotalExcedente) || 0;
 
-  get itensNormais(): FaturaItemLista[] {
-    return this.itens.filter((i) => !i.ehExcedente);
-  }
+  /* Listas fixas (o diálogo de visualização não altera os itens): referência estável para a grade. */
+  readonly itensNormais: FaturaItemLista[] = this.itens.filter((i) => !i.ehExcedente);
+  readonly itensExcedentes: FaturaItemLista[] = this.itens.filter((i) => i.ehExcedente);
 
-  get itensExcedentes(): FaturaItemLista[] {
-    return this.itens.filter((i) => i.ehExcedente);
-  }
+  /* ---------- Grades de movimentos (shared/grid) — somente leitura ---------- */
+  private readonly locale = inject(LOCALE_ID);
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly gridOptionsNormais = this.movimentosGridOptions(this.itensNormais.length);
+  readonly gridOptionsExcedentes = this.movimentosGridOptions(this.itensExcedentes.length);
+  readonly colunasNormais: ColDef<FaturaItemLista>[] = [
+    ...this.colunasMovimento(),
+    this.valorCol('Total', 'valorTotal')
+  ];
+  readonly colunasExcedentes: ColDef<FaturaItemLista>[] = [
+    ...this.colunasMovimento(),
+    this.valorCol('Excedente', 'valorExcedente'),
+    this.valorCol('Total', 'valorTotal')
+  ];
 
   get titulo(): string {
     if (this.isCreate) return 'Nova fatura';
@@ -141,5 +164,62 @@ export class FaturaFormDialogComponent {
           this.estacionamentoId && this.estacionamentoId > 0 ? this.estacionamentoId : null
       }
     });
+  }
+
+  private movimentosGridOptions(total: number): GridOptions<FaturaItemLista> {
+    return gtsGridOptions<FaturaItemLista>(
+      { emptyMessage: 'Nenhum movimento.', pageSize: ITENS_SEM_PAGINACAO },
+      {
+        getRowId: (p) => String(p.data.id),
+        domLayout: 'autoHeight',
+        pagination: total > ITENS_SEM_PAGINACAO,
+        paginationPageSizeSelector: false,
+        rowHeight: 38
+      }
+    );
+  }
+
+  private colunasMovimento(): ColDef<FaturaItemLista>[] {
+    const dataHora = (v: unknown): string =>
+      v ? formatDate(String(v), 'dd/MM/yy HH:mm', this.locale) : '—';
+    return [
+      {
+        headerName: 'Placa',
+        field: 'placa',
+        width: 110,
+        minWidth: 100,
+        cellClass: 'gts-grid__key',
+        valueFormatter: (p) => gtsDash(p.value ? this.formatPlaca(p.value) : '')
+      },
+      {
+        headerName: 'Entrada',
+        field: 'dataHoraEntrada',
+        flex: 1,
+        minWidth: 130,
+        valueFormatter: (p) => dataHora(p.value)
+      },
+      {
+        headerName: 'Saída',
+        field: 'dataHoraSaida',
+        flex: 1,
+        minWidth: 130,
+        valueFormatter: (p) => dataHora(p.value)
+      }
+    ];
+  }
+
+  private valorCol(
+    headerName: string,
+    field: 'valorTotal' | 'valorExcedente'
+  ): ColDef<FaturaItemLista> {
+    return {
+      headerName,
+      field,
+      flex: 1,
+      minWidth: 110,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => (p.value == null ? '—' : formatNumber(p.value, this.locale, '1.2-2'))
+    };
   }
 }

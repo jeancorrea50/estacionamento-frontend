@@ -147,42 +147,14 @@
               </ul>
             }
 
-            <table class="data-table bd-servidor__bancos">
-              <thead>
-                <tr>
-                  <th>Banco</th>
-                  <th>Tamanho</th>
-                  <th>Último backup</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (b of c.servidor.bancos; track b.nome) {
-                  <tr>
-                    <td>
-                      <span class="bd-mono">{{ b.nome }}</span>
-                      @if (b.central) {
-                        <span class="bd-badge bd-badge--info">central</span>
-                      } @else if (b.perfilNome) {
-                        <span class="bd-muted"> · {{ b.perfilNome }}</span>
-                      }
-                      @if (b.estado && b.estado !== 'ONLINE') {
-                        <span class="bd-badge bd-badge--critico">{{ b.estado }}</span>
-                      }
-                    </td>
-                    <td>{{ formatarMb(b.dadosMb + b.logMb) }}</td>
-                    <td>
-                      @if (b.ultimoBackup) {
-                        {{ b.ultimoBackup | date: 'dd/MM/yy HH:mm' }}
-                      } @else {
-                        <span class="bd-muted">nunca</span>
-                      }
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="3" class="bd-muted">Nenhum banco de usuário.</td></tr>
-                }
-              </tbody>
-            </table>
+            <ag-grid-angular
+              class="gts-grid"
+              [theme]="gridTheme()"
+              [rowData]="c.servidor.bancos"
+              [columnDefs]="bancosColumnDefs"
+              [defaultColDef]="defaultColDef"
+              [gridOptions]="bancosGridOptions"
+            />
           }
         </article>
       } @empty {

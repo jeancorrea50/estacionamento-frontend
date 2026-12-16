@@ -5,17 +5,25 @@ import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untrac
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, IRowNode, SelectionChangedEvent } from 'ag-grid-community';
 import { of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
 import type { ApiError } from '../../../../../core/api/models';
 import { AuthService } from '../../../../../core/services/auth.service';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPill
+} from '../../../../../shared/grid';
 import { ModalidadeRecebimento, StatusFatura, TipoFatura } from '../../../models/fatura.models';
 import { toApiDateTime } from '../../../mappers/fatura.mapper';
 import { FaturaService } from '../../../services/fatura.service';
@@ -48,11 +56,9 @@ type CampoBuscaFaturas = 'geral' | 'numero' | 'transportadora' | 'descricao';
     CommonModule,
     FormsModule,
     MatCardModule,
-    MatCheckboxModule,
     MatDialogModule,
-    MatDividerModule,
-    MatMenuModule,
-    MatSnackBarModule
+    MatSnackBarModule,
+    AgGridAngular
   ],
   templateUrl: './faturamento-faturas.component.html',
   styleUrl: './faturamento-faturas.component.scss'
@@ -121,6 +127,128 @@ export class FaturamentoFaturasComponent implements OnInit {
   readonly totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.linhasFiltradas().length / this.itensPorPagina()))
   );
+
+  /* ---------- Grade padrão (shared/grid) — página atual; o rodapé da tela controla a paginação ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<FaturaListaItem>(
+    { emptyMessage: 'Nenhuma fatura encontrada.' },
+    {
+      getRowId: (p) => String(p.data.id),
+      // Checkbox por linha + "marcar todas" (as linhas da grade são a página atual, como no master anterior).
+      rowSelection: {
+        mode: 'multiRow',
+        checkboxes: true,
+        headerCheckbox: true,
+        selectAll: 'all',
+        enableClickSelection: false
+      },
+      selectionColumnDef: { width: 52, minWidth: 52, maxWidth: 52, pinned: 'left', resizable: false }
+    }
+  );
+  readonly columnDefs: ColDef<FaturaListaItem>[] = [
+    {
+      headerName: 'Fatura',
+      colId: 'numero',
+      width: 120,
+      minWidth: 100,
+      cellClass: 'gts-grid__key',
+      valueGetter: (p) => (p.data ? p.data.numero || String(p.data.id) : '')
+    },
+    {
+      headerName: 'Tipo',
+      field: 'tipoFatura',
+      width: 110,
+      minWidth: 100,
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Transportadora',
+      field: 'transportadora',
+      flex: 2,
+      minWidth: 180,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'transportadora'
+    },
+    {
+      headerName: 'Recebimento',
+      field: 'modalidadeRecebimento',
+      width: 130,
+      minWidth: 115,
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Emissão',
+      field: 'dataEmissao',
+      width: 115,
+      minWidth: 110,
+      valueFormatter: (p) => this.formatData(p.value ?? '')
+    },
+    {
+      headerName: 'Valor',
+      field: 'valorTotal',
+      width: 130,
+      minWidth: 115,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => (p.value == null ? '—' : this.formatCurrency(p.value))
+    },
+    {
+      headerName: 'Vencimento',
+      field: 'vencimento',
+      width: 120,
+      minWidth: 110,
+      valueFormatter: (p) => this.formatData(p.value ?? '')
+    },
+    gtsPillColumn<FaturaListaItem>('Status', (r) => this.statusPill(r.status), { width: 150, minWidth: 130 }),
+    gtsActionsColumn<FaturaListaItem>({
+      rowLabel: (r) => 'da fatura ' + (r.numero || r.id),
+      actions: [
+        {
+          id: 'visualizar',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          variant: 'primary',
+          run: (r) => this.visualizar(r)
+        },
+        {
+          id: 'pagamento',
+          icon: 'payments',
+          label: 'Pagamento',
+          display: 'text',
+          disabled: (r) => !this.podeRegistrarPagamento(r),
+          run: (r) => this.registrarPagamento(r)
+        },
+        { id: 'pdf', icon: 'picture_as_pdf', label: 'Baixar PDF', overflow: true, run: (r) => this.baixarPdf(r) },
+        { id: 'excel', icon: 'table_view', label: 'Baixar Excel', overflow: true, run: (r) => this.baixarExcel(r) },
+        {
+          id: 'whatsapp',
+          icon: 'chat',
+          label: 'Enviar por WhatsApp',
+          overflow: true,
+          disabled: () => true,
+          run: () => undefined
+        },
+        {
+          id: 'reenviar',
+          icon: 'forward_to_inbox',
+          label: 'Reenviar cobrança',
+          overflow: true,
+          disabled: () => true,
+          run: () => undefined
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir fatura',
+          variant: 'danger',
+          overflow: true,
+          run: (r) => this.excluir(r)
+        }
+      ]
+    })
+  ];
 
   get searchPlaceholder(): string {
     switch (this.campoBusca()) {
@@ -465,25 +593,26 @@ export class FaturamentoFaturasComponent implements OnInit {
     return this.selection.selected.filter((r) => ids.has(r.id));
   }
 
-  isAllSelected(): boolean {
-    const rows = this.linhasPaginadas();
-    return rows.length > 0 && rows.every((r) => this.selection.isSelected(r));
+  /** Checkbox da grade → `selection` (só as linhas da página exibida; as demais páginas ficam como estão). */
+  onGridSelectionChanged(e: SelectionChangedEvent<FaturaListaItem>): void {
+    if (e.source === 'api' || e.source === 'rowDataChanged' || e.source === 'gridInitializing') return;
+    e.api.forEachNode((node) => {
+      if (!node.data) return;
+      if (node.isSelected()) this.selection.select(node.data);
+      else this.selection.deselect(node.data);
+    });
   }
 
-  onMasterChange(ev: MatCheckboxChange): void {
-    const rows = this.linhasPaginadas();
-    if (ev.checked) {
-      for (const r of rows) this.selection.select(r);
-    } else {
-      for (const r of rows) this.selection.deselect(r);
-    }
-  }
-
-  checkboxLabel(row?: FaturaListaItem): string {
-    if (!row) {
-      return `${this.isAllSelected() ? 'Desmarcar' : 'Marcar'} todas as faturas visíveis`;
-    }
-    return `${this.selection.isSelected(row) ? 'Desmarcar' : 'Marcar'} fatura ${row.numero || row.id}`;
+  /** Ao trocar de página/recarregar, marca na grade as faturas que já estão em `selection`. */
+  sincronizarSelecaoGrid(api: GridApi<FaturaListaItem>): void {
+    const marcar: IRowNode<FaturaListaItem>[] = [];
+    const desmarcar: IRowNode<FaturaListaItem>[] = [];
+    api.forEachNode((node) => {
+      if (!node.data) return;
+      (this.selection.isSelected(node.data) ? marcar : desmarcar).push(node);
+    });
+    if (marcar.length) api.setNodesSelected({ nodes: marcar, newValue: true, source: 'api' });
+    if (desmarcar.length) api.setNodesSelected({ nodes: desmarcar, newValue: false, source: 'api' });
   }
 
   formatCurrency(v: number): string {
@@ -506,16 +635,17 @@ export class FaturamentoFaturasComponent implements OnInit {
     return `${this.formatData(inicioIso)} – ${this.formatData(fimIso)}`;
   }
 
-  statusChipClass(status: FaturaStatusLabel): string {
-    const map: Record<FaturaStatusLabel, string> = {
-      Pago: 'fat-faturas-chip fat-faturas-chip--pago',
-      'Em aberto': 'fat-faturas-chip fat-faturas-chip--aberto',
-      Vencido: 'fat-faturas-chip fat-faturas-chip--vencido',
-      Parcial: 'fat-faturas-chip fat-faturas-chip--parcial',
-      'Aguardando envio': 'fat-faturas-chip fat-faturas-chip--aguardando',
-      Cancelada: 'fat-faturas-chip fat-faturas-chip--cancelada'
+  statusPill(status: FaturaStatusLabel | null | undefined): GtsPill | null {
+    if (!status) return null;
+    const tones: Record<FaturaStatusLabel, GtsPill['tone']> = {
+      Pago: 'success',
+      'Em aberto': 'info',
+      Vencido: 'danger',
+      Parcial: 'warning',
+      'Aguardando envio': 'neutral',
+      Cancelada: 'neutral'
     };
-    return map[status] ?? 'fat-faturas-chip';
+    return { label: status, tone: tones[status] ?? 'neutral' };
   }
 
   irParaPagina(p: number): void {

@@ -10,3 +10,16 @@
  * (faturamento-shared-painel) e os cartões de resumo/validações
  * (faturamento-shared-resumo).
  * ──────────────────────────────────────────────────────────────────── */
+
+/* Destaque de valores nas células da grade (renderizadas fora do escopo encapsulado). */
+:host ::ng-deep .gts-grid {
+  .fat-val--ok {
+    color: var(--est-success, #22c55e);
+    font-weight: 600;
+  }
+
+  .fat-val--danger {
+    color: var(--danger, #ef4444);
+    font-weight: 600;
+  }
+}

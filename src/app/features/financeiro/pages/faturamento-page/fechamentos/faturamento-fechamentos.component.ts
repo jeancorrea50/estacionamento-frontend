@@ -6,20 +6,28 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute } from '@angular/router';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, GridReadyEvent, IRowNode, SelectionChangedEvent } from 'ag-grid-community';
 import { finalize } from 'rxjs/operators';
 
 import type { ApiError } from '../../../../../core/api/models';
 import { AuthService } from '../../../../../core/services/auth.service';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPill
+} from '../../../../../shared/grid';
 import { FaturaService } from '../../../services/fatura.service';
 import type {
   FechamentoDetalheResumo,
@@ -39,15 +47,13 @@ import type {
     FormsModule,
     MatButtonModule,
     MatCardModule,
-    MatCheckboxModule,
     MatDividerModule,
     MatFormFieldModule,
     MatInputModule,
     MatMenuModule,
     MatSelectModule,
     MatSnackBarModule,
-    MatTableModule,
-    MatTooltipModule
+    AgGridAngular
   ],
   templateUrl: './faturamento-fechamentos.component.html',
   styleUrls: ['./faturamento-fechamentos.component.scss']
@@ -120,18 +126,116 @@ export class FaturamentoFechamentosComponent implements OnInit {
   readonly itensPorPagina = 20;
 
   readonly selection = new SelectionModel<FechamentoListaItem>(true, []);
+  /** Incrementado a cada mudança da seleção (o SelectionModel não é reativo). */
+  private readonly selecaoVersao = signal(0);
 
-  readonly displayedColumns: string[] = [
-    'select',
-    'transportadora',
-    'estacionamento',
-    'modalidade',
-    'periodoApurado',
-    'movimentacoes',
-    'valorEstimado',
-    'divergencias',
-    'situacao',
-    'acoes'
+  /* ── Grade padrão (shared/grid) — página montada no cliente, rodapé próprio ── */
+  private gridApi: GridApi<FechamentoListaItem> | null = null;
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<FechamentoListaItem>(
+    { emptyMessage: 'Nenhum fechamento encontrado com os filtros atuais.' },
+    {
+      getRowId: (p) => p.data.id,
+      rowSelection: { mode: 'multiRow', checkboxes: true, headerCheckbox: true, enableClickSelection: false }
+    }
+  );
+  readonly columnDefs: ColDef<FechamentoListaItem>[] = [
+    {
+      headerName: 'Transportadora',
+      field: 'transportadora',
+      flex: 1.6,
+      minWidth: 180,
+      cellClass: 'gts-grid__key',
+      tooltipField: 'transportadora',
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Estacionamento',
+      field: 'estacionamento',
+      flex: 1.4,
+      minWidth: 160,
+      tooltipField: 'estacionamento',
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    { headerName: 'Modalidade', field: 'modalidade', minWidth: 120, valueFormatter: (p) => gtsDash(p.value) },
+    {
+      headerName: 'Período apurado',
+      field: 'periodoApurado',
+      flex: 1,
+      minWidth: 170,
+      tooltipField: 'periodoApurado',
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Movimentações',
+      field: 'movimentacoes',
+      minWidth: 120,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right'
+    },
+    {
+      headerName: 'Valor estimado',
+      field: 'valorEstimado',
+      minWidth: 140,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      cellClassRules: { 'fat-val--ok': (p) => (p.value ?? 0) > 0 },
+      valueFormatter: (p) => this.formatCurrency(p.value ?? 0)
+    },
+    {
+      headerName: 'Divergências',
+      field: 'divergencias',
+      minWidth: 115,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      cellClassRules: { 'fat-val--danger': (p) => (p.value ?? 0) > 0 }
+    },
+    gtsPillColumn<FechamentoListaItem>('Situação', (r) => this.situacaoPill(r.situacao), { minWidth: 160 }),
+    gtsActionsColumn<FechamentoListaItem>({
+      rowLabel: (r) => 'do fechamento ' + r.id,
+      actions: [
+        {
+          id: 'gerar',
+          icon: 'receipt_long',
+          label: 'Gerar fatura',
+          display: 'text',
+          variant: 'primary',
+          disabled: (r) => this.bloquearGeracao(r.situacao) || this.gerandoFaturaId() !== null,
+          run: (r) => this.gerarFatura(r)
+        },
+        {
+          id: 'previsualizar',
+          icon: 'visibility',
+          label: 'Prévia',
+          display: 'text',
+          run: (r) => this.acaoMock('previsualizar', r)
+        },
+        { id: 'recalcular', icon: 'calculate', label: 'Recalcular', overflow: true, run: (r) => this.acaoMock('recalcular', r) },
+        {
+          id: 'movimentacoes',
+          icon: 'list_alt',
+          label: 'Ver movimentações',
+          overflow: true,
+          run: (r) => this.acaoMock('movimentacoes', r)
+        },
+        {
+          id: 'divergencias',
+          icon: 'difference',
+          label: 'Ver divergências',
+          overflow: true,
+          run: (r) => this.acaoMock('divergencias', r)
+        },
+        {
+          id: 'cancelar',
+          icon: 'block',
+          label: 'Cancelar',
+          variant: 'danger',
+          overflow: true,
+          run: (r) => this.acaoMock('cancelar', r)
+        }
+      ]
+    })
   ];
 
   readonly transportadorasOpcoes = computed(() => {
@@ -203,6 +307,7 @@ export class FaturamentoFechamentosComponent implements OnInit {
   });
 
   readonly resumoSelecionado = computed(() => {
+    this.selecaoVersao();
     const sel = this.selection.selected;
     if (sel.length !== 1) return null;
     return sel[0];
@@ -297,7 +402,16 @@ export class FaturamentoFechamentosComponent implements OnInit {
       for (const r of [...this.selection.selected]) {
         if (!vis.includes(r)) this.selection.deselect(r);
       }
-      untracked(() => this.paginaAtual.set(0));
+      untracked(() => {
+        this.paginaAtual.set(0);
+        this.selecaoVersao.update((v) => v + 1);
+      });
+    });
+
+    // "Gerar fatura" fica desabilitado enquanto uma geração está em andamento.
+    effect(() => {
+      this.gerandoFaturaId();
+      untracked(() => this.gridApi?.refreshCells({ columns: ['acoes'], force: true }));
     });
   }
 
@@ -320,6 +434,7 @@ export class FaturamentoFechamentosComponent implements OnInit {
       .subscribe({
         next: (page) => {
           this.selection.clear();
+          this.selecaoVersao.update((v) => v + 1);
           this.items.set(page.items);
           this.resumo.set(page.resumo);
           this.totalCountApi.set(page.totalCount);
@@ -397,6 +512,18 @@ export class FaturamentoFechamentosComponent implements OnInit {
     return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
+  situacaoPill(s: FechamentoSituacao): GtsPill | null {
+    if (!s) return null;
+    const tones: Record<FechamentoSituacao, GtsPill['tone']> = {
+      'Pronto para faturar': 'success',
+      'Em andamento': 'info',
+      Faturado: 'neutral',
+      'Com divergência': 'warning',
+      Cancelado: 'neutral'
+    };
+    return { label: s, tone: tones[s] ?? 'neutral' };
+  }
+
   situacaoChipClass(s: FechamentoSituacao): string {
     const map: Record<FechamentoSituacao, string> = {
       'Pronto para faturar': 'visao-chip visao-chip--pago',
@@ -460,27 +587,39 @@ export class FaturamentoFechamentosComponent implements OnInit {
       });
   }
 
-  onMasterToggle(ev: MatCheckboxChange): void {
-    if (ev.checked) {
-      for (const r of this.linhasFiltradas()) this.selection.select(r);
+  onGridReady(e: GridReadyEvent<FechamentoListaItem>): void {
+    this.gridApi = e.api;
+    this.sincronizarSelecaoGrade();
+  }
+
+  /** Reaplica na página exibida a seleção do SelectionModel (que vale para todas as páginas). */
+  sincronizarSelecaoGrade(): void {
+    const api = this.gridApi;
+    if (!api) return;
+    const marcar: IRowNode<FechamentoListaItem>[] = [];
+    const desmarcar: IRowNode<FechamentoListaItem>[] = [];
+    api.forEachNode((n) => (n.data && this.selection.isSelected(n.data) ? marcar : desmarcar).push(n));
+    api.setNodesSelected({ nodes: marcar, newValue: true, source: 'api' });
+    api.setNodesSelected({ nodes: desmarcar, newValue: false, source: 'api' });
+  }
+
+  onGridSelectionChanged(e: SelectionChangedEvent<FechamentoListaItem>): void {
+    if (e.source === 'api' || e.source === 'rowDataChanged' || e.source === 'gridInitializing') return;
+    if (e.source === 'uiSelectAll') {
+      // Mesmo comportamento do checkbox mestre anterior: marca/desmarca todas as linhas filtradas.
+      if (e.api.getSelectedRows().length > 0) {
+        for (const r of this.linhasFiltradas()) this.selection.select(r);
+      } else {
+        this.selection.clear();
+      }
     } else {
-      this.selection.clear();
+      e.api.forEachNode((n) => {
+        if (!n.data) return;
+        if (n.isSelected()) this.selection.select(n.data);
+        else this.selection.deselect(n.data);
+      });
     }
-  }
-
-  onRowToggle(row: FechamentoListaItem, ev: MatCheckboxChange): void {
-    if (ev.checked) this.selection.select(row);
-    else this.selection.deselect(row);
-  }
-
-  isAllSelected(): boolean {
-    const v = this.linhasFiltradas();
-    return v.length > 0 && this.selection.selected.length === v.length;
-  }
-
-  checkboxLabel(row?: FechamentoListaItem): string {
-    if (!row) return 'Selecionar todos os fechamentos visíveis';
-    return `${this.selection.isSelected(row) ? 'Desmarcar' : 'Marcar'} fechamento ${row.id}`;
+    this.selecaoVersao.update((v) => v + 1);
   }
 
   acaoMock(acao: string, row?: FechamentoListaItem): void {

@@ -202,87 +202,15 @@
       }
 
       <div class="rel-results-card rel-results-card--dense">
-        <div class="rel-results-card__scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Placa</th>
-                <th>Motorista</th>
-                <th>Transportadora</th>
-                <th>Status</th>
-                <th>Entrada</th>
-                <th>Saída</th>
-                <th>Permanência</th>
-                <th>Faturado</th>
-                <th>Avulso</th>
-                <th>Excedente</th>
-                <th>Pagamento</th>
-                <th>Valor</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of itens(); track item.id) {
-                <tr [class.rel-row--excedente]="item.ehExcedente">
-                  <td class="rel-placa">{{ formatarPlaca(item.placaVeiculo) }}</td>
-                  <td>{{ item.nomeMotorista || '—' }}</td>
-                  <td>{{ item.nomeTransportadora || '—' }}</td>
-                  <td>
-                    <span [class]="pillStatusClasse(item)">{{ rotuloStatus(item) }}</span>
-                  </td>
-                  <td class="rel-dt">
-                    {{
-                      item.dataHoraEntrada
-                        ? (item.dataHoraEntrada | date: 'dd/MM/yyyy HH:mm' : (timeZoneId() || undefined))
-                        : '—'
-                    }}
-                  </td>
-                  <td class="rel-dt">
-                    {{
-                      item.dataHoraSaida
-                        ? (item.dataHoraSaida | date: 'dd/MM/yyyy HH:mm' : (timeZoneId() || undefined))
-                        : '—'
-                    }}
-                  </td>
-                  <td class="rel-dt rel-perm" [title]="rotuloPermanencia(item)">
-                    {{ rotuloPermanencia(item) }}
-                  </td>
-                  <td>
-                    <span
-                      class="rel-pill"
-                      [class.rel-pill--sim]="item.faturado"
-                      [class.rel-pill--nao]="!item.faturado"
-                      >{{ item.faturado ? 'Sim' : 'Não' }}</span
-                    >
-                  </td>
-                  <td>
-                    <span
-                      class="rel-pill"
-                      [class.rel-pill--sim]="item.avulso"
-                      [class.rel-pill--nao]="!item.avulso"
-                      >{{ item.avulso ? 'Sim' : 'Não' }}</span
-                    >
-                  </td>
-                  <td>
-                    <span
-                      class="rel-pill"
-                      [class.rel-pill--excedente]="item.ehExcedente"
-                      [class.rel-pill--nao]="!item.ehExcedente"
-                      >{{ item.ehExcedente ? 'Sim' : 'Não' }}</span
-                    >
-                  </td>
-                  <td>{{ rotuloPagamento(item) }}</td>
-                  <td class="rel-valor">{{ formatarValor(item.valor) }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="12" class="rel-empty-row">
-                    Nenhuma movimentação encontrada com os filtros informados.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <ag-grid-angular
+          class="gts-grid gts-grid--fill gts-grid--embedded"
+          aria-label="Movimentações do relatório"
+          [theme]="gridTheme()"
+          [rowData]="itens()"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+        />
       </div>
     }
   </div>

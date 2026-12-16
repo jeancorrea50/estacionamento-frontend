@@ -1,7 +1,9 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, formatDate, formatNumber } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
 import {
   NgApexchartsModule,
   type ApexAxisChartSeries,
@@ -14,6 +16,16 @@ import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import type { ApiError } from '../../../../core/api/models';
 import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  GTS_GRID_SERVER_COL_DEF,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPillTone,
+} from '../../../../shared/grid';
+import {
   STATUS_ERRO_OPCOES,
   StatusErroSistema,
   rotuloStatusErro,
@@ -21,6 +33,7 @@ import {
   type ErroSistemaDashboard,
   type ErroSistemaDetalhe,
   type ErroSistemaFiltro,
+  type ErroSistemaOcorrencia,
 } from '../../models/erro-sistema.models';
 import { ErroSistemaApiService } from '../../services/erro-sistema-api.service';
 import { criarTemaGraficos } from '../banco-dados-page/abas/bd-grafico-tema';
@@ -35,17 +48,25 @@ const CORES_STATUS: Record<string, string> = {
   Ignorado: '#94a3b8',
 };
 
+const TOM_STATUS: Record<StatusErroSistema, GtsPillTone> = {
+  [StatusErroSistema.Novo]: 'danger',
+  [StatusErroSistema.Analisando]: 'warning',
+  [StatusErroSistema.Resolvido]: 'success',
+  [StatusErroSistema.Ignorado]: 'neutral',
+};
+
 /** Gerenciamento → Monitor de erros: dashboard, lista, detalhe e relatório PDF. */
 @Component({
   selector: 'app-erros-page',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, MatSnackBarModule, NgApexchartsModule],
+  imports: [DatePipe, DecimalPipe, FormsModule, MatSnackBarModule, NgApexchartsModule, AgGridAngular],
   templateUrl: './erros-page.component.html',
   styleUrls: ['./erros-page.component.scss'],
 })
 export class ErrosPageComponent implements OnInit {
   private readonly api = inject(ErroSistemaApiService);
   private readonly snack = inject(MatSnackBar);
+  private readonly locale = inject(LOCALE_ID);
   readonly tema = criarTemaGraficos();
 
   readonly statusOpcoes = STATUS_ERRO_OPCOES;
@@ -72,6 +93,128 @@ export class ErrosPageComponent implements OnInit {
   readonly salvandoStatus = signal(false);
   novoStatus: StatusErroSistema = StatusErroSistema.Analisando;
   observacao = '';
+
+  /* ---------- Grades padrão (shared/grid) ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  /** Lista paginada pela API (rodapé Anterior/Próxima continua no controle). */
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly ocorrenciasColDef = GTS_GRID_DEFAULT_COL_DEF;
+
+  readonly columnDefs: ColDef<ErroSistema>[] = [
+    gtsPillColumn<ErroSistema>(
+      'Status',
+      (e) => ({ label: rotuloStatusErro(e.status), tone: TOM_STATUS[e.status] ?? 'neutral' }),
+      { colId: 'status', width: 125, minWidth: 115 },
+    ),
+    {
+      headerName: 'Tipo',
+      field: 'tipoExcecao',
+      flex: 1,
+      minWidth: 150,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(this.nomeCurto(p.value as string)),
+      tooltipField: 'tipoExcecao',
+    },
+    {
+      headerName: 'Mensagem',
+      field: 'mensagem',
+      flex: 2.2,
+      minWidth: 240,
+      cellClass: ['gts-grid__mono', 'gts-grid__muted'],
+      valueFormatter: (p) => this.resumir(p.value as string, 110),
+      tooltipField: 'mensagem',
+    },
+    {
+      headerName: 'Rota',
+      colId: 'rota',
+      flex: 1.4,
+      minWidth: 180,
+      cellClass: ['gts-grid__mono', 'gts-grid__muted'],
+      valueGetter: (p) =>
+        p.data ? [p.data.metodo, this.resumir(p.data.rota, 50)].filter(Boolean).join(' ') : '',
+      tooltipValueGetter: (p) => p.data?.rota || null,
+    },
+    {
+      headerName: 'No período',
+      field: 'ocorrenciasPeriodo',
+      width: 115,
+      minWidth: 105,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => this.numero(p.value as number),
+    },
+    {
+      headerName: 'Total',
+      field: 'ocorrencias',
+      width: 100,
+      minWidth: 90,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => this.numero(p.value as number),
+    },
+    {
+      headerName: 'Última',
+      field: 'ultimaOcorrencia',
+      width: 145,
+      minWidth: 135,
+      valueFormatter: (p) => this.dataHora(p.value as string, 'dd/MM/yyyy HH:mm'),
+    },
+  ];
+
+  readonly gridOptions = gtsServerPagedGridOptions<ErroSistema>(
+    { emptyMessage: 'Nenhum erro registrado no período.' },
+    {
+      getRowId: (p) => String(p.data.id),
+      rowClass: 'erros-linha',
+      // Linha clicável abre o painel de detalhe; Enter faz o mesmo com a célula focada.
+      suppressCellFocus: false,
+      onRowClicked: (e) => {
+        if (e.data) this.abrirDetalhe(e.data);
+      },
+      onCellKeyDown: (e) => {
+        if ((e.event as KeyboardEvent | null)?.key === 'Enter' && e.data) this.abrirDetalhe(e.data);
+      },
+    },
+  );
+
+  readonly ocorrenciasColumnDefs: ColDef<ErroSistemaOcorrencia>[] = [
+    {
+      headerName: 'Data',
+      field: 'dataOcorrencia',
+      width: 160,
+      minWidth: 150,
+      valueFormatter: (p) => this.dataHora(p.value as string, 'dd/MM/yyyy HH:mm:ss'),
+    },
+    {
+      headerName: 'Estacionamento',
+      field: 'codExportacao',
+      flex: 1,
+      minWidth: 130,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Usuário',
+      field: 'usuarioId',
+      width: 100,
+      minWidth: 90,
+      valueFormatter: (p) => (p.value ? '#' + p.value : '—'),
+    },
+    {
+      headerName: 'TraceId',
+      field: 'traceId',
+      flex: 1.4,
+      minWidth: 160,
+      cellClass: 'gts-grid__mono',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'traceId',
+    },
+  ];
+
+  readonly ocorrenciasGridOptions = gtsGridOptions<ErroSistemaOcorrencia>(
+    { emptyMessage: 'Nenhuma ocorrência registrada.' },
+    { pagination: false, domLayout: 'autoHeight' },
+  );
 
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.total() / TAMANHO_PAGINA)));
 
@@ -246,6 +389,14 @@ export class ErrosPageComponent implements OnInit {
 
   resumir(texto: string | null | undefined, max = 120): string {
     return resumir(texto, max);
+  }
+
+  private numero(v: number | null | undefined): string {
+    return v == null ? '—' : formatNumber(v, this.locale);
+  }
+
+  private dataHora(v: string | null | undefined, formato: string): string {
+    return v ? formatDate(v, formato, this.locale) : '—';
   }
 
   nomeCurto(tipo: string | null | undefined): string {

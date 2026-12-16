@@ -29,6 +29,7 @@ import {
   GTS_GRID_SERVER_COL_DEF,
   gtsActionsColumn,
   gtsAtivoPill,
+  gtsDash,
   gtsPillColumn,
   gtsServerPagedGridOptions,
   injectGtsGridTheme,
@@ -93,8 +94,15 @@ export class CadastroMotoristasPageComponent implements OnInit {
     emptyMessage: 'Nenhum motorista encontrado.',
   }, { getRowId: (p) => String(p.data.id) });
   readonly columnDefs: ColDef<MotoristaListItemDTO>[] = [
-    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' },
-    { headerName: 'Nome', field: 'nomeCompleto', flex: 2, minWidth: 200 },
+    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
+    {
+      headerName: 'Nome',
+      field: 'nomeCompleto',
+      flex: 2,
+      minWidth: 200,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nomeCompleto',
+    },
     {
       headerName: 'CPF',
       colId: 'cpf',
@@ -128,12 +136,19 @@ export class CadastroMotoristasPageComponent implements OnInit {
     gtsActionsColumn<MotoristaListItemDTO>({
       rowLabel: (r) => 'do motorista ' + r.id,
       actions: [
-        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarCondutor(r) },
+        {
+          id: 'ver',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          variant: 'primary',
+          run: (r) => this.visualizarCondutor(r),
+        },
         {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          variant: 'accent',
+          display: 'text',
           hidden: () => !this.canAlterar,
           run: (r) => this.editarCondutor(r),
         },
@@ -142,6 +157,7 @@ export class CadastroMotoristasPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
+          overflow: true,
           hidden: () => !this.canExcluir,
           run: (r) => this.excluirCondutor(r),
         },

@@ -163,131 +163,14 @@
               <p class="empty-msg">Nenhum registro encontrado.</p>
             </div>
           } @else {
-            <div class="usuarios-table-scroll">
-              <table class="data-table usuarios-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Nome</th>
-                    <th scope="col">CPF</th>
-                    <th scope="col">E-mail</th>
-                    <th scope="col">E-mail conf.</th>
-                    <th scope="col">Login</th>
-                    <th scope="col">Perfil</th>
-                    <th scope="col">Vínculo</th>
-                    <th scope="col" class="usuarios-col-acoes">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of itensPagina; track item.id ?? $index) {
-                    <tr class="usuarios-row">
-                      <td class="usuarios-col-nome">
-                        <span class="usuarios-nome-text">{{ item.nome ?? '—' }}</span>
-                      </td>
-                      <td>{{ item.cpf ?? '—' }}</td>
-                      <td class="usuarios-col-email">{{ item.email ?? '—' }}</td>
-                      <td>
-                        @if (item.emailConfirmed === true) {
-                          <span class="usuarios-email-chip usuarios-email-chip--ok" title="E-mail confirmado">
-                            <span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span>
-                            Confirmado
-                          </span>
-                        } @else if (item.emailConfirmed === false) {
-                          <span
-                            class="usuarios-email-chip usuarios-email-chip--pendente"
-                            title="Aguardando confirmação de e-mail"
-                          >
-                            <span class="material-symbols-outlined" aria-hidden="true">mark_email_unread</span>
-                            Pendente
-                          </span>
-                        } @else {
-                          <span class="usuarios-vinculo-empty">—</span>
-                        }
-                      </td>
-                      <td>{{ item.userName ?? '—' }}</td>
-                      <td>
-                        @if (item.perfil) {
-                          <span class="usuarios-perfil-chip" [ngClass]="perfilChipClass(item.perfil)">{{
-                            item.perfil
-                          }}</span>
-                        } @else {
-                          —
-                        }
-                      </td>
-                      <td class="usuarios-col-vinculo">
-                        @if (!temVinculoEstacionamento(item) && !temVinculoTransportadora(item)) {
-                          <span class="usuarios-vinculo-empty">—</span>
-                        } @else {
-                          <div class="usuarios-vinculo-stack">
-                            @if (temVinculoEstacionamento(item)) {
-                              <span class="usuarios-vinculo-line">
-                                <span class="material-symbols-outlined usuarios-vinculo-ico" aria-hidden="true"
-                                  >apartment</span
-                                >
-                                <span class="usuarios-vinculo-txt">{{ textoVinculoEstacionamento(item) }}</span>
-                              </span>
-                            }
-                            @if (temVinculoTransportadora(item)) {
-                              <span class="usuarios-vinculo-line">
-                                <span class="material-symbols-outlined usuarios-vinculo-ico" aria-hidden="true"
-                                  >local_shipping</span
-                                >
-                                <span class="usuarios-vinculo-txt">{{ textoVinculoTransportadora(item) }}</span>
-                              </span>
-                            }
-                          </div>
-                        }
-                      </td>
-                      <td class="acoes-cell usuarios-acoes">
-                        <button
-                          type="button"
-                          class="usuarios-icon-btn"
-                          (click)="abrirVisualizar(item)"
-                          [disabled]="!canVisualizar"
-                          title="Visualizar"
-                          aria-label="Visualizar usuário"
-                        >
-                          <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-                        </button>
-                        @if (canAlterar && podeEditarUsuario(item)) {
-                          <button
-                            type="button"
-                            class="usuarios-icon-btn"
-                            (click)="abrirEditar(item)"
-                            title="Editar"
-                            aria-label="Editar usuário"
-                          >
-                            <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                          </button>
-                        }
-                        @if (canAlterar && item.emailConfirmed === false) {
-                          <button
-                            type="button"
-                            class="usuarios-icon-btn"
-                            (click)="reenviarConfirmacaoEmail(item)"
-                            [disabled]="reenviandoId() === item.id"
-                            title="Reenviar e-mail de confirmação"
-                            aria-label="Reenviar e-mail de confirmação"
-                          >
-                            <span class="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
-                          </button>
-                        }
-                        @if (canExcluir) {
-                          <button
-                            type="button"
-                            class="usuarios-icon-btn usuarios-icon-btn--danger"
-                            (click)="excluir(item)"
-                            title="Excluir"
-                            aria-label="Excluir usuário"
-                          >
-                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                          </button>
-                        }
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
+            <ag-grid-angular
+              class="gts-grid gts-grid--embedded"
+              [theme]="gridTheme()"
+              [rowData]="itensPagina"
+              [columnDefs]="columnDefs"
+              [defaultColDef]="defaultColDef"
+              [gridOptions]="gridOptions"
+            />
             <footer class="usuarios-pagination" aria-label="Paginação da lista">
               <p class="usuarios-pagination__info">
                 Mostrando <strong>{{ intervaloExibicao.de }}</strong> a <strong>{{ intervaloExibicao.ate }}</strong> de

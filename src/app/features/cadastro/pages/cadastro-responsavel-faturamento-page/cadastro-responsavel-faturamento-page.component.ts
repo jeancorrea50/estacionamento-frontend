@@ -21,6 +21,7 @@ import {
   GTS_GRID_SERVER_COL_DEF,
   gtsActionsColumn,
   gtsAtivoPill,
+  gtsDash,
   gtsPillColumn,
   gtsServerPagedGridOptions,
   injectGtsGridTheme,
@@ -55,13 +56,14 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
     emptyMessage: 'Nenhum responsável encontrado.',
   }, { getRowId: (p) => String(p.data.id) });
   readonly columnDefs: ColDef<ResponsavelFaturamentoListItemDTO>[] = [
-    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' },
+    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Razão social',
       colId: 'razaoSocial',
       flex: 2,
       minWidth: 200,
       valueGetter: (p) => p.data?.razaoSocial || '—',
+      tooltipValueGetter: (p) => p.data?.razaoSocial || null,
     },
     {
       headerName: 'Nome fantasia',
@@ -75,7 +77,7 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
       colId: 'cnpj',
       width: 180,
       cellClass: 'gts-grid__mono',
-      valueGetter: (p) => (p.data ? this.formatCnpjItem(p.data.cnpj) : ''),
+      valueGetter: (p) => (p.data ? gtsDash(this.formatCnpjItem(p.data.cnpj)) : ''),
     },
     {
       headerName: 'Responsável',
@@ -99,7 +101,8 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          variant: 'accent',
+          display: 'text',
+          variant: 'primary',
           hidden: () => !this.canAlterar,
           run: (r) => this.editar(r),
         },
@@ -108,6 +111,7 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
+          overflow: true,
           hidden: () => !this.canExcluir,
           run: (r) => this.excluir(r),
         },

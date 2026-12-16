@@ -1,8 +1,19 @@
-import { CommonModule, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community';
 import { finalize } from 'rxjs/operators';
+
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  injectGtsGridTheme,
+  type GtsPill,
+} from '../../../../shared/grid';
 
 import { AuthService } from '../../../../core/services/auth.service';
 import {
@@ -27,6 +38,7 @@ import type {
 import { modalidadeRecebimentoLabel } from '../../../financeiro/mappers/fatura.mapper';
 import {
   formatarValorRelatorio,
+  minutosPermanenciaRelatorio,
   rotuloPermanenciaRelatorio,
 } from './movimentacao-relatorio-pdf.helpers';
 import { RELATORIO_BOOL_OPCOES, RELATORIO_MOV_STATUS_OPCOES } from './movimentacao-relatorio.types';
@@ -34,7 +46,7 @@ import { RELATORIO_BOOL_OPCOES, RELATORIO_MOV_STATUS_OPCOES } from './movimentac
 @Component({
   selector: 'app-movimentacao-relatorio',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSnackBarModule, DatePipe, PeriodoDataPickerComponent],
+  imports: [CommonModule, FormsModule, MatSnackBarModule, AgGridAngular, PeriodoDataPickerComponent],
   templateUrl: './movimentacao-relatorio.component.html',
   styleUrls: ['./movimentacao-relatorio.component.scss'],
 })
@@ -45,6 +57,7 @@ export class MovimentacaoRelatorioComponent implements OnInit {
   private readonly transportadoraApi = inject(TransportadoraService);
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
+  private readonly locale = inject(LOCALE_ID);
 
   readonly statusOpcoes = RELATORIO_MOV_STATUS_OPCOES;
   readonly boolOpcoes = RELATORIO_BOOL_OPCOES;
@@ -71,6 +84,111 @@ export class MovimentacaoRelatorioComponent implements OnInit {
   readonly filtrosAvancadosAbertos = signal(false);
 
   transportadoras: Array<{ id: number; label: string }> = [];
+
+  /* ---------- Grade padrão (shared/grid) — lista inteira no cliente ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  private gridApi: GridApi<MovimentacaoRelatorioItem> | null = null;
+  readonly gridOptions = gtsGridOptions<MovimentacaoRelatorioItem>(
+    { emptyMessage: 'Nenhuma movimentação encontrada com os filtros informados.', pageSize: 50 },
+    {
+      getRowId: (p) => String(p.data.id),
+      onGridReady: (e: GridReadyEvent<MovimentacaoRelatorioItem>) => (this.gridApi = e.api),
+    },
+  );
+  readonly columnDefs: ColDef<MovimentacaoRelatorioItem>[] = [
+    {
+      headerName: 'Placa',
+      colId: 'placa',
+      width: 115,
+      minWidth: 105,
+      cellClass: 'gts-grid__key',
+      cellClassRules: { 'rel-placa--excedente': (p) => !!p.data?.ehExcedente },
+      valueGetter: (p) => (p.data ? this.formatarPlaca(p.data.placaVeiculo) : ''),
+    },
+    {
+      headerName: 'Motorista',
+      field: 'nomeMotorista',
+      flex: 1.2,
+      minWidth: 140,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nomeMotorista',
+    },
+    {
+      headerName: 'Transportadora',
+      field: 'nomeTransportadora',
+      flex: 1.2,
+      minWidth: 140,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nomeTransportadora',
+    },
+    gtsPillColumn<MovimentacaoRelatorioItem>('Status', (r) => this.pillStatus(r), { minWidth: 115 }),
+    {
+      headerName: 'Entrada',
+      colId: 'entrada',
+      width: 140,
+      minWidth: 130,
+      // Ordena pelo ISO (cronológico); exibe no fuso do pátio.
+      valueGetter: (p) => p.data?.dataHoraEntrada ?? '',
+      valueFormatter: (p) => gtsDash(this.formatarDataHora(p.value as string)),
+    },
+    {
+      headerName: 'Saída',
+      colId: 'saida',
+      width: 140,
+      minWidth: 130,
+      valueGetter: (p) => p.data?.dataHoraSaida ?? '',
+      valueFormatter: (p) => gtsDash(this.formatarDataHora(p.value as string)),
+    },
+    {
+      headerName: 'Permanência',
+      colId: 'permanencia',
+      width: 125,
+      minWidth: 115,
+      cellClass: 'gts-grid__strong',
+      // Ordena pelos minutos; exibe o rótulo formatado.
+      valueGetter: (p) => (p.data ? minutosPermanenciaRelatorio(p.data) : null),
+      valueFormatter: (p) => (p.data ? this.rotuloPermanencia(p.data) : '—'),
+      tooltipValueGetter: (p) => (p.data ? this.rotuloPermanencia(p.data) : null),
+    },
+    gtsPillColumn<MovimentacaoRelatorioItem>('Faturado', (r) => this.pillSimNao(r.faturado, 'info'), {
+      width: 110,
+      minWidth: 100,
+    }),
+    gtsPillColumn<MovimentacaoRelatorioItem>('Avulso', (r) => this.pillSimNao(r.avulso, 'info'), {
+      width: 105,
+      minWidth: 95,
+    }),
+    gtsPillColumn<MovimentacaoRelatorioItem>('Excedente', (r) => this.pillSimNao(r.ehExcedente, 'warning'), {
+      width: 115,
+      minWidth: 105,
+    }),
+    {
+      headerName: 'Pagamento',
+      colId: 'pagamento',
+      flex: 1,
+      minWidth: 120,
+      valueGetter: (p) => (p.data ? this.rotuloPagamento(p.data) : ''),
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => (p.value as string) || null,
+    },
+    {
+      headerName: 'Valor',
+      field: 'valor',
+      width: 120,
+      minWidth: 105,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => this.formatarValor(p.value as number | null),
+    },
+  ];
+
+  /** Datas da grade seguem o fuso do pátio, que chega depois da primeira renderização. */
+  private readonly fusoGridEffect = effect(() => {
+    this.timeZoneId();
+    const api = this.gridApi;
+    if (api && !api.isDestroyed()) api.refreshCells({ columns: ['entrada', 'saida'], force: true });
+  });
 
   dataInicial = '';
   dataFinal = '';
@@ -118,14 +236,30 @@ export class MovimentacaoRelatorioComponent implements OnInit {
     return label === 'Saida' ? 'Saída' : label;
   }
 
-  pillStatusClasse(item: MovimentacaoRelatorioItem): string {
+  /** Mesmas cores semânticas da tela: Entrada verde, Suspenso âmbar, Agendado azul, Cancelado vermelho, Saída neutra. */
+  pillStatus(item: MovimentacaoRelatorioItem): GtsPill | null {
+    const label = this.rotuloStatus(item);
+    if (label === '—') return null;
     const status = parseEntradaSaidaStatus(item.status);
-    if (status === EntradaSaidaStatus.Saida) return 'rel-pill rel-pill--saida';
-    if (status === EntradaSaidaStatus.Suspenso) return 'rel-pill rel-pill--suspenso';
-    if (status === EntradaSaidaStatus.Agendado) return 'rel-pill rel-pill--agendado';
-    if (status === EntradaSaidaStatus.Cancelado) return 'rel-pill rel-pill--cancelado';
-    if (status === EntradaSaidaStatus.Entrada) return 'rel-pill rel-pill--entrada';
-    return 'rel-pill';
+    if (status === EntradaSaidaStatus.Entrada) return { label, tone: 'success' };
+    if (status === EntradaSaidaStatus.Suspenso) return { label, tone: 'warning' };
+    if (status === EntradaSaidaStatus.Agendado) return { label, tone: 'info' };
+    if (status === EntradaSaidaStatus.Cancelado) return { label, tone: 'danger' };
+    return { label, tone: 'neutral' };
+  }
+
+  private pillSimNao(valor: boolean, toneSim: GtsPill['tone']): GtsPill {
+    return valor ? { label: 'Sim', tone: toneSim } : { label: 'Não', tone: 'neutral' };
+  }
+
+  /** Mesmo formato/fuso do `date` pipe usado antes na tabela. */
+  private formatarDataHora(raw: string | null | undefined): string {
+    if (!raw) return '';
+    try {
+      return formatDate(raw, 'dd/MM/yyyy HH:mm', this.locale, this.timeZoneId() || undefined);
+    } catch {
+      return '';
+    }
   }
 
   onPeriodo(periodo: PeriodoDataSelecionado): void {

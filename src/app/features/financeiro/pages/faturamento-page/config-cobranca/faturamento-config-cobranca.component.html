@@ -71,80 +71,15 @@
 
     @if (!loading()) {
       <section class="cfg-data-card" aria-label="Lista de configurações">
-        @if (linhasFiltradas().length === 0) {
-          <div class="empty-state empty-state--compact empty-state--table cfg-data-card__empty">
-            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
-            <p class="empty-msg">Nenhuma configuração encontrada.</p>
-          </div>
-        } @else {
-          <div class="cfg-table-scroll">
-            <table class="data-table cfg-table">
-            <thead>
-              <tr>
-                <th scope="col">Transportadora</th>
-                <th scope="col">Modalidade</th>
-                <th scope="col">Fechamento</th>
-                <th scope="col">Prazo de vencimento</th>
-                <th scope="col">Envio automático</th>
-                <th scope="col">E-mails financeiros</th>
-                <th scope="col">Status</th>
-                <th scope="col" class="trn-table__th-acoes">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of linhasPaginadas(); track row.id) {
-                <tr class="trn-table__row">
-                  <td>{{ row.transportadora || '—' }}</td>
-                  <td>
-                    <span [class]="modalidadeClass(row.modalidade)">{{ modalidadeLabel(row.modalidade) }}</span>
-                  </td>
-                  <td>{{ fechamentoTexto(row) }}</td>
-                  <td>{{ row.prazoVencimento || '—' }}</td>
-                  <td>
-                    <span [class]="envioClass(row.gerarFaturaAutomaticamente)">
-                      {{ row.gerarFaturaAutomaticamente ? 'Sim' : 'Não' }}
-                    </span>
-                  </td>
-                  <td>{{ textoEmail(row.emailFinanceiro) }}</td>
-                  <td>
-                    <app-est-status-pill-estacionamento [ativo]="row.status === 'Ativa'" />
-                  </td>
-                  <td class="trn-table__acoes">
-                    <div class="trn-act-btns" role="group" [attr.aria-label]="'Ações para configuração ' + row.id">
-                      <button
-                        type="button"
-                        class="trn-act-btn"
-                        title="Visualizar"
-                        aria-label="Visualizar configuração"
-                        (click)="visualizarRegra(row)"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="trn-act-btn trn-act-btn--accent"
-                        title="Editar"
-                        aria-label="Editar configuração"
-                        (click)="editarLinha(row)"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="trn-act-btn trn-act-btn--danger"
-                        title="Excluir"
-                        aria-label="Excluir configuração"
-                        (click)="removerLinha(row)"
-                      >
-                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-            </table>
-          </div>
+        <ag-grid-angular
+          class="gts-grid gts-grid--embedded"
+          [theme]="gridTheme()"
+          [rowData]="linhasPaginadas()"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+        />
+        @if (linhasFiltradas().length > 0) {
           <footer class="cfg-list-footer">
             <p class="cfg-list-footer__info">
               Mostrando <strong>{{ intervaloLista.de }}</strong> a <strong>{{ intervaloLista.ate }}</strong> de

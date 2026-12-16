@@ -620,7 +620,7 @@
                 } @else {
                   <div class="table-wrap">
                     <ag-grid-angular
-                      class="gts-grid"
+                      class="gts-grid gts-grid--zebra-registro"
                       [theme]="gridTheme()"
                       [rowData]="frotaGridRows"
                       [columnDefs]="frotaColumnDefs"
@@ -1072,7 +1072,7 @@
 />
 </div>
 
-<!-- Templates usados pelas grades (AG Grid) desta tela: renderizados por TrnGridTemplateRenderer. -->
+<!-- Templates usados pelas grades (AG Grid) desta tela: renderizados por GtsGridTemplateRenderer. -->
 <ng-template #frotaExpandTpl let-row>
   <button
     type="button"
@@ -1099,34 +1099,15 @@
       @if ((row.veiculo.motoristas?.length ?? 0) === 0 && !isFrotaExpandLoading(row.veiculo.id)) {
         <p class="frota-motoristas-expand__empty">Nenhum motorista vinculado a este veículo.</p>
       } @else if ((row.veiculo.motoristas?.length ?? 0) > 0) {
-        <div class="table-wrap frota-motoristas-expand__table-wrap">
-          <table class="data-table frota-motoristas-expand__table" aria-label="Motoristas do veículo">
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>CPF</th>
-                <th>Motorista principal</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (m of row.veiculo.motoristas; track m.id) {
-                <tr>
-                  <td>{{ m.nome || '—' }}</td>
-                  <td>{{ formatCpfCondutor(m.cpf ?? '') }}</td>
-                  <td>
-                    @if (m.principal === true) {
-                      <span class="status-pill">Sim</span>
-                    } @else if (m.principal === false) {
-                      <span class="status-pill status-pill--inactive">Não</span>
-                    } @else {
-                      <span class="frota-motoristas-expand__dash">—</span>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <ag-grid-angular
+          class="gts-grid"
+          aria-label="Motoristas do veículo"
+          [theme]="gridTheme()"
+          [rowData]="row.veiculo.motoristas"
+          [columnDefs]="frotaMotoristasColumnDefs"
+          [defaultColDef]="gridColDefCliente"
+          [gridOptions]="frotaMotoristasGridOptions"
+        />
       }
     </div>
   </div>

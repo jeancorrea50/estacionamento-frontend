@@ -62,18 +62,16 @@
       </button>
     </div>
   } @else {
-    <div class="bd-grid-wrap" [attr.aria-busy]="loading()">
+    <div class="gts-grid-wrap" [attr.aria-busy]="loading()">
       <ag-grid-angular
-        class="bd-grid bd-grid--conexoes"
+        class="gts-grid gts-grid--fill"
         [theme]="gridTheme()"
         [rowData]="lista()"
         [columnDefs]="conexoesColumnDefs"
         [defaultColDef]="defaultColDef"
         [gridOptions]="conexoesGridOptions"
-        [context]="conexoesGridContext"
         [loading]="loading()"
         [quickFilterText]="filtroRapido()"
-        (gridSizeChanged)="onConexoesGridSizeChanged($event)"
       />
     </div>
   }
@@ -430,15 +428,14 @@
         }
 
         @if (conexaoEstacs()?.estacionamentos?.length) {
-          <div class="bd-grid-wrap bd-grid-wrap--estacs">
+          <div class="gts-grid-wrap">
             <ag-grid-angular
-              class="bd-grid bd-grid--estacs"
+              class="gts-grid"
               [theme]="gridTheme()"
               [rowData]="conexaoEstacs()?.estacionamentos ?? []"
               [columnDefs]="estacsColumnDefs"
               [defaultColDef]="defaultColDef"
               [gridOptions]="estacsGridOptions"
-              [context]="estacsGridContext"
             />
           </div>
         } @else {
@@ -581,59 +578,14 @@
         </p>
       </div>
       <div class="modal-body">
-        @if (!migrationsDaConexao().length) {
-          <p class="empty-msg">Nenhuma migration registrada para este perfil.</p>
-        } @else {
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Migration</th>
-                  <th>Ambiente</th>
-                  <th>Status</th>
-                  <th>Criação</th>
-                  <th>Última atualização</th>
-                  <th>Aplicação</th>
-                  <th>Detalhe falha</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (m of migrationsDaConexao(); track m.id) {
-                  <tr>
-                    <td class="migration-name">{{ m.migrationName }}</td>
-                    <td>{{ ambienteLabel[m.ambiente] || m.ambiente }}</td>
-                    <td>
-                      <span
-                        class="migration-status"
-                        [class.migration-status--ok]="m.status === 3"
-                        [class.migration-status--fail]="m.status === 4"
-                        [class.migration-status--pending]="m.status === 1 || m.status === 2"
-                      >
-                        {{ m.statusDescricao || statusMigrationLabelOf(m.status) }}
-                      </span>
-                    </td>
-                    <td>{{ m.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}</td>
-                    <td>{{ m.dataUltimaAtualizacao | date: 'dd/MM/yyyy HH:mm' }}</td>
-                    <td>
-                      @if (m.dataAplicacao) {
-                        {{ m.dataAplicacao | date: 'dd/MM/yyyy HH:mm' }}
-                      } @else {
-                        —
-                      }
-                    </td>
-                    <td class="migration-fail">
-                      @if (m.detalheFalhaJson) {
-                        <code>{{ m.detalheFalhaJson }}</code>
-                      } @else {
-                        —
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
+        <ag-grid-angular
+          class="gts-grid gts-grid--compact"
+          [theme]="gridTheme()"
+          [rowData]="migrationsDaConexao()"
+          [columnDefs]="migrationsColumnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="migrationsGridOptions"
+        />
       </div>
       <div class="modal-footer modal-footer--bar">
         <button

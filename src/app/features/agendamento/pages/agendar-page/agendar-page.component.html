@@ -278,13 +278,12 @@
         } @else if (grupos().length) {
           <div class="ma-grid-wrap no-print" [attr.aria-busy]="loading()">
             <ag-grid-angular
-              class="ma-grid"
+              class="gts-grid gts-grid--embedded gts-grid--zebra-registro ma-grid"
               [theme]="gridTheme()"
               [rowData]="gridRows()"
               [columnDefs]="columnDefs()"
               [defaultColDef]="defaultColDef"
               [gridOptions]="gridOptions"
-              [context]="gridContext()"
             />
           </div>
 

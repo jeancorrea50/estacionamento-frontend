@@ -7,6 +7,8 @@ export type GtsPillTone = 'success' | 'danger' | 'warning' | 'info' | 'neutral';
 export interface GtsPill {
   label: string;
   tone: GtsPillTone;
+  /** Ícone Material Symbols no lugar do ponto (opcional). */
+  icon?: string;
 }
 
 export interface GtsGridPillParams<T> {
@@ -22,60 +24,24 @@ export interface GtsGridPillParams<T> {
   template: `
     @if (pill) {
       <span class="gts-pill" [attr.data-tone]="pill.tone">
-        <span class="gts-pill__dot" aria-hidden="true"></span>{{ pill.label }}
+        @if (pill.icon) {
+          <span class="material-symbols-outlined gts-pill__ico" aria-hidden="true">{{ pill.icon }}</span>
+        } @else {
+          <span class="gts-pill__dot" aria-hidden="true"></span>
+        }
+        {{ pill.label }}
       </span>
     } @else {
       <span class="gts-pill__empty">—</span>
     }
   `,
+  // Estilos globais em gts-grid.css (.gts-pill): também usados por renderers que devolvem HTML em string.
   styles: [
     `
       :host {
         display: flex;
         align-items: center;
         height: 100%;
-      }
-
-      .gts-pill {
-        --tone: var(--muted, #94a3b8);
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 3px 10px;
-        border-radius: 999px;
-        font-size: 0.6875rem;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        line-height: 1.4;
-        white-space: nowrap;
-        color: color-mix(in srgb, var(--tone) 92%, var(--text, #fff));
-        background: color-mix(in srgb, var(--tone) 12%, transparent);
-        border: 1px solid color-mix(in srgb, var(--tone) 34%, transparent);
-      }
-
-      .gts-pill[data-tone='success'] {
-        --tone: var(--est-success, #22c55e);
-      }
-      .gts-pill[data-tone='danger'] {
-        --tone: var(--danger, #ef4444);
-      }
-      .gts-pill[data-tone='warning'] {
-        --tone: var(--warning, #f59e0b);
-      }
-      .gts-pill[data-tone='info'] {
-        --tone: var(--primary, #5b7cff);
-      }
-
-      .gts-pill__dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        flex-shrink: 0;
-        background: var(--tone);
-      }
-
-      .gts-pill__empty {
-        opacity: 0.6;
       }
     `,
   ],

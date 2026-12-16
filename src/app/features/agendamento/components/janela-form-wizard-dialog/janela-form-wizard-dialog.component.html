@@ -265,81 +265,14 @@
           </div>
         </div>
 
-        <div class="jn-table-wrap">
-          <table class="jn-table">
-            <thead>
-              <tr>
-                <th scope="col" class="jn-table__col-ord">#</th>
-                <th scope="col">Horário</th>
-                <th scope="col" class="jn-table__col-vagas">Vagas</th>
-                <th scope="col" class="jn-table__col-acoes">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @if (horarios().length === 0) {
-                <tr>
-                  <td colspan="4" class="jn-table__empty">
-                    Nenhum horário. Gere o período ou adicione uma faixa.
-                  </td>
-                </tr>
-              } @else {
-                @for (h of horarios(); track h.uid; let i = $index) {
-                  <tr>
-                    <td class="jn-table__col-ord">
-                      <span class="jn-ord">{{ i + 1 }}</span>
-                    </td>
-                    <td>
-                      <app-periodo-hora-picker
-                        class="jn-hora-picker--dense"
-                        emptyLabel="Selecionar horário"
-                        [ariaLabel]="'Horário ' + (i + 1) + ' — início e fim'"
-                        [horaInicio]="h.horaInicio"
-                        [horaFim]="h.horaFim"
-                        [minHora]="limiteInicio(i)"
-                        [maxHora]="limiteFim(i)"
-                        (periodoChange)="onHorarioPeriodo(h.uid, $event)"
-                      />
-                    </td>
-                    <td class="jn-table__col-vagas">
-                      <input
-                        class="jn-input jn-input--vagas"
-                        type="text"
-                        inputmode="numeric"
-                        maxlength="5"
-                        [value]="vagasPorSlot() ?? h.vagas ?? ''"
-                        (input)="onVagasLinha(h.uid, $event)"
-                        [attr.aria-label]="'Vagas por horário (aplica a todos)'"
-                        [attr.title]="'Mesma quantidade em todos os horários desta janela'"
-                      />
-                    </td>
-                    <td class="jn-table__col-acoes">
-                      <div class="jn-acoes">
-                        <button
-                          type="button"
-                          class="jn-icon-btn jn-icon-btn--replicar"
-                          title="Replicar para a próxima faixa"
-                          [attr.aria-label]="'Replicar horário ' + (i + 1) + ' para a próxima faixa'"
-                          (click)="replicarHorario(h.uid)"
-                        >
-                          <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-                        </button>
-                        <button
-                          type="button"
-                          class="jn-icon-btn jn-icon-btn--danger"
-                          title="Remover horário"
-                          [attr.aria-label]="'Remover horário ' + (i + 1)"
-                          (click)="removerHorario(h.uid)"
-                        >
-                          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              }
-            </tbody>
-          </table>
-        </div>
+        <ag-grid-angular
+          class="gts-grid jn-horarios-grid"
+          [theme]="gridTheme()"
+          [rowData]="horarios()"
+          [columnDefs]="horariosColumnDefs"
+          [defaultColDef]="horariosDefaultColDef"
+          [gridOptions]="horariosGridOptions"
+        />
 
         <p id="jn-vagas-hint" class="jn-vagas-hint">
           A quantidade é a mesma para todos os horários desta janela. Para valores diferentes
@@ -376,3 +309,31 @@
     </button>
   </footer>
 </div>
+
+<!-- Células editáveis da grade de horários (mesmo binding/validação da tabela anterior). -->
+<ng-template #horarioCellTpl let-h>
+  @let i = indiceHorario(h.uid);
+  <app-periodo-hora-picker
+    class="jn-hora-picker--dense"
+    emptyLabel="Selecionar horário"
+    [ariaLabel]="'Horário ' + (i + 1) + ' — início e fim'"
+    [horaInicio]="h.horaInicio"
+    [horaFim]="h.horaFim"
+    [minHora]="limiteInicio(i)"
+    [maxHora]="limiteFim(i)"
+    (periodoChange)="onHorarioPeriodo(h.uid, $event)"
+  />
+</ng-template>
+
+<ng-template #vagasCellTpl let-h>
+  <input
+    class="jn-input jn-input--vagas"
+    type="text"
+    inputmode="numeric"
+    maxlength="5"
+    [value]="vagasPorSlot() ?? h.vagas ?? ''"
+    (input)="onVagasLinha(h.uid, $event)"
+    [attr.aria-label]="'Vagas por horário (aplica a todos)'"
+    [attr.title]="'Mesma quantidade em todos os horários desta janela'"
+  />
+</ng-template>

@@ -615,48 +615,15 @@
 
         <!-- Vagas/dia por destino: cada transportadora tem sua regra de cobrança -->
         @if (destinos().length) {
-          <table class="resumo__tabela">
-            <caption class="sr-only">
-              Vagas por dia por transportadora
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Para</th>
-                <th scope="col">Quem paga</th>
-                <th scope="col" class="num">Vagas/dia</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (d of destinos(); track d.id) {
-                @let fat = faturamentoDe(d.id);
-                @let acima = d.saldoAcordo !== undefined && totalPorDestino()[d.id] > d.saldoAcordo;
-                <tr>
-                  <td class="resumo__nome" [title]="d.nome">{{ d.nome }}</td>
-                  <td>
-                    @if (fat?.tipo === 'terceiro') {
-                      <span class="pill" data-tone="info">{{
-                        fat?.pagador?.nome ?? 'Terceiro sem pagador'
-                      }}</span>
-                    } @else {
-                      <span class="muted">{{ d.id === 'avulso' ? 'Motorista' : 'A própria' }}</span>
-                    }
-                  </td>
-                  <td class="num mono">
-                    <strong>{{ totalPorDestino()[d.id] }}</strong>
-                    @if (acima) {
-                      <span
-                        class="pill"
-                        data-tone="warn"
-                        [title]="'Saldo do acordo: ' + d.saldoAcordo + '/dia'"
-                      >
-                        excedente +{{ totalPorDestino()[d.id] - d.saldoAcordo! }}
-                      </span>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <ag-grid-angular
+            class="gts-grid"
+            aria-label="Vagas por dia por transportadora"
+            [theme]="gridTheme()"
+            [rowData]="resumoDestinos()"
+            [columnDefs]="resumoColumnDefs"
+            [defaultColDef]="resumoDefaultColDef"
+            [gridOptions]="resumoGridOptions"
+          />
         }
 
         @if (acimaDoAcordo().length) {

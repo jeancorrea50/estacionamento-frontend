@@ -1,8 +1,16 @@
-import { CommonModule, DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
 import { finalize } from 'rxjs/operators';
 import type { ApiError } from '../../../../core/api/models';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsDash,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 import type { AuditoriaEvento } from '../../models/banco-dados-conexao.models';
 import { BancoDadosConexaoService } from '../../services/banco-dados-conexao.service';
 
@@ -12,12 +20,73 @@ const ENTIDADE_PADRAO = 'BancoDadosConexao';
 @Component({
   selector: 'app-auditoria-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe],
+  imports: [CommonModule, FormsModule, AgGridAngular],
   templateUrl: './auditoria-page.component.html',
   styleUrls: ['./auditoria-page.component.scss'],
 })
 export class AuditoriaPageComponent implements OnInit {
   private readonly api = inject(BancoDadosConexaoService);
+  private readonly locale = inject(LOCALE_ID);
+
+  /* ---------- Grade padrão (shared/grid) — paginação pela API ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<AuditoriaEvento>(
+    { emptyMessage: 'Nenhum evento de auditoria encontrado.' },
+    { getRowId: (p) => String(p.data.id) },
+  );
+  readonly columnDefs: ColDef<AuditoriaEvento>[] = [
+    {
+      headerName: 'Data',
+      field: 'dataEvento',
+      width: 170,
+      minWidth: 160,
+      cellClass: 'gts-grid__mono',
+      valueFormatter: (p) =>
+        p.value ? formatDate(p.value as string, 'dd/MM/yyyy HH:mm:ss', this.locale) : '—',
+    },
+    {
+      headerName: 'Entidade',
+      field: 'entidade',
+      flex: 1,
+      minWidth: 150,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'entidade',
+    },
+    {
+      headerName: 'Id',
+      field: 'entidadeId',
+      width: 90,
+      minWidth: 80,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => gtsDash(p.value || ''),
+    },
+    {
+      headerName: 'Ação',
+      field: 'acao',
+      width: 130,
+      minWidth: 110,
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Usuário',
+      colId: 'usuario',
+      flex: 1,
+      minWidth: 140,
+      valueGetter: (p) => (p.data ? this.usuarioLabel(p.data) : ''),
+    },
+    {
+      headerName: 'Detalhe',
+      colId: 'detalhe',
+      flex: 2,
+      minWidth: 220,
+      cellClass: ['gts-grid__mono', 'gts-grid__muted'],
+      valueGetter: (p) => this.detalheResumido(p.data?.detalheJson),
+      tooltipValueGetter: (p) => p.data?.detalheJson || null,
+    },
+  ];
 
   readonly loading = signal(true);
   readonly erro = signal<string | null>(null);

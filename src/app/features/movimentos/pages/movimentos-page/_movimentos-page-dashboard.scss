@@ -851,57 +851,6 @@
   color: var(--text);
 }
 
-.monitor-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.82rem;
-}
-
-.monitor-table th,
-.monitor-table td {
-  padding: 10px 6px;
-  text-align: left;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.status-dot {
-  width: 10px;
-  height: 10px;
-  display: inline-block;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.status-dot--entrada {
-  background: var(--success, #36c98f);
-}
-
-.status-dot--saida {
-  background: var(--danger, #f06468);
-}
-
-.status-dot--aberto {
-  background: var(--warning, #e8a23a);
-}
-
-.monitor-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.monitor-status__label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.monitor-placa {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-
 .alert-list {
   list-style: none;
   margin: 0;

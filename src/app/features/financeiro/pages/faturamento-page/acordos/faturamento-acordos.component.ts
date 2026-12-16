@@ -3,11 +3,27 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
+import { AgGridAngular } from 'ag-grid-angular';
+import type {
+  CellKeyDownEvent,
+  ColDef,
+  FullWidthCellKeyDownEvent,
+  GridApi,
+  RowClickedEvent,
+} from 'ag-grid-community';
 import { finalize } from 'rxjs/operators';
 
 import { ToastService } from '../../../../../core/api/services/toast.service';
 import { PermissionCacheService } from '../../../../../core/services/permission-cache.service';
 import { SessionAccessService } from '../../../../../core/services/session-access.service';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  injectGtsGridTheme,
+  type GtsPill,
+} from '../../../../../shared/grid';
 import { TransportadoraLookupFieldComponent } from '../../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
 import { AcordoDocumentosComponent } from './acordo-documentos/acordo-documentos.component';
 import { mapListaItemToPostInput } from '../../../mappers/configuracao-cobranca.mapper';
@@ -38,6 +54,7 @@ import {
     RouterLink,
     TransportadoraLookupFieldComponent,
     AcordoDocumentosComponent,
+    AgGridAngular,
   ],
   templateUrl: './faturamento-acordos.component.html',
   styleUrls: ['./faturamento-acordos.component.scss'],
@@ -68,6 +85,40 @@ export class FaturamentoAcordosComponent implements OnInit {
   });
 
   readonly cobrancaRoute = FATURAMENTO_CONFIG_ROUTE;
+
+  /* ---------- Grade padrão (shared/grid) — lista inteira no cliente; clique na linha abre o detalhe ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly gridOptions = gtsGridOptions<ConfigCobrancaListaItem>(
+    { emptyMessage: 'Nenhum acordo ativo encontrado.' },
+    {
+      getRowId: (p) => String(p.data.id),
+      rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: true },
+      // Foco de célula ligado para permitir selecionar a linha com Enter (como o <tr> anterior).
+      suppressCellFocus: false,
+      rowClass: 'acordos-page__row',
+    },
+  );
+  readonly columnDefs: ColDef<ConfigCobrancaListaItem>[] = [
+    {
+      headerName: 'Transportadora',
+      field: 'transportadora',
+      flex: 2,
+      minWidth: 180,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'transportadora',
+    },
+    {
+      headerName: 'Período',
+      colId: 'periodo',
+      flex: 1.5,
+      minWidth: 170,
+      valueGetter: (p) => (p.data ? this.periodoLabel(p.data) : ''),
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    gtsPillColumn<ConfigCobrancaListaItem>('Status', (r) => acordoStatusPill(r.status)),
+  ];
 
   ngOnInit(): void {
     if (!this.sessionAccess.canAccessRoute(FATURAMENTO_ACORDOS_ROUTE)) {
@@ -120,6 +171,29 @@ export class FaturamentoAcordosComponent implements OnInit {
 
   selecionar(item: ConfigCobrancaListaItem): void {
     this.selecionadoId.set(item.id);
+  }
+
+  onRowClicked(e: RowClickedEvent<ConfigCobrancaListaItem>): void {
+    if (e.data) this.selecionar(e.data);
+  }
+
+  onCellKeyDown(
+    e: CellKeyDownEvent<ConfigCobrancaListaItem> | FullWidthCellKeyDownEvent<ConfigCobrancaListaItem>
+  ): void {
+    if ((e.event as KeyboardEvent | null)?.key !== 'Enter' || !e.data) return;
+    e.node.setSelected(true, true);
+    this.selecionar(e.data);
+  }
+
+  /** Destaca na grade o acordo selecionado (inclusive o primeiro, escolhido automaticamente ao carregar). */
+  sincronizarSelecaoGrid(api: GridApi<ConfigCobrancaListaItem>): void {
+    const id = this.selecionadoId();
+    const node = id == null ? undefined : api.getRowNode(String(id));
+    if (node) {
+      node.setSelected(true, true);
+    } else {
+      api.deselectAll();
+    }
   }
 
   periodoLabel(item: ConfigCobrancaListaItem): string {
@@ -200,4 +274,11 @@ export class FaturamentoAcordosComponent implements OnInit {
         },
       });
   }
+}
+
+function acordoStatusPill(status: ConfigCobrancaListaItem['status'] | null | undefined): GtsPill | null {
+  if (!status) return null;
+  if (status === 'Ativa') return { label: status, tone: 'success' };
+  if (status === 'Inativa') return { label: status, tone: 'danger' };
+  return { label: status, tone: 'warning' };
 }

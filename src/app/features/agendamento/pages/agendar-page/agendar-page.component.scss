@@ -417,64 +417,43 @@
 .ma-grid {
   width: 100%;
   height: min(62vh, 640px);
-  border: 0;
   border-top: 1px solid var(--gts-border);
 }
 
-.ma-grid__hora {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-
-.ma-grid__placa {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-}
-
-.ma-grid__grupo {
-  background: var(--gts-table) !important;
-}
-
-.ma-grid__grupo.is-hoje {
-  box-shadow: inset 3px 0 0 var(--gts-primary);
-}
-
-.ma-grid__grupo-cell {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--gts-text);
-}
-
-::ng-deep .ma-grid {
-  .ag-root-wrapper {
-    border: 0;
-    border-radius: 0;
-  }
-
-  .ag-header-cell-label {
+// Modalidade CIF/FOB dentro da célula (HTML em string: precisa do ::ng-deep para receber o estilo).
+:host ::ng-deep .ma-grid {
+  .frete {
+    display: inline-grid;
+    place-items: center;
+    min-width: 40px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid color-mix(in srgb, var(--_frete) 55%, transparent);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--_frete) var(--gts-tint, 16%), transparent);
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--_frete);
   }
 
-  .ag-cell {
-    display: flex;
-    align-items: center;
-    line-height: 1.35;
+  .frete[data-frete="CIF"] {
+    --_frete: var(--ma-cif);
   }
 
-  .ag-full-width-row .ag-cell-wrapper.ag-row-group {
-    align-items: center;
+  .frete[data-frete="FOB"] {
+    --_frete: var(--ma-fob);
   }
 
-  .is-cancel {
-    opacity: 0.72;
+  .frete__pagador {
+    display: block;
+    max-width: 200px;
+    margin-left: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--gts-muted);
   }
 }
 

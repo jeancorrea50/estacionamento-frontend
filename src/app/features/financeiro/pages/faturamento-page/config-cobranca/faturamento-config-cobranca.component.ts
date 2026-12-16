@@ -6,11 +6,21 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
 import { of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
 import type { ApiError } from '../../../../../core/api/models';
-import { EstStatusPillEstacionamentoComponent } from '../../../../cadastro/components/est-status-pill-estacionamento/est-status-pill-estacionamento.component';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsDash,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../../shared/grid';
 import {
   mapListaItemToPostInput,
   modalidadeBadgeLabel
@@ -42,7 +52,7 @@ import { ConfigCobrancaViewRuleDialogComponent } from './dialogs/config-cobranca
     MatCardModule,
     MatDialogModule,
     MatSnackBarModule,
-    EstStatusPillEstacionamentoComponent
+    AgGridAngular
   ],
   templateUrl: './faturamento-config-cobranca.component.html',
   styleUrls: ['./faturamento-config-cobranca.component.scss']
@@ -83,6 +93,92 @@ export class FaturamentoConfigCobrancaComponent implements OnInit {
   readonly totalPaginas = computed(() =>
     Math.max(1, Math.ceil(this.linhasFiltradas().length / this.itensPorPagina()))
   );
+
+  /* ---------- Grade padrão (shared/grid) — página atual; o rodapé da tela controla a paginação ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<ConfigCobrancaListaItem>(
+    { emptyMessage: 'Nenhuma configuração encontrada.' },
+    { getRowId: (p) => String(p.data.id) }
+  );
+  readonly columnDefs: ColDef<ConfigCobrancaListaItem>[] = [
+    {
+      headerName: 'Transportadora',
+      field: 'transportadora',
+      flex: 2,
+      minWidth: 180,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'transportadora'
+    },
+    gtsPillColumn<ConfigCobrancaListaItem>(
+      'Modalidade',
+      (r) => (r.modalidade ? { label: this.modalidadeLabel(r.modalidade), tone: 'info' } : null),
+      { width: 135, minWidth: 120 }
+    ),
+    {
+      headerName: 'Fechamento',
+      colId: 'fechamento',
+      flex: 1,
+      minWidth: 140,
+      valueGetter: (p) => (p.data ? this.fechamentoTexto(p.data) : ''),
+      tooltipValueGetter: (p) => (p.data ? this.fechamentoTexto(p.data) : null)
+    },
+    {
+      headerName: 'Prazo de vencimento',
+      field: 'prazoVencimento',
+      flex: 1,
+      minWidth: 140,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'prazoVencimento'
+    },
+    gtsPillColumn<ConfigCobrancaListaItem>(
+      'Envio automático',
+      (r) =>
+        r.gerarFaturaAutomaticamente ? { label: 'Sim', tone: 'info' } : { label: 'Não', tone: 'neutral' },
+      { width: 120, minWidth: 110 }
+    ),
+    {
+      headerName: 'E-mails financeiros',
+      field: 'emailFinanceiro',
+      flex: 1.5,
+      minWidth: 180,
+      valueFormatter: (p) => this.textoEmail(p.value),
+      tooltipValueGetter: (p) => p.data?.emailFinanceiro || null
+    },
+    gtsPillColumn<ConfigCobrancaListaItem>('Status', (r) => gtsAtivoPill(r.status === 'Ativa'), {
+      width: 110,
+      minWidth: 100
+    }),
+    gtsActionsColumn<ConfigCobrancaListaItem>({
+      rowLabel: (r) => 'da configuração ' + r.id,
+      actions: [
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          display: 'text',
+          variant: 'primary',
+          run: (r) => this.editarLinha(r)
+        },
+        {
+          id: 'visualizar',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          run: (r) => this.visualizarRegra(r)
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          overflow: true,
+          run: (r) => this.removerLinha(r)
+        }
+      ]
+    })
+  ];
 
   get searchPlaceholder(): string {
     switch (this.campoBusca()) {
@@ -194,24 +290,8 @@ export class FaturamentoConfigCobrancaComponent implements OnInit {
     return v && v.trim() ? v : '—';
   }
 
-  modalidadeClass(m: ConfigCobrancaModalidade): string {
-    const map: Partial<Record<ConfigCobrancaModalidade, string>> = {
-      Diária: 'cfg-chip cfg-chip--mod-diaria',
-      Semanal: 'cfg-chip cfg-chip--mod-semanal',
-      Quinzenal: 'cfg-chip cfg-chip--mod-quinzenal',
-      Mensal: 'cfg-chip cfg-chip--mod-mensal',
-      Personalizada: 'cfg-chip cfg-chip--mod-personal',
-      Acordo: 'cfg-chip cfg-chip--mod-acordo'
-    };
-    return map[m] ?? 'cfg-chip';
-  }
-
   modalidadeLabel(m: ConfigCobrancaModalidade): string {
     return modalidadeBadgeLabel(m);
-  }
-
-  envioClass(ativo: boolean): string {
-    return ativo ? 'cfg-chip cfg-chip--envio-sim' : 'cfg-chip cfg-chip--envio-nao';
   }
 
   fechamentoTexto(row: ConfigCobrancaListaItem): string {

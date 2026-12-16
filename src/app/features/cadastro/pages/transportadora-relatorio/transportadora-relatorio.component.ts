@@ -101,7 +101,14 @@ export class TransportadoraRelatorioComponent implements OnInit {
       width: 150,
       valueGetter: (p) => (p.data?.responsavelTelefone ? this.formatTelefone(p.data.responsavelTelefone) : '—'),
     },
-    { headerName: 'Veículos', field: 'quantidadeVeiculo', width: 110, cellClass: 'gts-grid__num' },
+    {
+      headerName: 'Veículos',
+      field: 'quantidadeVeiculo',
+      width: 110,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => gtsDash(p.value),
+    },
     {
       headerName: 'Atualização',
       colId: 'dataAtualizacao',

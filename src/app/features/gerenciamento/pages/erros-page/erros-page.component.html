@@ -126,38 +126,14 @@
       }
     }
 
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Status</th>
-            <th>Tipo</th>
-            <th>Mensagem</th>
-            <th>Rota</th>
-            <th class="num">No período</th>
-            <th class="num">Total</th>
-            <th>Última</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of itens(); track e.id) {
-            <tr class="erros-linha" tabindex="0" (click)="abrirDetalhe(e)" (keydown.enter)="abrirDetalhe(e)">
-              <td><span [class]="classeStatus(e.status)">{{ rotuloStatus(e.status) }}</span></td>
-              <td [title]="e.tipoExcecao">{{ nomeCurto(e.tipoExcecao) }}</td>
-              <td class="detalhe-col" [title]="e.mensagem">{{ resumir(e.mensagem, 110) }}</td>
-              <td class="detalhe-col" [title]="e.rota || ''">{{ e.metodo }} {{ resumir(e.rota, 50) }}</td>
-              <td class="num">{{ e.ocorrenciasPeriodo | number }}</td>
-              <td class="num">{{ e.ocorrencias | number }}</td>
-              <td>{{ e.ultimaOcorrencia | date: 'dd/MM/yyyy HH:mm' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    @if (!itens().length) {
-      <p class="empty-msg">Nenhum erro registrado no período.</p>
-    }
+    <ag-grid-angular
+      class="gts-grid"
+      [theme]="gridTheme()"
+      [rowData]="itens()"
+      [columnDefs]="columnDefs"
+      [defaultColDef]="defaultColDef"
+      [gridOptions]="gridOptions"
+    />
 
     <div class="auditoria-paginacao">
       <span class="auditoria-paginacao__info">Página {{ pagina() }} de {{ totalPaginas() }} · {{ total() }} erro(s)</span>
@@ -219,23 +195,14 @@
         </div>
 
         <h4>Últimas ocorrências</h4>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr><th>Data</th><th>Estacionamento</th><th>Usuário</th><th>TraceId</th></tr>
-            </thead>
-            <tbody>
-              @for (o of d.ultimasOcorrencias; track $index) {
-                <tr>
-                  <td>{{ o.dataOcorrencia | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-                  <td>{{ o.codExportacao || '—' }}</td>
-                  <td>{{ o.usuarioId ? '#' + o.usuarioId : '—' }}</td>
-                  <td class="mono">{{ o.traceId || '—' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <ag-grid-angular
+          class="gts-grid"
+          [theme]="gridTheme()"
+          [rowData]="d.ultimasOcorrencias"
+          [columnDefs]="ocorrenciasColumnDefs"
+          [defaultColDef]="ocorrenciasColDef"
+          [gridOptions]="ocorrenciasGridOptions"
+        />
       }
     </aside>
   }

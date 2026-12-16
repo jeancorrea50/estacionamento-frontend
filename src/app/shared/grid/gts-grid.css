@@ -33,21 +33,174 @@
   border-radius: 0;
 }
 
+/*
+ * Cabeçalho padrão: MAIÚSCULAS, negrito, centralizado, uma linha; texto maior que a coluna termina em "…"
+ * (nunca invade a coluna vizinha; o tooltip mostra o nome completo).
+ */
 .gts-grid .ag-header-cell-label {
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
+.gts-grid .ag-header-cell-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Primeira coluna de identificação (placa, código): destaque em negrito como na referência. */
+.gts-grid .gts-grid__key {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/*
+ * Ícone + texto na mesma linha de base (ex.: serviço "P Estacionamento").
+ * Renderers em string usam: <span class="gts-grid__icon-text"><span class="material-symbols-outlined">ico</span>Texto</span>
+ */
+.gts-grid__icon-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.gts-grid__icon-text .material-symbols-outlined {
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.gts-grid__icon-list {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+/* Linha de agrupamento full width (ex.: "Sex, 18/12 · 3 agendamentos"). */
+.gts-grid__group-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text, inherit);
+  background: color-mix(in srgb, var(--text, #fff) 4%, transparent);
+}
+
+.gts-grid__group-row .gts-grid__group-meta {
+  font-weight: 500;
+  color: var(--muted, #92929f);
+}
+
+.gts-grid__group-row.is-destaque {
+  box-shadow: inset 3px 0 0 var(--primary, #3d8bff);
+}
+
+/* Pill de status (gtsPillColumn e renderers em string). */
+.gts-pill {
+  --tone: var(--muted, #94a3b8);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tone) 92%, var(--text, #fff));
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 34%, transparent);
+}
+
+.gts-pill[data-tone='success'] {
+  --tone: var(--est-success, #22c55e);
+}
+
+.gts-pill[data-tone='danger'] {
+  --tone: var(--danger, #ef4444);
+}
+
+.gts-pill[data-tone='warning'] {
+  --tone: var(--warning, #f59e0b);
+}
+
+.gts-pill[data-tone='info'] {
+  --tone: var(--primary, #5b7cff);
+}
+
+.gts-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--tone);
+}
+
+.gts-pill__ico.material-symbols-outlined {
+  font-size: 14px;
+  line-height: 1;
+  margin-left: -2px;
+}
+
+.gts-pill__empty {
+  opacity: 0.6;
+}
+
+/* Zebra por registro (gtsZebraPorRegistro): desliga a alternância nativa e usa a do registro dono. */
+.gts-grid--zebra-registro .ag-row-odd {
+  background-color: var(--ag-background-color);
+}
+
+.gts-grid--zebra-registro .ag-row.gts-row-alt {
+  background-color: var(--ag-odd-row-background-color);
+}
+
+/* Linha de detalhe (full width) abaixo do registro, ex.: "Suspenso desde ...". */
+.gts-grid .gts-grid__detail-row {
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  font-size: 12px;
+  color: var(--muted, #92929f);
+}
+
+/* Colunas numéricas: cabeçalho também centralizado no padrão. */
 .gts-grid .gts-grid__th-right .ag-header-cell-label {
-  justify-content: flex-end;
+  justify-content: center;
 }
 
 .gts-grid .ag-cell {
   display: flex;
   align-items: center;
+  overflow: hidden;
   line-height: 1.35;
+}
+
+/* Células de uma linha: conteúdo maior que a coluna termina em "…". */
+.gts-grid .ag-cell:not(.ag-cell-wrap-text) .ag-cell-wrapper {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.gts-grid .ag-cell:not(.ag-cell-wrap-text) .ag-cell-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .gts-grid .ag-cell-wrap-text {

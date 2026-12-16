@@ -1,11 +1,27 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  TemplateRef,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { ApiError } from '../../../../core/api/models';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsActionsColumn,
+  gtsGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 import {
   PeriodoDataPickerComponent,
   type PeriodoDataSelecionado,
@@ -15,6 +31,11 @@ import {
   type PeriodoHoraSelecionado,
 } from '../../../../shared/ui/periodo-hora-picker/periodo-hora-picker.component';
 import { EstacionamentoService } from '../../../cadastro/services/estacionamento.service';
+import {
+  GtsGridTemplateRenderer,
+  type GtsGridTemplateContext,
+  type GtsGridTemplateParams,
+} from '../../../../shared/grid';
 import {
   DIAS_SEMANA_OPCOES,
   GranularidadeUnidade,
@@ -76,6 +97,7 @@ export interface HorarioLinhaUi {
   standalone: true,
   imports: [
     MatDialogModule,
+    AgGridAngular,
     PeriodoDataPickerComponent,
     PeriodoHoraPickerComponent,
     JanelaExcecoesTabComponent,
@@ -123,6 +145,85 @@ export class JanelaFormWizardDialogComponent {
   readonly horarios = signal<HorarioLinhaUi[]>([]);
   readonly periodicidades = signal<PeriodicidadeForm[]>([]);
   readonly excecoes = signal<ExcecaoForm[]>([]);
+
+  /* ---------- Grade de horários (shared/grid) — células editáveis via ng-template ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+
+  @ViewChild('horarioCellTpl', { static: true })
+  private horarioCellTpl?: TemplateRef<GtsGridTemplateContext<HorarioLinhaUi>>;
+  @ViewChild('vagasCellTpl', { static: true })
+  private vagasCellTpl?: TemplateRef<GtsGridTemplateContext<HorarioLinhaUi>>;
+
+  /** Ordenação só exibe a lista em outra ordem; os limites entre faixas seguem a ordem de `horarios()`. */
+  readonly horariosDefaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+
+  readonly horariosGridOptions = gtsGridOptions<HorarioLinhaUi>(
+    { emptyMessage: 'Nenhum horário. Gere o período ou adicione uma faixa.' },
+    {
+      pagination: false,
+      domLayout: 'autoHeight',
+      rowHeight: 44,
+      // `uid` mantém a linha (e o foco do input) ao atualizar a lista; uid novo recria o seletor.
+      getRowId: (p) => String(p.data.uid),
+      // Sem transform nas linhas: o painel `fixed` do seletor de horário não fica preso à linha.
+      suppressRowTransform: true,
+    },
+  );
+
+  readonly horariosColumnDefs: ColDef<HorarioLinhaUi>[] = [
+    {
+      colId: 'ordem',
+      headerName: '#',
+      width: 56,
+      minWidth: 56,
+      maxWidth: 64,
+      cellClass: 'gts-grid__num gts-grid__muted',
+      valueGetter: (p) => (p.data ? this.indiceHorario(p.data.uid) + 1 : null),
+    },
+    {
+      colId: 'horario',
+      headerName: 'Horário',
+      // Célula editável (seletor): sem ordenação.
+      sortable: false,
+      flex: 1,
+      minWidth: 200,
+      cellRenderer: GtsGridTemplateRenderer,
+      cellRendererParams: {
+        template: () => this.horarioCellTpl,
+      } satisfies GtsGridTemplateParams<HorarioLinhaUi>,
+    },
+    {
+      colId: 'vagas',
+      headerName: 'Vagas',
+      // Célula editável (input): sem ordenação.
+      sortable: false,
+      width: 96,
+      minWidth: 90,
+      cellRenderer: GtsGridTemplateRenderer,
+      cellRendererParams: {
+        template: () => this.vagasCellTpl,
+      } satisfies GtsGridTemplateParams<HorarioLinhaUi>,
+    },
+    gtsActionsColumn<HorarioLinhaUi>({
+      rowLabel: (h) => 'horário ' + (this.indiceHorario(h.uid) + 1),
+      actions: [
+        {
+          id: 'replicar',
+          icon: 'content_copy',
+          label: 'Replicar para a próxima faixa',
+          variant: 'accent',
+          run: (h) => this.replicarHorario(h.uid),
+        },
+        {
+          id: 'remover',
+          icon: 'delete',
+          label: 'Remover horário',
+          variant: 'danger',
+          run: (h) => this.removerHorario(h.uid),
+        },
+      ],
+    }),
+  ];
 
   readonly titulo = computed(() => (this.editando ? 'Editar janela' : 'Nova janela'));
   readonly totalVagasHorarios = computed(() => {
@@ -425,6 +526,11 @@ export class JanelaFormWizardDialogComponent {
       next.splice(i + 1, 0, replica);
       return next;
     });
+  }
+
+  /** Posição da faixa na lista (as células da grade recebem só a linha). */
+  indiceHorario(uid: number): number {
+    return this.horarios().findIndex((h) => h.uid === uid);
   }
 
   /** Início mais cedo da faixa `i`: o fim da faixa anterior (sem sobrepor). */

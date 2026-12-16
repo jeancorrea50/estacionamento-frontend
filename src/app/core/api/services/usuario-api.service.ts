@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { throwIfServiceFailure, unwrapServiceResult } from '../utils/service-result.util';
@@ -21,6 +21,12 @@ const API_BASE = environment.API_BASE_URL;
 /** Contrato Swagger: tag Usuario — `GET|PUT|DELETE /api/auth/Usuario`, `GET /api/auth/Usuario/{id}` (id int32). */
 const USUARIO_BASE = `${API_BASE}/auth/Usuario`;
 const HTTP_TIMEOUT_MS = 60000;
+
+/** Query de `GET /api/auth/Usuario` (UsuarioFiltroInput). */
+export interface UsuarioListarFiltro {
+  estacionamentoId?: number | null;
+  transportadoraCodExportacao?: string | null;
+}
 
 function idSeg(id: string | number | undefined): string {
   if (id === undefined || id === null) return '';
@@ -72,8 +78,16 @@ export class UsuarioApiService {
   private http = inject(HttpClient);
 
   /** GET api/auth/Usuario — listagem (única rota de consulta em lote no Swagger). */
-  listar(): Observable<UsuarioOutput[]> {
-    return this.http.get<unknown>(USUARIO_BASE).pipe(
+  /** Filtros opcionais da API (Admin: visão global com estacionamento/transportadora do GtCentral). */
+  listar(filtro?: UsuarioListarFiltro): Observable<UsuarioOutput[]> {
+    let params = new HttpParams();
+    if (filtro?.estacionamentoId && filtro.estacionamentoId > 0) {
+      params = params.set('EstacionamentoId', String(filtro.estacionamentoId));
+    }
+    if (filtro?.transportadoraCodExportacao?.trim()) {
+      params = params.set('TransportadoraCodExportacao', filtro.transportadoraCodExportacao.trim());
+    }
+    return this.http.get<unknown>(USUARIO_BASE, { params }).pipe(
       timeout(HTTP_TIMEOUT_MS),
       map((body) => {
         const unwrapped = unwrapServiceResult<unknown>(body);

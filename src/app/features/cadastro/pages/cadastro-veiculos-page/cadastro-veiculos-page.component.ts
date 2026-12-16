@@ -101,12 +101,12 @@ export class CadastroVeiculosPageComponent implements OnInit {
     emptyMessage: 'Nenhum veículo encontrado.',
   }, { getRowId: (p) => String(p.data.id) });
   readonly columnDefs: ColDef<VeiculoListItemDTO>[] = [
-    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' },
+    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Placa',
       colId: 'placa',
       width: 130,
-      cellClass: 'gts-grid__mono',
+      cellClass: 'gts-grid__key',
       valueGetter: (p) => (p.data ? this.formatPlacaFrotaGrid(p.data.placa) : ''),
     },
     {
@@ -115,6 +115,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
       flex: 1.5,
       minWidth: 180,
       valueGetter: (p) => p.data?.marcaModelo || '—',
+      tooltipValueGetter: (p) => p.data?.marcaModelo?.trim() || null,
     },
     { headerName: 'Cor', colId: 'cor', width: 120, valueGetter: (p) => p.data?.cor || '—' },
     {
@@ -122,6 +123,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
       colId: 'ano',
       width: 100,
       cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
       valueGetter: (p) => (p.data ? (p.data.anoFabricacao ?? p.data.anoModelo ?? '—') : ''),
     },
     {
@@ -141,12 +143,19 @@ export class CadastroVeiculosPageComponent implements OnInit {
     gtsActionsColumn<VeiculoListItemDTO>({
       rowLabel: (r) => 'do veículo ' + r.id,
       actions: [
-        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarVeiculo(r) },
+        {
+          id: 'ver',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          variant: 'primary',
+          run: (r) => this.visualizarVeiculo(r),
+        },
         {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          variant: 'accent',
+          display: 'text',
           hidden: () => !this.canAlterar,
           run: (r) => this.editarVeiculo(r),
         },
@@ -155,6 +164,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
+          overflow: true,
           hidden: () => !this.canExcluir,
           run: (r) => this.excluirVeiculo(r),
         },
@@ -192,8 +202,9 @@ export class CadastroVeiculosPageComponent implements OnInit {
           id: 'principal',
           icon: 'star',
           label: 'Definir principal',
-          variant: 'accent',
-          hidden: (r) => r.principal || this.veiculoSomenteLeitura,
+          display: 'text',
+          hidden: () => this.veiculoSomenteLeitura,
+          disabled: (r) => r.principal,
           run: (r) => this.definirVinculoPrincipal(r.id),
         },
         {

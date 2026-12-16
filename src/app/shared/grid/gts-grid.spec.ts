@@ -36,7 +36,7 @@ describe('shared/grid config', () => {
     expect(opts.pagination).toBe(false);
     expect(opts.domLayout).toBe('autoHeight');
     expect(opts.rowHeight).toBe(50);
-    expect(GTS_GRID_SERVER_COL_DEF.sortable).toBe(false);
+    expect(GTS_GRID_SERVER_COL_DEF.sortable).toBe(true);
   });
 
   it('tema claro só no modo light (dark padrão)', () => {
@@ -111,5 +111,36 @@ describe('GtsGridActionsRenderer', () => {
     const btns = fixture.nativeElement.querySelectorAll('button.gts-act-btn');
     expect(btns.length).toBe(1);
     expect(btns[0].getAttribute('aria-label')).toBe('Ações do item 9');
+  });
+
+  it('botões de texto aparecem antes do menu ⋮ com as ações de overflow (padrão Movimentos)', () => {
+    const fixture = render([
+      acao('Saída', { display: 'text', variant: 'primary' }),
+      acao('Recibo', { display: 'text' }),
+      acao('Suspender', { overflow: true }),
+    ]);
+    const btns: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('button.gts-act-btn'),
+    );
+    expect(btns.map((b) => b.textContent?.trim())).toEqual(['Saída', 'Recibo', 'more_vert']);
+    expect(btns[0].classList).toContain('gts-act-btn--primary');
+    expect(fixture.componentInstance.menu.map((a) => a.id)).toEqual(['Suspender']);
+  });
+
+  it('usa o title da ação como dica quando informado', () => {
+    const fixture = render([acao('Recibo', { display: 'text', title: (r) => 'Recibo do ' + r.id })]);
+    const btn: HTMLButtonElement = fixture.nativeElement.querySelector('button.gts-act-btn');
+    expect(btn.getAttribute('title')).toBe('Recibo do 9');
+  });
+
+  it('largura da coluna de ações comporta botões de texto e o ⋮', () => {
+    const col = gtsActionsColumn<Row>({
+      actions: [
+        acao('Saída', { display: 'text' }),
+        acao('Recibo', { display: 'text' }),
+        acao('x', { overflow: true }),
+      ],
+    });
+    expect(col.width).toBeGreaterThanOrEqual(170);
   });
 });

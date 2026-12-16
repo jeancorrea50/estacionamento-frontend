@@ -118,7 +118,7 @@
       </section>
 
       <!-- 2 — Vencimento e automações -->
-      <section class="cfg-block" [class.cfg-block--locked]="!gerarAuto && !envioAuto">
+      <section class="cfg-block">
         <div class="cfg-block__head cfg-block__head--with-action">
           <div class="cfg-block__head-main">
             <span class="cfg-block__num">2</span>
@@ -173,12 +173,10 @@
               <mat-hint>Dias após o fechamento</mat-hint>
             </mat-form-field>
           }
-          <div class="cfg-field cfg-field--full cfg-emails" [class.cfg-emails--disabled]="!envioAuto">
+          <div class="cfg-field cfg-field--full cfg-emails">
             <label class="cfg-emails__label" for="cfg-email-rascunho">
               E-mails financeiros
-              @if (envioAuto) {
-                <span class="cfg-emails__req" aria-hidden="true">*</span>
-              }
+              <span class="cfg-emails__req" aria-hidden="true">*</span>
             </label>
             <div
               class="cfg-emails__box"
@@ -191,7 +189,6 @@
                   <button
                     type="button"
                     class="cfg-emails__chip-remove"
-                    [disabled]="!envioAuto"
                     [attr.aria-label]="'Remover ' + mail"
                     (click)="removerEmail(mail)"
                   >
@@ -206,7 +203,7 @@
                 name="emailFinanceiroRascunho"
                 [(ngModel)]="emailRascunho"
                 [disabled]="!podeAdicionarEmail"
-                [attr.aria-required]="envioAuto"
+                aria-required="true"
                 placeholder="{{ emails.length ? 'Adicionar outro e-mail' : 'Digite o e-mail e pressione Enter' }}"
                 autocomplete="email"
                 (keydown)="onEmailRascunhoKeydown($event)"
@@ -717,7 +714,7 @@
           <div class="cfg-field">
             <label class="cfg-field__label">Responsável financeiro</label>
             <div class="cfg-readonly">{{ transportadoraResumoLabel }}</div>
-            <p class="cfg-hint">Pré-preenchido com a transportadora selecionada em Regras. Operação: {{ tipoOperacaoLabel }}.</p>
+            <p class="cfg-hint">Pré-preenchido com a transportadora selecionada em Cadastro. Operação: {{ tipoOperacaoLabel }}.</p>
           </div>
         } @else {
           <div class="cfg-field cfg-field--lookup-row">
@@ -758,9 +755,16 @@
   <footer class="cfg-modal__footer">
     <button type="button" class="cfg-btn cfg-btn--outline" (click)="cancelar()">Cancelar</button>
     <span class="cfg-modal__footer-spacer"></span>
-    <button type="button" class="cfg-btn cfg-btn--outline" (click)="testarEnvio()">
+    <button
+      type="button"
+      class="cfg-btn cfg-btn--outline"
+      [disabled]="enviandoTeste()"
+      [attr.aria-busy]="enviandoTeste()"
+      title="Envia um e-mail de teste para os e-mails financeiros (nada é gravado)"
+      (click)="testarEnvio()"
+    >
       <span class="material-symbols-outlined" aria-hidden="true">outgoing_mail</span>
-      Testar envio
+      {{ enviandoTeste() ? 'Enviando…' : 'Testar envio' }}
     </button>
     <button type="button" class="cfg-btn cfg-btn--outline" (click)="visualizarRegra()">
       <span class="material-symbols-outlined" aria-hidden="true">visibility</span>

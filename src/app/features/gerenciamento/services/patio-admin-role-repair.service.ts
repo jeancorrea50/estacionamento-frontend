@@ -100,6 +100,7 @@ export class PatioAdminRoleRepairService {
     const dto: PerfilUpsertInput = {
       id: roleId,
       nome: this.roleName(role) || 'Admin',
+      descricao: role.descricao ?? null,
       menus: mapTreeToPerfilMenusPayload(withPatio),
     };
 

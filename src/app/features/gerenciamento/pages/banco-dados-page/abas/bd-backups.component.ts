@@ -1,10 +1,20 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, computed, effect, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, ICellRendererParams } from 'ag-grid-community';
 import { Subject, catchError, finalize, of, switchMap, tap } from 'rxjs';
 
 import { ToastService } from '../../../../../core/api/services/toast.service';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsGridOptions,
+  injectGtsGridTheme,
+} from '../../../../../shared/grid';
 import type {
   BackupArquivo,
   PainelBackups,
@@ -23,13 +33,14 @@ const COMANDO_COPIA = 'PROD_SSH=root@IP_DA_PRODUCAO bash scripts/vps/copiar-gtce
 @Component({
   selector: 'app-bd-backups',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, AgGridAngular],
   templateUrl: './bd-backups.component.html',
   styleUrls: ['./bd-abas.scss', './bd-backups.component.scss'],
 })
 export class BdBackupsComponent {
   private readonly api = inject(BancoDadosConexaoService);
   private readonly toast = inject(ToastService);
+  private readonly locale = inject(LOCALE_ID);
 
   /** Restaurou o GtCentral: a página recarrega conexões (perfis foram repontados). */
   readonly restaurado = output<RestauracaoRealizada>();
@@ -52,6 +63,95 @@ export class BdBackupsComponent {
   readonly formatarBytes = formatarBytes;
 
   private readonly recarregar$ = new Subject<void>();
+
+  /* ---------- Grade padrão (shared/grid) ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  private gridApi?: GridApi<BackupArquivo>;
+
+  readonly columnDefs: ColDef<BackupArquivo>[] = [
+    {
+      headerName: 'Arquivo',
+      field: 'arquivo',
+      flex: 1.6,
+      minWidth: 220,
+      wrapText: true,
+      autoHeight: true,
+      cellClass: ['gts-grid__mono', 'gts-grid__key'],
+      tooltipField: 'arquivo',
+    },
+    {
+      headerName: 'Banco de origem',
+      colId: 'origem',
+      flex: 1.2,
+      minWidth: 170,
+      autoHeight: true,
+      cellClass: 'bd-cell-2l',
+      valueGetter: (p) => (p.data ? (p.data.erro ? 'ilegível' : gtsDash(p.data.bancoOrigem)) : ''),
+      tooltipValueGetter: (p) => p.data?.erro || p.data?.servidorOrigem || null,
+      cellRenderer: (p: ICellRendererParams<BackupArquivo>) => {
+        const a = p.data;
+        if (!a) return '';
+        if (a.erro) return '<span class="gts-pill" data-tone="danger"><span class="gts-pill__dot"></span>ilegível</span>';
+        const servidor = a.servidorOrigem
+          ? `<span class="gts-grid__muted">${gtsEscapeHtml(a.servidorOrigem)}</span>`
+          : '';
+        return `<span>${gtsEscapeHtml(gtsDash(a.bancoOrigem))}</span>${servidor}`;
+      },
+    },
+    {
+      headerName: 'Data do backup',
+      colId: 'data',
+      width: 150,
+      minWidth: 140,
+      valueGetter: (p) => p.data?.dataBackup || p.data?.dataArquivo || null,
+      valueFormatter: (p) =>
+        p.value ? formatDate(p.value as string, 'dd/MM/yyyy HH:mm', this.locale) : '—',
+    },
+    {
+      headerName: 'Tamanho',
+      field: 'tamanhoBytes',
+      width: 120,
+      minWidth: 110,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => this.formatarBytes(p.value as number),
+    },
+    gtsActionsColumn<BackupArquivo>({
+      rowLabel: (a) => 'do arquivo ' + a.arquivo,
+      actions: [
+        {
+          id: 'restaurar',
+          icon: 'settings_backup_restore',
+          label: 'Restaurar',
+          display: 'text',
+          variant: 'primary',
+          // Regra existente: restauração só aparece quando o backend a habilita (fora da produção).
+          hidden: () => !this.painel()?.restauracaoHabilitada,
+          disabled: (a) => !!a.erro || this.restaurando() || this.fazendoBackup(),
+          run: (a) => this.abrirRestauracao(a),
+        },
+      ],
+    }),
+  ];
+
+  readonly gridOptions = gtsGridOptions<BackupArquivo>(
+    { emptyMessage: 'Nenhum .bak na pasta de backup.' },
+    {
+      getRowId: (p) => p.data.arquivo,
+      rowClassRules: { 'bd-linha-ativa': (p) => this.arquivoRestaurar()?.arquivo === p.data?.arquivo },
+      onGridReady: (e) => {
+        this.gridApi = e.api;
+      },
+    },
+  );
+
+  /** Destaque da linha em restauração (rowClassRules é reavaliado no refresh). */
+  protected readonly destacarLinha = effect(() => {
+    this.arquivoRestaurar();
+    const api = this.gridApi;
+    if (api && !api.isDestroyed()) api.refreshCells({ force: true });
+  });
 
   readonly destinoEhCentral = computed(
     () =>

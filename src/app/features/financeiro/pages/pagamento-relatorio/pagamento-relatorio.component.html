@@ -155,44 +155,14 @@
         }
 
         <div class="rel-results-card">
-          <div class="rel-results-card__scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Número</th>
-                  <th>Transportadora</th>
-                  <th>Status</th>
-                  <th>Forma</th>
-                  <th>Total</th>
-                  <th>Recebido</th>
-                  <th>Saldo</th>
-                  <th>Pagamento</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of itens(); track item.id) {
-                  <tr>
-                    <td>{{ item.numero || '—' }}</td>
-                    <td>{{ item.transportadoraNome || '—' }}</td>
-                    <td>{{ item.statusDescricao || '—' }}</td>
-                    <td>{{ item.formaPagamentoDescricao || '—' }}</td>
-                    <td>{{ item.valorTotal | currency: 'BRL' }}</td>
-                    <td>{{ item.valorRecebido | currency: 'BRL' }}</td>
-                    <td>{{ item.saldoRestante | currency: 'BRL' }}</td>
-                    <td>
-                      {{ item.dataPagamento ? (item.dataPagamento | date: 'dd/MM/yyyy') : '—' }}
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="8" class="rel-empty-row">
-                      Nenhum pagamento encontrado com os filtros informados.
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <ag-grid-angular
+            class="gts-grid gts-grid--fill"
+            [theme]="gridTheme()"
+            [rowData]="itens()"
+            [columnDefs]="columnDefs"
+            [defaultColDef]="defaultColDef"
+            [gridOptions]="gridOptions"
+          />
         </div>
       }
     }

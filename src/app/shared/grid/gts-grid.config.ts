@@ -8,6 +8,8 @@ import {
   themeQuartz,
   type ColDef,
   type GridOptions,
+  type IRowNode,
+  type PostSortRowsParams,
   type Theme,
 } from 'ag-grid-community';
 import { ThemeService, type ThemeMode } from '../../core/services/theme.service';
@@ -82,17 +84,63 @@ export function gtsGridIsLight(mode: ThemeMode): boolean {
   );
 }
 
+/**
+ * Cores do tema escuro (tokens `--dark-*` de `shared/styles/dark-theme.css`, ver DESIGN.md › Tables).
+ * - Cabeçalho em faixa própria (mais escura que o corpo), texto branco em negrito e divisória forte: separa header de body.
+ * - Linhas zebradas (uma com cor, outra sem) para facilitar a leitura.
+ */
+const GTS_GRID_DARK_COLORS = {
+  backgroundColor: 'var(--dark-card, #292934)',
+  chromeBackgroundColor: 'var(--dark-card, #292934)',
+  headerBackgroundColor: '#1f1f29',
+  headerTextColor: '#ffffff',
+  headerCellHoverBackgroundColor: '#2a2a36',
+  foregroundColor: 'var(--dark-text, #f1f1f5)',
+  borderColor: 'var(--dark-border, #363642)',
+  rowBorder: { color: 'rgba(148, 163, 184, 0.14)', width: 1, style: 'solid' as const },
+  headerRowBorder: { color: 'rgba(148, 163, 184, 0.55)', width: 2, style: 'solid' as const },
+  columnBorder: false,
+  headerColumnBorder: { color: 'rgba(148, 163, 184, 0.22)', width: 1, style: 'solid' as const },
+  oddRowBackgroundColor: '#31313e',
+  rowHoverColor: '#3b3b4b',
+  selectedRowBackgroundColor: 'color-mix(in srgb, #3b82f6 18%, transparent)',
+  accentColor: 'var(--dark-primary, #3d8bff)',
+  inputBackgroundColor: 'var(--dark-input, #23232d)',
+  menuBackgroundColor: 'var(--dark-card-elevated, #2c2c37)',
+};
+
+const GTS_GRID_LIGHT_COLORS = {
+  backgroundColor: '#ffffff',
+  chromeBackgroundColor: '#ffffff',
+  headerBackgroundColor: '#e6ebf3',
+  headerTextColor: '#0f172a',
+  headerCellHoverBackgroundColor: '#dbe2ee',
+  foregroundColor: '#1f2937',
+  borderColor: '#d5dce6',
+  rowBorder: { color: '#e5e9f0', width: 1, style: 'solid' as const },
+  headerRowBorder: { color: '#94a3b8', width: 2, style: 'solid' as const },
+  columnBorder: false,
+  headerColumnBorder: { color: '#cbd5e1', width: 1, style: 'solid' as const },
+  oddRowBackgroundColor: '#edf1f7',
+  rowHoverColor: '#e6eefb',
+  selectedRowBackgroundColor: '#dbeafe',
+  accentColor: '#2563eb',
+};
+
 /** Tema JS do AG Grid (evita o CSS de 300kb+ que estoura o budget de deploy). */
 export function gtsGridTheme(mode: ThemeMode, params: GtsGridThemeParams = {}): Theme {
   const p = { ...DEFAULT_THEME_PARAMS, ...params };
-  return themeQuartz.withPart(gtsGridIsLight(mode) ? colorSchemeLight : colorSchemeDark).withParams({
+  const light = gtsGridIsLight(mode);
+  return themeQuartz.withPart(light ? colorSchemeLight : colorSchemeDark).withParams({
     fontFamily: 'inherit',
     fontSize: p.fontSize,
-    headerFontSize: 12,
+    headerFontSize: 13,
     headerFontWeight: 700,
     borderRadius: p.borderRadius,
     wrapperBorderRadius: p.wrapperBorderRadius,
     spacing: p.spacing,
+    // Tonalidade padrão das listagens (referência: Movimentos de entrada e saída).
+    ...(light ? GTS_GRID_LIGHT_COLORS : GTS_GRID_DARK_COLORS),
   });
 }
 
@@ -112,16 +160,79 @@ export const GTS_GRID_DEFAULT_COL_DEF: ColDef = {
   resizable: true,
   suppressMovable: true,
   minWidth: 80,
-  // Cabeçalho longo quebra linha em vez de ficar cortado ("CAPACIDADE VE…").
-  wrapHeaderText: true,
-  autoHeaderHeight: true,
+  // Cabeçalho em uma linha: texto maior que a coluna termina em "…" (tooltip mostra o nome completo).
+  wrapHeaderText: false,
+  autoHeaderHeight: false,
+  headerTooltipValueGetter: (p) => p.colDef?.headerName || null,
 };
 
-/** Colunas de grades paginadas pela API: sem ordenação local (só ordenaria a página atual). */
+/**
+ * Colunas de grades paginadas pela API. Padrão do sistema: toda coluna ordena ao clicar no cabeçalho;
+ * aqui a ordenação vale para a página exibida (telas com ordenação na API repassam `onSortChanged`).
+ */
 export const GTS_GRID_SERVER_COL_DEF: ColDef = {
   ...GTS_GRID_DEFAULT_COL_DEF,
-  sortable: false,
+  sortable: true,
 };
+
+/**
+ * Zebra por registro para grades com linhas full width de detalhe: a linha de detalhe herda a cor do registro
+ * dono (a zebra nativa do AG Grid alterna por linha visível e faria o detalhe parecer outro registro).
+ * Uso: `...gtsZebraPorRegistro(isDetail)` nas opções + classe `gts-grid--zebra-registro` no `<ag-grid-angular>`.
+ */
+export function gtsZebraPorRegistro<T>(
+  isDetail: (row: T) => boolean,
+): Pick<GridOptions<T>, 'rowClassRules' | 'onModelUpdated'> {
+  return {
+    rowClassRules: {
+      'gts-row-alt': (p) => {
+        const idx = p.node.rowIndex;
+        if (idx == null) return false;
+        let registros = 0;
+        let alt = false;
+        for (let i = 0; i <= idx; i++) {
+          const n = p.api.getDisplayedRowAtIndex(i);
+          if (!n?.data || isDetail(n.data)) continue;
+          alt = registros % 2 === 1;
+          registros++;
+        }
+        return alt;
+      },
+    },
+    // Ordenação/novos dados mudam o índice dos registros: reaplica as classes.
+    onModelUpdated: (e) => e.api.redrawRows(),
+  };
+}
+
+/**
+ * `postSortRows` que mantém linhas full width de detalhe (ex.: "Suspenso desde…", pendências) logo abaixo
+ * do registro dono depois de ordenar. `parentKeyOf` devolve a chave do dono para linhas de detalhe e `null` para registros.
+ */
+export function gtsPostSortKeepDetails<T>(
+  keyOf: (row: T) => string,
+  parentKeyOf: (row: T) => string | null,
+): (params: PostSortRowsParams<T>) => void {
+  return ({ nodes }) => {
+    const detalhes = new Map<string, IRowNode<T>[]>();
+    const registros: IRowNode<T>[] = [];
+    for (const n of nodes) {
+      const pai = n.data ? parentKeyOf(n.data) : null;
+      if (pai == null) {
+        registros.push(n);
+      } else {
+        const lista = detalhes.get(pai) ?? [];
+        lista.push(n);
+        detalhes.set(pai, lista);
+      }
+    }
+    const ordenado: IRowNode<T>[] = [];
+    for (const r of registros) {
+      ordenado.push(r);
+      if (r.data) ordenado.push(...(detalhes.get(keyOf(r.data)) ?? []));
+    }
+    nodes.splice(0, nodes.length, ...ordenado);
+  };
+}
 
 export interface GtsGridOptionsConfig {
   /** Texto exibido quando não há linhas. */

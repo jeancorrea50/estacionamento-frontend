@@ -8,7 +8,9 @@ import { AgGridAngular } from 'ag-grid-angular';
 import {
   type ColDef,
   type GridOptions,
+  type IRowNode,
   type IsFullWidthRowParams,
+  type PostSortRowsParams,
   type ValueGetterParams,
 } from 'ag-grid-community';
 import { Subject, of } from 'rxjs';
@@ -16,7 +18,14 @@ import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
-import { injectGtsGridTheme } from '../../../../shared/grid';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsPillColumn,
+  gtsZebraPorRegistro,
+  injectGtsGridTheme,
+  type GtsPillTone,
+} from '../../../../shared/grid';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import {
   CadastroConfirmDialogComponent,
@@ -38,10 +47,6 @@ import type { ModalidadeAgendamento } from '../../models/janela-agendamento.mode
 import { AgendamentoService } from '../../services/agendamento.service';
 import { JanelaAgendamentoService } from '../../services/janela-agendamento.service';
 import { JanelaDisponibilidadeRealtimeService } from '../../services/janela-disponibilidade-realtime.service';
-import {
-  AgendarGridActionsRenderer,
-  type AgendarGridActionsContext,
-} from './agendar-grid-actions.renderer';
 
 type Periodo = 'proximos' | 'hoje' | 'mes' | 'todos';
 type Situacao = 'agendado' | 'no_patio' | 'concluido' | 'cancelado';
@@ -109,6 +114,14 @@ const SITUACAO: Record<Situacao, { label: string; icon: string; tone: string; aj
     tone: 'danger',
     ajuda: 'Agendamento cancelado. A vaga foi liberada.',
   },
+};
+
+/** Tom da pill na grade (classes globais .gts-pill). */
+const SITUACAO_TOM: Record<Situacao, GtsPillTone> = {
+  agendado: 'info',
+  no_patio: 'success',
+  concluido: 'neutral',
+  cancelado: 'danger',
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -347,21 +360,13 @@ export class AgendarPageComponent implements OnInit {
     return rows;
   });
 
-  readonly gridContext = computed<AgendarGridActionsContext>(() => ({
-    podeCriar: this.podeCriar,
-    podeCancelar: this.podeCancelar,
-    formatPlaca: (placa) => this.formatPlaca(placa),
-    agendarDeNovo: (row) => this.agendarDeNovo(row as Linha),
-    cancelar: (row) => this.cancelar(row as Linha),
-  }));
-
   readonly columnDefs = computed<ColDef<GridRow>[]>(() => [
     {
       headerName: 'Horário',
       field: 'hora',
       width: 96,
       minWidth: 88,
-      cellClass: 'ma-grid__hora',
+      cellClass: 'gts-grid__strong',
       valueGetter: (p: ValueGetterParams<GridRow>) =>
         ehGrupo(p.data) ? '' : ((p.data as Linha | undefined)?.hora ?? ''),
     },
@@ -370,7 +375,7 @@ export class AgendarPageComponent implements OnInit {
       field: 'placa',
       minWidth: 120,
       flex: 0.8,
-      cellClass: 'ma-grid__placa',
+      cellClass: 'gts-grid__key',
       valueGetter: (p: ValueGetterParams<GridRow>) => {
         if (ehGrupo(p.data)) return '';
         return this.formatPlaca((p.data as Linha | undefined)?.placa ?? '');
@@ -411,12 +416,11 @@ export class AgendarPageComponent implements OnInit {
         if (ehGrupo(p.data)) return '';
         const servicos = (p.data as Linha | undefined)?.servicos ?? [];
         if (!servicos.length) return '—';
-        return `<span class="servico">${servicos
+        // Classes globais (gts-grid.css): HTML em string não recebe o estilo encapsulado da página.
+        return `<span class="gts-grid__icon-list">${servicos
           .map(
-            (s, i) =>
-              `<span class="servico__item"><span class="material-symbols-outlined" aria-hidden="true">${SERVICO_INFO[s].icon}</span>${SERVICO_INFO[s].label}</span>${
-                i < servicos.length - 1 ? '<span class="servico__mais" aria-hidden="true">+</span>' : ''
-              }`,
+            (s) =>
+              `<span class="gts-grid__icon-text"><span class="material-symbols-outlined" aria-hidden="true">${SERVICO_INFO[s].icon}</span>${SERVICO_INFO[s].label}</span>`,
           )
           .join('')}</span>`;
       },
@@ -441,38 +445,44 @@ export class AgendarPageComponent implements OnInit {
         return `<span class="frete" data-frete="${a.frete}" title="${escapeHtml(title)}">${a.frete}</span>${pagador}`;
       },
     },
-    {
-      headerName: 'Situação',
-      field: 'situacao',
-      minWidth: 130,
-      flex: 0.9,
-      cellRenderer: (p: { data?: GridRow }) => {
-        if (ehGrupo(p.data)) return '';
-        const a = p.data as Linha | undefined;
-        if (!a) return '—';
-        const s = SITUACAO[a.situacao];
-        return `<span class="pill" data-tone="${s.tone}"><span class="material-symbols-outlined" aria-hidden="true">${s.icon}</span>${s.label}</span>`;
+    gtsPillColumn<GridRow>(
+      'Situação',
+      (row) => {
+        if (ehGrupo(row)) return null;
+        const sit = SITUACAO[(row as Linha).situacao];
+        return { label: sit.label, tone: SITUACAO_TOM[(row as Linha).situacao], icon: sit.icon };
       },
-    },
-    {
-      headerName: '',
-      colId: 'acoes',
-      width: 56,
-      maxWidth: 64,
-      sortable: false,
-      filter: false,
-      resizable: false,
-      cellClass: 'ma-grid__acoes no-print',
-      cellRenderer: AgendarGridActionsRenderer,
-    },
+      { colId: 'situacao', minWidth: 130, flex: 0.9 },
+    ),
+    gtsActionsColumn<GridRow>(
+      {
+        rowLabel: (row) => 'da placa ' + this.formatPlaca((row as Linha).placa),
+        actions: [
+          {
+            id: 'agendar-de-novo',
+            icon: 'event_repeat',
+            label: 'Agendar de novo esta placa',
+            overflow: true,
+            hidden: (row) => ehGrupo(row) || !this.podeCriar,
+            run: (row) => this.agendarDeNovo(row as Linha),
+          },
+          {
+            id: 'cancelar',
+            icon: 'event_busy',
+            label: 'Cancelar agendamento',
+            variant: 'danger',
+            overflow: true,
+            hidden: (row) =>
+              ehGrupo(row) || !this.podeCancelar || (row as Linha).situacao !== 'agendado',
+            run: (row) => this.cancelar(row as Linha),
+          },
+        ],
+      },
+      { cellClass: 'no-print' },
+    ),
   ]);
 
-  readonly defaultColDef: ColDef = {
-    sortable: false,
-    filter: false,
-    resizable: true,
-    suppressMovable: true,
-  };
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
 
   readonly gridOptions: GridOptions<GridRow> = {
     animateRows: false,
@@ -482,17 +492,40 @@ export class AgendarPageComponent implements OnInit {
     getRowHeight: (p) => (ehGrupo(p.data) ? 40 : 48),
     getRowId: (p) => String(p.data?.id ?? ''),
     getRowClass: (p) => {
-      if (ehGrupo(p.data)) {
-        return p.data.data === this.hoje ? 'ma-grid__grupo is-hoje' : 'ma-grid__grupo';
-      }
-      return (p.data as Linha | undefined)?.situacao === 'cancelado' ? 'is-cancel' : undefined;
+      if (ehGrupo(p.data)) return undefined;
+      return (p.data as Linha | undefined)?.situacao === 'cancelado' ? 'is-inativo' : undefined;
     },
     isFullWidthRow: (p: IsFullWidthRowParams<GridRow>) => ehGrupo(p.rowNode.data),
+    ...gtsZebraPorRegistro<GridRow>((r) => ehGrupo(r)),
+    // Ordenar pelo cabeçalho ordena dentro de cada dia; as linhas de dia mantêm a ordem cronológica.
+    postSortRows: ({ nodes }: PostSortRowsParams<GridRow>) => {
+      const ordemDias = this.grupos().map((g) => g.data);
+      const porDia = new Map<string, IRowNode<GridRow>[]>();
+      const cabecalhos = new Map<string, IRowNode<GridRow>>();
+      for (const n of nodes) {
+        const row = n.data;
+        if (!row) continue;
+        if (ehGrupo(row)) {
+          cabecalhos.set(row.data, n);
+        } else {
+          const lista = porDia.get(row.data) ?? [];
+          lista.push(n);
+          porDia.set(row.data, lista);
+        }
+      }
+      const ordenado: IRowNode<GridRow>[] = [];
+      for (const dia of ordemDias) {
+        const cab = cabecalhos.get(dia);
+        if (cab) ordenado.push(cab);
+        ordenado.push(...(porDia.get(dia) ?? []));
+      }
+      if (ordenado.length === nodes.length) nodes.splice(0, nodes.length, ...ordenado);
+    },
     fullWidthCellRenderer: (p: { data?: GridRow }) => {
       if (!ehGrupo(p.data)) return '';
       const g = p.data;
       const dataBr = g.data.split('-').reverse().join('/');
-      return `<div class="ma-grid__grupo-cell">${escapeHtml(g.titulo)} <span class="muted">· ${escapeHtml(dataBr)} · ${g.count} ${
+      return `<div class="gts-grid__group-row${g.data === this.hoje ? ' is-destaque' : ''}">${escapeHtml(g.titulo)} <span class="gts-grid__group-meta">· ${escapeHtml(dataBr)} · ${g.count} ${
         g.count === 1 ? 'agendamento' : 'agendamentos'
       }</span></div>`;
     },

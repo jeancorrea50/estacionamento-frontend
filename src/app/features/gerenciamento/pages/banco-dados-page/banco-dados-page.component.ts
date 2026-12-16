@@ -1,17 +1,37 @@
-import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
+import {
+  Component,
+  HostListener,
+  LOCALE_ID,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AgGridAngular } from 'ag-grid-angular';
 import {
   type ColDef,
+  type GridApi,
   type GridOptions,
   type GridSizeChangedEvent,
   type ICellRendererParams,
   type ValueGetterParams,
 } from 'ag-grid-community';
-import { GTS_GRID_LOCALE_PT, injectGtsGridTheme } from '../../../../shared/grid';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsGridOptions,
+  gtsPillColumn,
+  injectGtsGridTheme,
+  type GtsPill,
+} from '../../../../shared/grid';
 import { Observable, Subscription, forkJoin, merge, of } from 'rxjs';
 import {
   catchError,
@@ -40,6 +60,7 @@ import {
   type BancoDadosConexao,
   type BancoDadosConexaoEstacionamento,
   type BancoDadosConexaoFormPayload,
+  type BancoDadosConexaoMigration,
   type BancoDadosConexaoOpcoes,
   type EstacionamentoSelect,
   type EstacionamentoTenantStatus,
@@ -54,24 +75,29 @@ import { BdAtividadeComponent } from './abas/bd-atividade.component';
 import { BdBackupsComponent } from './abas/bd-backups.component';
 import { BdMigracoesComponent } from './abas/bd-migracoes.component';
 import { BdVisaoGeralComponent } from './abas/bd-visao-geral.component';
-import {
-  BdConexoesGridActionsRenderer,
-  type BdConexoesGridContext,
-} from './bd-conexoes-grid-actions.renderer';
-import {
-  BdEstacsGridActionsRenderer,
-  BdEstacsTenantStatusRenderer,
-  type BdEstacsGridContext,
-  type TenantStatusVm,
-} from './bd-estacs-grid-actions.renderer';
 
-function escapeHtml(v: unknown): string {
-  return String(v ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+/** Situação do estacionamento no banco do tenant (coluna "No tenant"). */
+export type TenantEstado = 'carregando' | 'ok' | 'ausente' | 'inacessivel' | 'erro';
+
+export interface TenantStatusVm {
+  estado: TenantEstado;
+  mensagem: string;
+}
+
+const TENANT_PILL: Record<TenantEstado, GtsPill> = {
+  carregando: { label: 'Verificando...', tone: 'neutral' },
+  ok: { label: 'OK', tone: 'success' },
+  ausente: { label: 'Ausente', tone: 'warning' },
+  inacessivel: { label: 'Banco inacessível', tone: 'danger' },
+  erro: { label: 'Erro', tone: 'danger' },
+};
+
+function tenantPill(st: TenantStatusVm | undefined): GtsPill | null {
+  return st ? TENANT_PILL[st.estado] : null;
+}
+
+function simNaoPill(ativo: boolean | null | undefined): GtsPill {
+  return ativo ? { label: 'Sim', tone: 'success' } : { label: 'Não', tone: 'danger' };
 }
 
 const ABAS: ReadonlyArray<{ id: AbaBancoDados; rotulo: string }> = [
@@ -103,6 +129,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   private readonly estacionamentoApi = inject(EstacionamentoService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
+  private readonly locale = inject(LOCALE_ID);
   private readonly fb = inject(FormBuilder);
   private formWatchSub?: Subscription;
   private sugerirSub?: Subscription;
@@ -122,41 +149,29 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
   readonly opcoes = signal<BancoDadosConexaoOpcoes | null>(null);
   readonly catalogoEstacionamentos = signal<EstacionamentoSelect[]>([]);
 
-  /* ---------- AG Grid (mesmo padrão do agendar-page) ---------- */
-  /** Tema padrão das grades (shared/grid). */
+  /* ---------- Grades padrão (shared/grid) ---------- */
   readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
 
   /** Filtro rápido (campo de busca acima da grade). */
   readonly filtroRapido = signal('');
-
-  readonly conexoesGridContext: BdConexoesGridContext = {
-    migrandoId: () => this.migrandoId(),
-    limpandoId: () => this.limpandoId(),
-    excluindoId: () => this.excluindoId(),
-    podeExcluirBanco: (item) => this.podeExcluirBanco(item),
-    editar: (item) => this.openEditar(item),
-    estacionamentos: (item) => this.openEstacionamentos(item),
-    migrations: (item) => this.openMigrations(item),
-    migrar: (item) => this.migrarConexao(item),
-    transferir: (item) => this.openTransferir(item),
-    limpar: (item) => this.limparDados(item),
-    excluir: (item) => this.excluirBanco(item),
-  };
 
   readonly conexoesColumnDefs: ColDef<BancoDadosConexao>[] = [
     {
       headerName: 'Nome',
       field: 'nome',
       flex: 1.3,
-      minWidth: 110,
+      minWidth: 140,
       wrapText: true,
       autoHeight: true,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
     },
     {
       headerName: 'Ambiente',
       colId: 'ambiente',
       flex: 0.9,
-      minWidth: 105,
+      minWidth: 120,
       valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
         p.data ? this.ambienteLabel[p.data.ambiente] || String(p.data.ambiente) : '',
     },
@@ -164,15 +179,17 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
       headerName: 'Host / Database',
       colId: 'servidor',
       flex: 1.7,
-      minWidth: 150,
+      minWidth: 170,
       wrapText: true,
       autoHeight: true,
       valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
         p.data ? `${this.hostPorta(p.data)} ${p.data.nomeBanco ?? ''}`.trim() : '',
+      tooltipValueGetter: (p) =>
+        p.data ? `${this.hostPorta(p.data)} · ${p.data.nomeBanco ?? ''}` : null,
       cellRenderer: (p: ICellRendererParams<BancoDadosConexao>) =>
         p.data
-          ? `<span class="bd-grid__host">${escapeHtml(this.hostPorta(p.data))}</span>` +
-            `<span class="bd-grid__db">${escapeHtml(p.data.nomeBanco)}</span>`
+          ? `<span>${gtsEscapeHtml(gtsDash(this.hostPorta(p.data)))}</span>` +
+            `<span class="gts-grid__mono gts-grid__muted">${gtsEscapeHtml(gtsDash(p.data.nomeBanco))}</span>`
           : '',
       cellClass: 'bd-grid__servidor',
     },
@@ -180,7 +197,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
       headerName: 'Tipo',
       colId: 'tipo',
       flex: 0.8,
-      minWidth: 90,
+      minWidth: 100,
       valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
         p.data ? this.tipoLabel[p.data.tipoBanco] || String(p.data.tipoBanco) : '',
     },
@@ -188,9 +205,10 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
       headerName: 'Estac.',
       headerTooltip: 'Estacionamentos vinculados',
       colId: 'estacionamentos',
-      width: 78,
-      minWidth: 70,
-      cellClass: 'bd-grid__num',
+      width: 84,
+      minWidth: 80,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
       valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
         p.data?.quantidadeEstacionamentos ?? p.data?.estacionamentos?.length ?? 0,
     },
@@ -198,26 +216,25 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
       headerName: 'Migr.',
       headerTooltip: 'Migrations registradas',
       colId: 'migrations',
-      width: 76,
-      minWidth: 70,
-      cellClass: 'bd-grid__num',
+      width: 84,
+      minWidth: 80,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
       valueGetter: (p: ValueGetterParams<BancoDadosConexao>) => p.data?.migration?.length ?? 0,
     },
-    {
-      headerName: 'Ativo',
+    gtsPillColumn<BancoDadosConexao>('Ativo', (r) => simNaoPill(r.ativo), {
       colId: 'ativo',
-      width: 78,
-      minWidth: 70,
-      valueGetter: (p: ValueGetterParams<BancoDadosConexao>) => (p.data?.ativo ? 'Sim' : 'Não'),
-    },
+      width: 96,
+      minWidth: 90,
+    }),
     {
       headerName: 'Criado por',
       colId: 'criadoPor',
       flex: 0.9,
-      minWidth: 90,
+      minWidth: 110,
       wrapText: true,
       autoHeight: true,
-      cellClass: 'bd-grid__meta',
+      cellClass: 'gts-grid__muted',
       valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
         this.labelAutor(p.data?.criadoPorNome, p.data?.criadoPorUsuarioId),
     },
@@ -225,91 +242,153 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
       headerName: 'Alterado por',
       colId: 'alteradoPor',
       flex: 0.9,
-      minWidth: 90,
+      minWidth: 110,
       wrapText: true,
       autoHeight: true,
-      cellClass: 'bd-grid__meta',
+      cellClass: 'gts-grid__muted',
       valueGetter: (p: ValueGetterParams<BancoDadosConexao>) =>
         this.labelAutor(p.data?.alteradoPorNome, p.data?.alteradoPorUsuarioId),
     },
-    {
-      headerName: 'Ações',
-      colId: 'acoes',
-      pinned: 'right',
-      width: 64,
-      minWidth: 64,
-      maxWidth: 64,
-      sortable: false,
-      resizable: false,
-      suppressHeaderMenuButton: true,
-      getQuickFilterText: () => '',
-      cellRenderer: BdConexoesGridActionsRenderer,
-    },
+    gtsActionsColumn<BancoDadosConexao>(
+      {
+        rowLabel: (r) => 'da conexão ' + r.nome,
+        actions: [
+          {
+            id: 'editar',
+            icon: 'edit',
+            label: 'Editar',
+            display: 'text',
+            variant: 'primary',
+            run: (r) => this.openEditar(r),
+          },
+          {
+            id: 'estacionamentos',
+            icon: 'local_parking',
+            label: 'Estacionamentos',
+            display: 'text',
+            run: (r) => this.openEstacionamentos(r),
+          },
+          {
+            id: 'migrations',
+            icon: 'history',
+            label: 'Migrations',
+            overflow: true,
+            run: (r) => this.openMigrations(r),
+          },
+          {
+            id: 'migrar',
+            icon: 'upgrade',
+            label: (r) =>
+              this.migrandoId() === r.id
+                ? 'Migrando...'
+                : r.tipoBanco === 1
+                  ? 'Migrar'
+                  : 'Migrar (somente SQL Server)',
+            overflow: true,
+            disabled: (r) => r.tipoBanco !== 1 || this.migrandoId() === r.id,
+            run: (r) => this.migrarConexao(r),
+          },
+          {
+            id: 'transferir',
+            icon: 'swap_horiz',
+            label: (r) => (r.tipoBanco === 1 ? 'Transferir' : 'Transferir (somente SQL Server)'),
+            overflow: true,
+            disabled: (r) => r.tipoBanco !== 1,
+            run: (r) => this.openTransferir(r),
+          },
+          {
+            id: 'limpar',
+            icon: 'cleaning_services',
+            label: (r) => (this.limpandoId() === r.id ? 'Limpando...' : 'Limpar dados'),
+            variant: 'danger',
+            overflow: true,
+            // Regra existente: limpeza só para SQL Server.
+            hidden: (r) => r.tipoBanco !== 1,
+            disabled: (r) => this.limpandoId() === r.id,
+            run: (r) => this.limparDados(r),
+          },
+          {
+            id: 'excluir',
+            icon: 'delete_forever',
+            label: (r) => (this.excluindoId() === r.id ? 'Excluindo...' : 'Excluir'),
+            variant: 'danger',
+            overflow: true,
+            // Regra existente: exclusão só em Desenvolvimento/Homologação.
+            hidden: (r) => !this.podeExcluirBanco(r),
+            disabled: (r) => this.excluindoId() === r.id,
+            run: (r) => this.excluirBanco(r),
+          },
+        ],
+      },
+      { getQuickFilterText: () => '' },
+    ),
   ];
 
-  readonly defaultColDef: ColDef = {
-    sortable: true,
-    filter: false,
-    resizable: true,
-    suppressMovable: true,
-  };
-
-  readonly conexoesGridOptions: GridOptions<BancoDadosConexao> = {
-    animateRows: false,
-    suppressCellFocus: true,
-    headerHeight: 40,
-    rowHeight: 46,
-    pagination: true,
-    paginationPageSize: 10,
-    paginationPageSizeSelector: [5, 10, 20, 50],
-    localeText: { ...GTS_GRID_LOCALE_PT, noRowsToShow: 'Nenhuma conexão para exibir.' },
-    getRowId: (p) => String(p.data.id),
-    tooltipShowDelay: 300,
-  };
+  readonly conexoesGridOptions: GridOptions<BancoDadosConexao> = gtsGridOptions<BancoDadosConexao>(
+    { emptyMessage: 'Nenhuma conexão para exibir.' },
+    {
+      getRowId: (p) => String(p.data.id),
+      onGridSizeChanged: (e) => {
+        this.onConexoesGridSizeChanged(e);
+        if (e.clientWidth > 0) e.api.sizeColumnsToFit();
+      },
+    },
+  );
 
   /* ---------- Situação do estacionamento no banco do tenant ---------- */
   /** estacionamentoId → situação no tenant (consultada ao abrir o modal). */
   readonly tenantStatus = signal<Record<number, TenantStatusVm>>({});
   readonly sincronizandoTenantId = signal<number | null>(null);
   private tenantStatusSub?: Subscription;
+  private estacsGridApi?: GridApi<BancoDadosConexaoEstacionamento>;
 
-  readonly estacsGridContext: BdEstacsGridContext = {
-    salvandoVinculo: () => this.salvandoVinculo(),
-    excluindoTudoId: () => this.excluindoTudoId(),
-    sincronizandoTenantId: () => this.sincronizandoTenantId(),
-    tenantStatus: (id) => this.tenantStatus()[id],
-    editar: (e) => this.openEditarVinculo(e),
-    excluirTudo: (e) => this.abrirExcluirTudo(e),
-    sincronizar: (e) => this.sincronizarTenant(e),
-  };
+  /** A pill "No tenant" é calculada no refresh da célula: reflete a consulta assíncrona. */
+  protected readonly refreshTenantCells = effect(() => {
+    this.tenantStatus();
+    const api = this.estacsGridApi;
+    if (api && !api.isDestroyed()) api.refreshCells({ columns: ['tenant'], force: true });
+  });
+
+  /** Ações do modal Estacionamentos ficam bloqueadas durante qualquer operação em andamento. */
+  private estacsOcupado(): boolean {
+    return (
+      this.salvandoVinculo() || this.excluindoTudoId() != null || this.sincronizandoTenantId() != null
+    );
+  }
 
   readonly estacsColumnDefs: ColDef<BancoDadosConexaoEstacionamento>[] = [
-    { headerName: 'Id', field: 'estacionamentoId', width: 72, minWidth: 64, cellClass: 'bd-grid__num' },
+    {
+      headerName: 'Id',
+      field: 'estacionamentoId',
+      width: 80,
+      minWidth: 72,
+      cellClass: ['gts-grid__num', 'gts-grid__key'],
+      headerClass: 'gts-grid__th-right',
+    },
     {
       headerName: 'Descrição',
       colId: 'descricao',
       flex: 1.4,
-      minWidth: 130,
+      minWidth: 140,
       wrapText: true,
       autoHeight: true,
       valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
-        p.data?.descricao || p.data?.codExportacao || '',
+        gtsDash(p.data?.descricao || p.data?.codExportacao),
     },
     {
       headerName: 'Fantasia',
       colId: 'fantasia',
       flex: 1,
-      minWidth: 100,
+      minWidth: 110,
       wrapText: true,
       autoHeight: true,
-      valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
-        p.data?.fantasia || '—',
+      valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) => gtsDash(p.data?.fantasia),
     },
     {
       headerName: 'Cidade',
       colId: 'cidade',
       flex: 1,
-      minWidth: 100,
+      minWidth: 110,
       wrapText: true,
       autoHeight: true,
       valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
@@ -318,51 +397,156 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     {
       headerName: 'Isolamento',
       colId: 'isolamento',
-      width: 110,
-      minWidth: 96,
+      width: 120,
+      minWidth: 110,
       valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
         p.data ? this.isolationLabel[p.data.isolationMode] || String(p.data.isolationMode) : '',
     },
-    {
-      headerName: 'Ativo',
+    gtsPillColumn<BancoDadosConexaoEstacionamento>('Ativo', (r) => simNaoPill(r.ativo), {
       colId: 'ativo',
-      width: 76,
-      minWidth: 68,
-      valueGetter: (p: ValueGetterParams<BancoDadosConexaoEstacionamento>) =>
-        p.data?.ativo ? 'Sim' : 'Não',
+      width: 96,
+      minWidth: 90,
+    }),
+    gtsPillColumn<BancoDadosConexaoEstacionamento>(
+      'No tenant',
+      (r) => tenantPill(this.tenantStatus()[r.estacionamentoId]),
+      {
+        colId: 'tenant',
+        headerTooltip: 'Estacionamento existe no banco do tenant?',
+        width: 160,
+        minWidth: 140,
+        tooltipValueGetter: (p) =>
+          p.data ? this.tenantStatus()[p.data.estacionamentoId]?.mensagem || null : null,
+      },
+    ),
+    gtsActionsColumn<BancoDadosConexaoEstacionamento>({
+      rowLabel: (r) => 'do estacionamento ' + (r.descricao || r.estacionamentoId),
+      mode: 'inline',
+      actions: [
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          display: 'text',
+          variant: 'primary',
+          disabled: () => this.estacsOcupado(),
+          run: (r) => this.openEditarVinculo(r),
+        },
+        {
+          id: 'sincronizar',
+          icon: 'sync',
+          label: (r) =>
+            this.sincronizandoTenantId() === r.estacionamentoId
+              ? 'Sincronizando...'
+              : 'Sincronizar no tenant',
+          variant: 'accent',
+          // Só faz sentido quando o estacionamento está ausente no banco do tenant.
+          disabled: (r) =>
+            this.estacsOcupado() || this.tenantStatus()[r.estacionamentoId]?.estado !== 'ausente',
+          run: (r) => this.sincronizarTenant(r),
+        },
+        {
+          id: 'excluirTudo',
+          icon: 'delete_forever',
+          label: (r) =>
+            this.excluindoTudoId() === r.estacionamentoId ? 'Excluindo...' : 'Excluir tudo',
+          display: 'text',
+          variant: 'danger',
+          disabled: () => this.estacsOcupado(),
+          run: (r) => this.abrirExcluirTudo(r),
+        },
+      ],
+    }),
+  ];
+
+  readonly estacsGridOptions: GridOptions<BancoDadosConexaoEstacionamento> =
+    gtsGridOptions<BancoDadosConexaoEstacionamento>(
+      { emptyMessage: 'Nenhum estacionamento vinculado.' },
+      {
+        pagination: false,
+        domLayout: 'autoHeight',
+        suppressColumnVirtualisation: true,
+        getRowId: (p) => p.data.codExportacao,
+        onGridReady: (e) => {
+          this.estacsGridApi = e.api;
+        },
+      },
+    );
+
+  /** Migrations do perfil (modal "Migrations"): lista curta, ordenada por atualização. */
+  readonly migrationsColumnDefs: ColDef<BancoDadosConexaoMigration>[] = [
+    {
+      headerName: 'Migration',
+      field: 'migrationName',
+      flex: 1.6,
+      minWidth: 200,
+      wrapText: true,
+      autoHeight: true,
+      cellClass: ['gts-grid__mono', 'gts-grid__key'],
+      tooltipField: 'migrationName',
     },
     {
-      headerName: 'No tenant',
-      headerTooltip: 'Estacionamento existe no banco do tenant?',
-      colId: 'tenant',
+      headerName: 'Ambiente',
+      colId: 'ambiente',
+      width: 130,
+      minWidth: 120,
+      valueGetter: (p) =>
+        p.data ? this.ambienteLabel[p.data.ambiente] || String(p.data.ambiente) : '',
+    },
+    gtsPillColumn<BancoDadosConexaoMigration>('Status', (m) => this.migrationPill(m), {
+      colId: 'status',
       width: 140,
       minWidth: 120,
-      sortable: false,
-      cellRenderer: BdEstacsTenantStatusRenderer,
+    }),
+    {
+      headerName: 'Criação',
+      field: 'dataCriacao',
+      width: 140,
+      minWidth: 130,
+      valueFormatter: (p) => this.dataHora(p.value as string | null | undefined),
     },
     {
-      headerName: 'Ações',
-      colId: 'acoes',
-      pinned: 'right',
-      width: 286,
-      minWidth: 286,
-      sortable: false,
-      resizable: false,
-      suppressHeaderMenuButton: true,
-      cellRenderer: BdEstacsGridActionsRenderer,
+      headerName: 'Última atualização',
+      field: 'dataUltimaAtualizacao',
+      width: 150,
+      minWidth: 140,
+      valueFormatter: (p) => this.dataHora(p.value as string | null | undefined),
+    },
+    {
+      headerName: 'Aplicação',
+      field: 'dataAplicacao',
+      width: 140,
+      minWidth: 130,
+      valueFormatter: (p) => this.dataHora(p.value as string | null | undefined),
+    },
+    {
+      headerName: 'Detalhe falha',
+      field: 'detalheFalhaJson',
+      flex: 1.2,
+      minWidth: 180,
+      cellClass: ['gts-grid__mono', 'gts-grid__muted'],
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => p.data?.detalheFalhaJson || null,
     },
   ];
 
-  readonly estacsGridOptions: GridOptions<BancoDadosConexaoEstacionamento> = {
-    animateRows: false,
-    suppressCellFocus: true,
-    headerHeight: 38,
-    rowHeight: 44,
-    domLayout: 'autoHeight',
-    suppressColumnVirtualisation: true,
-    localeText: { ...GTS_GRID_LOCALE_PT, noRowsToShow: 'Nenhum estacionamento vinculado.' },
-    getRowId: (p) => p.data.codExportacao,
-  };
+  readonly migrationsGridOptions: GridOptions<BancoDadosConexaoMigration> =
+    gtsGridOptions<BancoDadosConexaoMigration>(
+      { emptyMessage: 'Nenhuma migration registrada para este perfil.' },
+      { getRowId: (p) => String(p.data.id) },
+    );
+
+  private migrationPill(m: BancoDadosConexaoMigration): GtsPill {
+    const label = m.statusDescricao || this.statusMigrationLabelOf(m.status);
+    if (m.status === 3) return { label, tone: 'success' };
+    if (m.status === 4) return { label, tone: 'danger' };
+    if (m.status === 1 || m.status === 2) return { label, tone: 'warning' };
+    return { label, tone: 'neutral' };
+  }
+
+  private dataHora(v: string | null | undefined): string {
+    return v ? formatDate(v, 'dd/MM/yyyy HH:mm', this.locale) : '—';
+  }
 
   /** Esconde colunas secundárias quando a própria grade fica estreita (evita rolagem horizontal). */
   onConexoesGridSizeChanged(e: GridSizeChangedEvent<BancoDadosConexao>): void {

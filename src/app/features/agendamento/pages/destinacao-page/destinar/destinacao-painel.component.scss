@@ -32,14 +32,6 @@
   font-weight: 400;
 }
 
-.tone-warn {
-  color: var(--dst-warning);
-}
-
-.tone-ok {
-  color: var(--dst-success, #36c98f);
-}
-
 .is-spinning {
   animation: dst-spin 0.9s linear infinite;
 }
@@ -165,13 +157,13 @@
 
 // Período
 .periodo {
-  min-width: 0; // deixa a .table-scroll rolar em vez de esticar a página
+  min-width: 0; // deixa a grade rolar em vez de esticar a página
   border: 1px solid var(--dst-border);
   border-radius: var(--dst-radius-ctl);
   background: var(--dst-table);
   overflow: hidden;
 
-  &.is-paused .data-table {
+  &.is-paused .gts-grid {
     opacity: 0.6;
   }
 }
@@ -227,73 +219,19 @@
   }
 }
 
-.payer {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.payer__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// Tabela: grade densa com rolagem horizontal no estreito (CLAUDE.md › Mobile)
-.table-scroll {
-  position: relative; // contém o .sr-only absoluto dentro da rolagem
-  overflow-x: auto;
-}
-
-.data-table {
-  min-width: 680px;
-
-  th,
-  td {
-    white-space: nowrap;
+// Grade de horários do período (shared/grid): tons e rodapé "Total por dia" (células fora do escopo → ::ng-deep).
+:host ::ng-deep .gts-grid {
+  .dst-grid-warn {
+    color: var(--dst-warning);
   }
 
-  thead th {
-    background: var(--dst-table-head);
+  .dst-grid-ok {
+    color: var(--dst-success, #36c98f);
   }
 
-  tbody tr:hover td {
-    background: var(--dst-row-hover);
-  }
-
-  tbody tr.is-paused td:not(.actions) {
-    opacity: 0.55;
-  }
-
-  tfoot th,
-  tfoot td {
-    padding: 8px 12px;
+  .ag-row.dst-grid-total {
     font-size: 12px;
-    font-weight: 400;
     color: var(--dst-muted);
-    text-align: left;
-    text-transform: none;
-    letter-spacing: 0;
-    border-top: 1px solid var(--dst-border);
-  }
-
-  .num {
-    text-align: right !important;
-    white-space: nowrap;
-    vertical-align: middle;
-  }
-
-  td,
-  th {
-    vertical-align: middle;
-  }
-
-  .actions {
-    width: 1%;
-    white-space: nowrap;
-    text-align: right;
   }
 }
 

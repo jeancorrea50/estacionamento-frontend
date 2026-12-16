@@ -1,9 +1,28 @@
-import { CommonModule, DatePipe } from '@angular/common';
-import { Component, Input, OnChanges, OnInit, SimpleChanges, inject, signal } from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
+import {
+  Component,
+  Input,
+  LOCALE_ID,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
 import { forkJoin, of, Subject } from 'rxjs';
 import { catchError, finalize, takeUntil } from 'rxjs/operators';
 import { ToastService } from '../../../../core/api/services/toast.service';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 import {
   PeriodoDataPickerComponent,
   type PeriodoDataSelecionado,
@@ -43,7 +62,7 @@ function parseIsoDateLocal(iso: string): Date | null {
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    DatePipe,
+    AgGridAngular,
     PeriodoDataPickerComponent,
     TransportadoraLookupFieldComponent,
   ],
@@ -54,6 +73,7 @@ export class VagaReservaPanelComponent implements OnInit, OnChanges {
   private readonly api = inject(VagaDisponibilidadeService);
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
+  private readonly locale = inject(LOCALE_ID);
 
   @Input() podeGerenciar = false;
   /** Quando true, omite título externo (uso dentro de modal). */
@@ -92,6 +112,100 @@ export class VagaReservaPanelComponent implements OnInit, OnChanges {
     { value: 2, label: 'Vespertino' },
     { value: 3, label: 'Noturno' },
   ];
+
+  /* ---------- Grade de reservas (shared/grid) — lista inteira no cliente ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly reservasDefaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly reservasGridOptions = gtsGridOptions<VagaReservaTransportadoraItem>(
+    { emptyMessage: 'Nenhuma reserva cadastrada.', pageSize: 5 },
+    {
+      domLayout: 'autoHeight',
+      paginationPageSizeSelector: [5, 10, 20, 50],
+      getRowId: (p) => String(p.data.id),
+      rowClassRules: { 'is-inativo': (p) => !!p.data && !p.data.ativo },
+    },
+  );
+  /** Coluna "Ações" só para quem gerencia (recalculada em `ngOnChanges`). */
+  reservasColumnDefs: ColDef<VagaReservaTransportadoraItem>[] = this.montarColunasReservas();
+
+  private montarColunasReservas(): ColDef<VagaReservaTransportadoraItem>[] {
+    const colunas: ColDef<VagaReservaTransportadoraItem>[] = [
+      {
+        headerName: 'Transportadora',
+        flex: 2,
+        minWidth: 170,
+        valueGetter: (p) => p.data?.transportadoraNome || (p.data?.avulso ? 'Avulso' : ''),
+        valueFormatter: (p) => gtsDash(p.value),
+        tooltipValueGetter: (p) => gtsDash(p.value),
+      },
+      {
+        headerName: 'Modalidade',
+        field: 'modalidadeLabel',
+        flex: 1,
+        minWidth: 120,
+        valueFormatter: (p) => gtsDash(p.value),
+      },
+      {
+        headerName: 'Qtd',
+        field: 'quantidade',
+        width: 80,
+        minWidth: 70,
+        cellClass: 'gts-grid__num',
+        headerClass: 'gts-grid__th-right',
+        valueFormatter: (p) => gtsDash(p.value),
+      },
+      {
+        headerName: 'Vigência',
+        colId: 'vigencia',
+        flex: 1,
+        minWidth: 170,
+        valueGetter: (p) => p.data?.dataInicio ?? '',
+        valueFormatter: (p) => this.formatarVigencia(p.data),
+      },
+      {
+        headerName: 'Recorrência',
+        field: 'periodicidadeLabel',
+        flex: 1,
+        minWidth: 120,
+        valueFormatter: (p) => gtsDash(p.value),
+      },
+      {
+        headerName: 'Período',
+        field: 'periodoDiaLabel',
+        flex: 1,
+        minWidth: 100,
+        valueFormatter: (p) => gtsDash(p.value),
+      },
+      gtsPillColumn<VagaReservaTransportadoraItem>('Situação', (r) =>
+        r.ativo ? { label: 'Ativa', tone: 'success' } : { label: 'Inativa', tone: 'neutral' },
+      ),
+    ];
+    if (this.podeGerenciar) {
+      colunas.push(
+        gtsActionsColumn<VagaReservaTransportadoraItem>({
+          rowLabel: (r) => 'reserva ' + r.id,
+          actions: [
+            {
+              id: 'inativar',
+              icon: 'block',
+              label: 'Inativar',
+              display: 'text',
+              variant: 'danger',
+              disabled: (r) => !r.ativo,
+              run: (r) => this.inativar(r.id),
+            },
+          ],
+        }),
+      );
+    }
+    return colunas;
+  }
+
+  private formatarVigencia(r: VagaReservaTransportadoraItem | undefined): string {
+    if (!r?.dataInicio) return '—';
+    const ini = formatDate(r.dataInicio, 'dd/MM/yyyy', this.locale);
+    return r.dataFim ? `${ini} — ${formatDate(r.dataFim, 'dd/MM/yyyy', this.locale)}` : ini;
+  }
 
   readonly form = this.fb.nonNullable.group({
     transportadoraId: [0, [Validators.min(1)]],
@@ -136,6 +250,9 @@ export class VagaReservaPanelComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['podeGerenciar']) {
+      this.reservasColumnDefs = this.montarColunasReservas();
+    }
     if (changes['podeGerenciar'] && !this.podeGerenciar) {
       this.form.disable({ emitEvent: false });
     } else if (changes['podeGerenciar'] && this.podeGerenciar) {

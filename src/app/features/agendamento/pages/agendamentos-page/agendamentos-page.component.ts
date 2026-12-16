@@ -1,15 +1,44 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  TemplateRef,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription, of } from 'rxjs';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, ICellRendererParams } from 'ag-grid-community';
 import { catchError, finalize, map } from 'rxjs/operators';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import { ToastService } from '../../../../core/api/services/toast.service';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsGridOptions,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
+import {
+  GtsGridTemplateRenderer,
+  type GtsGridTemplateContext,
+  type GtsGridTemplateParams,
+} from '../../../../shared/grid';
 import { EstacionamentoService } from '../../../cadastro/services/estacionamento.service';
 import { formatTelefone } from '../../../cadastro/directives/telefone-format.directive';
 import { formatPlacaDisplay } from '../../../cadastro/utils/placa-br';
@@ -94,6 +123,7 @@ const horaAtualHHmm = (): string => new Date().toTimeString().slice(0, 5);
     RouterLink,
     AgendamentoNovoModalComponent,
     TransportadoraLookupFieldComponent,
+    AgGridAngular,
   ],
   templateUrl: './agendamentos-page.component.html',
   styleUrls: ['./agendamentos-page.component.scss', './painel-patio.scss'],
@@ -282,6 +312,218 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   readonly gerandoReciboId = signal<number | null>(null);
   readonly exportando = signal(false);
 
+  /* ---------- Grades (shared/grid) ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+
+  @ViewChild('tlHoraTpl', { static: true })
+  private tlHoraTpl?: TemplateRef<GtsGridTemplateContext<LinhaTempo>>;
+  @ViewChild('tlBarTpl', { static: true })
+  private tlBarTpl?: TemplateRef<GtsGridTemplateContext<LinhaTempo>>;
+
+  /** Linha do tempo: lista curta sem paginação (ordem cronológica até o usuário ordenar). */
+  readonly timelineDefaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly timelineGridOptions = gtsGridOptions<LinhaTempo>(
+    {},
+    {
+      pagination: false,
+      domLayout: 'autoHeight',
+      rowHeight: 44,
+      enableCellTextSelection: false,
+      getRowId: (p) => p.data.key,
+      rowClassRules: {
+        'tl-row--agora': (p) => !!p.data?.agora,
+        'tl-row--passou': (p) => !!p.data?.passou,
+        'tl-row--vazio': (p) => !!p.data?.vazio,
+      },
+    },
+  );
+  readonly timelineColumnDefs: ColDef<LinhaTempo>[] = [
+    {
+      headerName: 'Horário',
+      colId: 'horario',
+      width: 190,
+      minWidth: 170,
+      valueGetter: (p) => (p.data ? `${p.data.inicio}–${p.data.fim}` : ''),
+      cellRenderer: GtsGridTemplateRenderer,
+      cellRendererParams: {
+        template: () => this.tlHoraTpl,
+      } satisfies GtsGridTemplateParams<LinhaTempo>,
+    },
+    {
+      headerName: 'Ocupação',
+      colId: 'ocupacao',
+      flex: 1,
+      minWidth: 200,
+      valueGetter: (p) => p.data?.pct ?? null,
+      cellRenderer: GtsGridTemplateRenderer,
+      cellRendererParams: {
+        template: () => this.tlBarTpl,
+      } satisfies GtsGridTemplateParams<LinhaTempo>,
+    },
+    {
+      headerName: 'Agend.',
+      field: 'agendados',
+      width: 100,
+      minWidth: 90,
+      cellClass: 'gts-grid__num tl-num',
+      headerClass: 'gts-grid__th-right',
+    },
+    {
+      headerName: 'No pátio',
+      field: 'noPatio',
+      width: 100,
+      minWidth: 90,
+      cellClass: 'gts-grid__num tl-num',
+      headerClass: 'gts-grid__th-right',
+    },
+    {
+      headerName: 'Livres',
+      field: 'livres',
+      width: 110,
+      minWidth: 100,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      cellRenderer: (p: ICellRendererParams<LinhaTempo>) =>
+        p.data
+          ? `<span><strong>${p.data.livres}</strong><span class="gts-grid__muted">/${p.data.capacidade}</span></span>`
+          : '',
+    },
+  ];
+
+  /** Veículos agendados: paginação pela API (rodapé da tela). */
+  private listaApi?: GridApi<AgendamentoSearchItem>;
+  readonly listaDefaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly listaGridOptions = gtsServerPagedGridOptions<AgendamentoSearchItem>(
+    { emptyMessage: 'Nenhum agendamento encontrado.' },
+    {
+      getRowId: (p) => String(p.data.id),
+      onGridReady: (e) => {
+        this.listaApi = e.api;
+        this.atualizarGradeLista();
+      },
+      onGridPreDestroyed: () => (this.listaApi = undefined),
+    },
+  );
+  readonly listaColumnDefs: ColDef<AgendamentoSearchItem>[] = [
+    {
+      headerName: 'ID',
+      field: 'id',
+      width: 90,
+      minWidth: 80,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+    },
+    {
+      headerName: 'Placa',
+      field: 'placaVeiculo',
+      width: 120,
+      minWidth: 110,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => this.formatPlaca(p.value),
+    },
+    {
+      headerName: 'Motorista',
+      field: 'nomeMotorista',
+      flex: 1.4,
+      minWidth: 160,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => (p.value ? String(p.value) : null),
+    },
+    {
+      headerName: 'Telefone',
+      colId: 'telefone',
+      field: 'celularMotorista',
+      width: 150,
+      minWidth: 140,
+      valueFormatter: (p) => this.formatCelularMotorista(p.value),
+    },
+    {
+      headerName: 'Transportadora',
+      colId: 'transportadora',
+      field: 'nomeTransportadora',
+      flex: 1.6,
+      minWidth: 200,
+      cellRenderer: (p: ICellRendererParams<AgendamentoSearchItem>) => {
+        const r = p.data;
+        if (!r) return '';
+        const nome = gtsEscapeHtml(gtsDash(r.nomeTransportadora));
+        if (r.tipoPagador !== 2) return nome;
+        const pagador = gtsEscapeHtml(r.pagadorNome || 'terceiro');
+        return `<span class="gts-grid__icon-list"><span>${nome}</span><span class="gts-pill" data-tone="info">Paga: ${pagador}</span></span>`;
+      },
+      tooltipValueGetter: (p) =>
+        p.data?.tipoPagador === 2
+          ? `Fatura para ${p.data.pagadorNome || 'terceiro'}; vaga e movimento da transportadora`
+          : p.data?.nomeTransportadora || null,
+    },
+    {
+      headerName: 'Data agendada',
+      field: 'dataHoraEntrada',
+      width: 170,
+      minWidth: 160,
+      valueFormatter: (p) => this.formatDateTime(p.value),
+    },
+    gtsPillColumn<AgendamentoSearchItem>(
+      'Status',
+      (r) => ({ label: this.statusLabel(r.status), tone: 'info' }),
+      { minWidth: 120 },
+    ),
+    {
+      headerName: 'Observação',
+      field: 'observacao',
+      flex: 1.4,
+      minWidth: 160,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => (p.value ? String(p.value) : null),
+    },
+    gtsActionsColumn<AgendamentoSearchItem>({
+      rowLabel: (r) => 'agendamento ' + r.id,
+      actions: [
+        {
+          id: 'entrada',
+          icon: 'login',
+          label: 'Entrada',
+          display: 'text',
+          variant: 'primary',
+          hidden: () => !this.podeConfirmarEntrada,
+          disabled: (r) => !this.podeConfirmarItem(r),
+          run: (r) => this.confirmarEntrada(r),
+        },
+        {
+          id: 'recibo',
+          icon: 'receipt_long',
+          label: 'Recibo',
+          display: 'text',
+          hidden: () => !this.canVisualizar,
+          disabled: (r) => this.gerandoReciboId() === r.id,
+          run: (r) => this.emitirRecibo(r),
+        },
+        {
+          id: 'cancelar',
+          icon: 'cancel',
+          label: 'Cancelar agendamento',
+          variant: 'danger',
+          overflow: true,
+          hidden: () => !this.podeCancelar,
+          disabled: (r) => !this.podeCancelarItem(r),
+          run: (r) => this.cancelar(r),
+        },
+      ],
+    }),
+  ];
+
+  /** Coluna Transportadora só para o operador do pátio; ações refletem o recibo em geração. */
+  private atualizarGradeLista(): void {
+    const api = this.listaApi;
+    if (!api || api.isDestroyed()) return;
+    const operaPatio = this.podeOperarPatio;
+    if (api.getColumn('transportadora')?.isVisible() !== operaPatio) {
+      api.setColumnsVisible(['transportadora'], operaPatio);
+      api.sizeColumnsToFit();
+    }
+    api.refreshCells({ columns: ['acoes'], force: true });
+  }
+
   constructor() {
     // Recarrega a timeline ao mudar modalidade/data ou quando janelas mudarem (hub/CRUD).
     effect((onCleanup) => {
@@ -293,6 +535,12 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
         if (!this.canVisualizar) return;
         this.carregarTimeline(data, modalidade);
       });
+    });
+    // Lista recarregada ou recibo em geração → atualiza colunas/ações da grade.
+    effect(() => {
+      this.items();
+      this.gerandoReciboId();
+      untracked(() => this.atualizarGradeLista());
     });
   }
 
@@ -595,10 +843,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
 
   podeCancelarItem(item: AgendamentoSearchItem): boolean {
     return this.podeCancelar && this.isStatusAgendado(item);
-  }
-
-  temAcoes(item: AgendamentoSearchItem): boolean {
-    return this.podeConfirmarItem(item) || this.podeCancelarItem(item) || this.canVisualizar;
   }
 
   emitirRecibo(item: AgendamentoSearchItem): void {

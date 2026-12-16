@@ -1,12 +1,23 @@
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, ICellRendererParams } from 'ag-grid-community';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 import { ApiError } from '../../../../core/api/models';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+} from '../../../../shared/grid';
 import {
   CadastroConfirmDialogComponent,
   CadastroConfirmDialogData,
@@ -37,6 +48,11 @@ type FiltroAtivo = 'todas' | 'ativas' | 'inativas';
 
 const TAMANHO_PAGINA = 20;
 
+/** Célula "ícone + texto" com classes globais de `gts-grid.css` (renderer em string não recebe o scss da página). */
+function iconeTexto(icone: string, texto: string): string {
+  return `<span class="gts-grid__icon-text"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span>${gtsEscapeHtml(texto)}</span>`;
+}
+
 /**
  * Janelas de agendamento (`/app/patio/agendamentos/janelas`) — claims `janelas.*`.
  * Lista por modalidade (Estacionamento | Limpeza); CRUD e duplicação via dialogs.
@@ -44,7 +60,7 @@ const TAMANHO_PAGINA = 20;
 @Component({
   selector: 'app-janelas-page',
   standalone: true,
-  imports: [MatDialogModule, RouterLink],
+  imports: [MatDialogModule, RouterLink, AgGridAngular],
   templateUrl: './janelas-page.component.html',
   styleUrls: ['./janelas-page.component.scss'],
 })
@@ -80,9 +96,135 @@ export class JanelasPageComponent implements OnInit {
     return { de, ate: Math.min(total, de + this.items().length - 1) };
   });
 
+  /* ---------- Grade padrão (shared/grid) — paginação pela API (rodapé da tela) ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  private gridApi?: GridApi<JanelaAgendamentoListItem>;
+  readonly gridOptions = gtsServerPagedGridOptions<JanelaAgendamentoListItem>(
+    {},
+    {
+      getRowId: (p) => String(p.data.id),
+      rowClassRules: { 'is-inativo': (p) => !!p.data && !p.data.ativo },
+      onGridReady: (e) => (this.gridApi = e.api),
+    },
+  );
+  /** Vazio por modalidade (mesmo texto do estado vazio anterior). */
+  readonly semJanelasTemplate = computed(
+    () =>
+      `<span>${gtsEscapeHtml(`Nenhuma janela de ${modalidadeJanelaLabel(this.modalidade())} cadastrada.`)}</span>`,
+  );
+
+  readonly columnDefs: ColDef<JanelaAgendamentoListItem>[] = [
+    {
+      headerName: 'Nome',
+      field: 'nome',
+      flex: 2,
+      minWidth: 200,
+      autoHeight: true,
+      cellRenderer: (p: ICellRendererParams<JanelaAgendamentoListItem>) => {
+        const r = p.data;
+        if (!r) return '';
+        const desc = r.descricao?.trim()
+          ? `<span class="jan-grid-desc gts-grid__muted">${gtsEscapeHtml(r.descricao)}</span>`
+          : '';
+        return `<span class="jan-grid-nome"><span class="gts-grid__strong">${gtsEscapeHtml(gtsDash(r.nome))}</span>${desc}</span>`;
+      },
+      tooltipValueGetter: (p) =>
+        p.data?.descricao?.trim() ? `${p.data.nome} — ${p.data.descricao}` : null,
+    },
+    {
+      headerName: 'Vigência',
+      colId: 'vigencia',
+      flex: 1,
+      minWidth: 170,
+      // Ordena pela data ISO de início; exibe o rótulo formatado.
+      valueGetter: (p) => p.data?.dataVigenciaInicio ?? '',
+      valueFormatter: (p) => (p.data ? this.vigenciaLabel(p.data) : '—'),
+    },
+    {
+      headerName: 'Recorrência',
+      field: 'recorrenciaLabel',
+      flex: 1,
+      minWidth: 150,
+      cellRenderer: (p: ICellRendererParams<JanelaAgendamentoListItem, string>) =>
+        iconeTexto('event_repeat', gtsDash(p.value)),
+      tooltipValueGetter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Horários',
+      field: 'horarioResumo',
+      flex: 1,
+      minWidth: 140,
+      cellRenderer: (p: ICellRendererParams<JanelaAgendamentoListItem, string>) =>
+        iconeTexto('schedule', gtsDash(p.value)),
+      tooltipValueGetter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Vagas/horário',
+      field: 'vagasPorSlot',
+      width: 130,
+      minWidth: 120,
+      cellRenderer: (p: ICellRendererParams<JanelaAgendamentoListItem, number>) =>
+        iconeTexto('directions_car', p.value == null ? '—' : `${p.value} vagas`),
+    },
+    {
+      headerName: 'Total janelas',
+      field: 'totalDisponibilizacoes',
+      width: 120,
+      minWidth: 110,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) =>
+        p.data
+          ? `Total janelas: ${p.data.totalDisponibilizacoes} (${p.data.qtdFaixas} faixas × ${p.data.vagasPorSlot} vagas)`
+          : null,
+    },
+    gtsPillColumn<JanelaAgendamentoListItem>('Situação', (r) =>
+      r.ativo ? { label: 'Ativa', tone: 'success' } : { label: 'Inativa', tone: 'neutral' },
+    ),
+    gtsActionsColumn<JanelaAgendamentoListItem>({
+      rowLabel: (r) => 'janela ' + r.nome,
+      actions: [
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          display: 'text',
+          variant: 'primary',
+          hidden: () => !this.podeAlterar,
+          disabled: (r) => this.abrindoId() === r.id,
+          run: (r) => this.editar(r),
+        },
+        {
+          id: 'duplicar',
+          icon: 'content_copy',
+          label: 'Duplicar',
+          display: 'text',
+          hidden: () => !this.podeCriar,
+          run: (r) => this.duplicar(r),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          overflow: true,
+          hidden: () => !this.podeExcluir,
+          run: (r) => this.excluir(r),
+        },
+      ],
+    }),
+  ];
+
   private versaoVista = this.realtime.versao();
 
   constructor() {
+    // "Editar" fica desabilitado enquanto o detalhe da janela carrega.
+    effect(() => {
+      this.abrindoId();
+      untracked(() => this.gridApi?.refreshCells({ columns: ['acoes'], force: true }));
+    });
     // CRUD nesta aba (notifyLocal) ou evento do hub → recarrega a lista.
     effect(() => {
       const versao = this.realtime.versao();

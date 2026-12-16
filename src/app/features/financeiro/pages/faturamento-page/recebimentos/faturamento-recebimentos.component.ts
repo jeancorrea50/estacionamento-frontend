@@ -6,7 +6,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,12 +13,21 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, GridReadyEvent, IRowNode, SelectionChangedEvent } from 'ag-grid-community';
 import { finalize } from 'rxjs/operators';
 
 import type { ApiError } from '../../../../../core/api/models';
 import { ThemeService } from '../../../../../core/services/theme.service';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPill
+} from '../../../../../shared/grid';
 import { ModalidadeRecebimento } from '../../../models/fatura.models';
 import { toApiDateTime } from '../../../mappers/fatura.mapper';
 import { PagamentoService } from '../../../services/pagamento.service';
@@ -57,7 +65,6 @@ interface RecCalendarioCelula {
     FormsModule,
     MatButtonModule,
     MatCardModule,
-    MatCheckboxModule,
     MatDialogModule,
     MatDividerModule,
     MatFormFieldModule,
@@ -65,8 +72,7 @@ interface RecCalendarioCelula {
     MatMenuModule,
     MatSelectModule,
     MatSnackBarModule,
-    MatTableModule,
-    MatTooltipModule,
+    AgGridAngular,
     FaturamentoDataPickerPanelDirective
   ],
   templateUrl: './faturamento-recebimentos.component.html',
@@ -155,19 +161,110 @@ export class FaturamentoRecebimentosComponent implements OnInit {
   readonly itensPorPagina = 20;
 
   readonly selection = new SelectionModel<RecebimentoListaItem>(true, []);
+  /** Incrementado a cada mudança da seleção (o SelectionModel não é reativo). */
+  private readonly selecaoVersao = signal(0);
 
-  readonly displayedColumns: string[] = [
-    'select',
-    'fatura',
-    'tipoFatura',
-    'transportadora',
-    'valorFatura',
-    'valorRecebido',
-    'saldoRestante',
-    'dataPagamento',
-    'formaPagamento',
-    'status',
-    'acoes'
+  /* ── Grade padrão (shared/grid) — página montada no cliente, rodapé próprio ── */
+  private gridApi: GridApi<RecebimentoListaItem> | null = null;
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<RecebimentoListaItem>(
+    { emptyMessage: 'Nenhum recebimento encontrado com os filtros atuais.' },
+    {
+      getRowId: (p) => String(p.data.faturaId),
+      rowSelection: { mode: 'multiRow', checkboxes: true, headerCheckbox: true, enableClickSelection: false }
+    }
+  );
+  readonly columnDefs: ColDef<RecebimentoListaItem>[] = [
+    {
+      headerName: 'Fatura',
+      field: 'id',
+      minWidth: 120,
+      cellClass: ['gts-grid__key', 'gts-grid__mono'],
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    { headerName: 'Tipo', field: 'tipoFatura', minWidth: 110, valueFormatter: (p) => gtsDash(p.value) },
+    {
+      headerName: 'Transportadora',
+      field: 'transportadora',
+      flex: 1.6,
+      minWidth: 180,
+      tooltipField: 'transportadora',
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Valor da fatura',
+      field: 'valorFatura',
+      minWidth: 130,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => this.formatCurrency(p.value ?? 0)
+    },
+    {
+      headerName: 'Valor recebido',
+      field: 'valorRecebido',
+      minWidth: 130,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      cellClassRules: {
+        'fat-val--ok': (p) => !!p.data && p.data.valorRecebido >= p.data.valorFatura,
+        'fat-val--warning': (p) => !!p.data && p.data.valorRecebido > 0 && p.data.valorRecebido < p.data.valorFatura,
+        'fat-val--danger': (p) => !!p.data && p.data.valorRecebido === 0
+      },
+      valueFormatter: (p) => this.formatCurrency(p.value ?? 0)
+    },
+    {
+      headerName: 'Saldo restante',
+      field: 'saldoRestante',
+      minWidth: 130,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      cellClassRules: {
+        'fat-val--ok': (p) => !!p.data && p.data.saldoRestante === 0,
+        'fat-val--warning': (p) => !!p.data && p.data.saldoRestante > 0 && p.data.status === 'Parcial',
+        'fat-val--danger': (p) => !!p.data && p.data.saldoRestante > 0 && p.data.status !== 'Parcial'
+      },
+      valueFormatter: (p) => this.formatCurrency(p.value ?? 0)
+    },
+    {
+      headerName: 'Data do pagamento',
+      field: 'dataPagamento',
+      minWidth: 130,
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    { headerName: 'Forma', field: 'formaPagamento', minWidth: 110, valueFormatter: (p) => gtsDash(p.value) },
+    gtsPillColumn<RecebimentoListaItem>('Status', (r) => this.statusPill(r.status), { minWidth: 120 }),
+    gtsActionsColumn<RecebimentoListaItem>({
+      rowLabel: (r) => 'da fatura ' + r.id,
+      actions: [
+        {
+          id: 'registrar',
+          icon: 'payments',
+          label: 'Registrar',
+          display: 'text',
+          variant: 'primary',
+          disabled: (r) => this.bloquearPagamentoPrincipal(r),
+          run: (r) => this.registrarPagamento(r)
+        },
+        {
+          id: 'parcial',
+          icon: 'pie_chart',
+          label: 'Parcial',
+          display: 'text',
+          disabled: (r) => this.bloquearPagamentoPrincipal(r),
+          run: (r) => this.abrirPagamentoParcial(r)
+        },
+        { id: 'editar', icon: 'edit', label: 'Editar pagamento', overflow: true, run: (r) => this.editarPagamento(r) },
+        {
+          id: 'estornar',
+          icon: 'undo',
+          label: 'Estornar pagamento',
+          variant: 'danger',
+          overflow: true,
+          run: (r) => this.estornarPagamento(r)
+        }
+      ]
+    })
   ];
 
   readonly transportadorasOpcoes = computed(() => {
@@ -225,12 +322,16 @@ export class FaturamentoRecebimentosComponent implements OnInit {
   });
 
   readonly resumoLinha = computed(() => {
+    this.selecaoVersao();
     const s = this.selection.selected;
     if (s.length === 0) return null;
     return s[0];
   });
 
-  readonly variosSelecionados = computed(() => this.selection.selected.length > 1);
+  readonly variosSelecionados = computed(() => {
+    this.selecaoVersao();
+    return this.selection.selected.length > 1;
+  });
 
   readonly filtrosAtivosCount = computed(() => {
     let c = 0;
@@ -288,7 +389,10 @@ export class FaturamentoRecebimentosComponent implements OnInit {
       for (const r of [...this.selection.selected]) {
         if (!vis.includes(r)) this.selection.deselect(r);
       }
-      untracked(() => this.paginaAtual.set(0));
+      untracked(() => {
+        this.paginaAtual.set(0);
+        this.selecaoVersao.update((v) => v + 1);
+      });
     });
   }
 
@@ -315,6 +419,7 @@ export class FaturamentoRecebimentosComponent implements OnInit {
       .subscribe({
         next: (page) => {
           this.selection.clear();
+          this.selecaoVersao.update((v) => v + 1);
           this.items.set(page.items);
           this.resumo.set(page.resumo);
           this.totalCountApi.set(page.totalCount);
@@ -484,15 +589,16 @@ export class FaturamentoRecebimentosComponent implements OnInit {
     return v && String(v).trim() ? v : '—';
   }
 
-  statusChipClass(status: RecebimentoPagamentoStatus): string {
-    const map: Record<RecebimentoPagamentoStatus, string> = {
-      Pago: 'visao-chip visao-chip--pago',
-      Parcial: 'visao-chip visao-chip--parcial',
-      'Em aberto': 'visao-chip visao-chip--aberto',
-      Vencido: 'visao-chip visao-chip--vencido',
-      Cancelada: 'visao-chip visao-chip--cancelada'
+  statusPill(status: RecebimentoPagamentoStatus): GtsPill | null {
+    if (!status) return null;
+    const tones: Record<RecebimentoPagamentoStatus, GtsPill['tone']> = {
+      Pago: 'success',
+      Parcial: 'warning',
+      'Em aberto': 'info',
+      Vencido: 'danger',
+      Cancelada: 'neutral'
     };
-    return map[status] ?? 'visao-chip';
+    return { label: status, tone: tones[status] ?? 'neutral' };
   }
 
   comprovanteChipClass(c: RecebimentoComprovanteEstado): string {
@@ -506,27 +612,39 @@ export class FaturamentoRecebimentosComponent implements OnInit {
     return row.status === 'Pago' || row.status === 'Cancelada';
   }
 
-  onMasterToggle(ev: MatCheckboxChange): void {
-    if (ev.checked) {
-      for (const r of this.linhasFiltradas()) this.selection.select(r);
+  onGridReady(e: GridReadyEvent<RecebimentoListaItem>): void {
+    this.gridApi = e.api;
+    this.sincronizarSelecaoGrade();
+  }
+
+  /** Reaplica na página exibida a seleção do SelectionModel (que vale para todas as páginas). */
+  sincronizarSelecaoGrade(): void {
+    const api = this.gridApi;
+    if (!api) return;
+    const marcar: IRowNode<RecebimentoListaItem>[] = [];
+    const desmarcar: IRowNode<RecebimentoListaItem>[] = [];
+    api.forEachNode((n) => (n.data && this.selection.isSelected(n.data) ? marcar : desmarcar).push(n));
+    api.setNodesSelected({ nodes: marcar, newValue: true, source: 'api' });
+    api.setNodesSelected({ nodes: desmarcar, newValue: false, source: 'api' });
+  }
+
+  onGridSelectionChanged(e: SelectionChangedEvent<RecebimentoListaItem>): void {
+    if (e.source === 'api' || e.source === 'rowDataChanged' || e.source === 'gridInitializing') return;
+    if (e.source === 'uiSelectAll') {
+      // Mesmo comportamento do checkbox mestre anterior: marca/desmarca todas as linhas filtradas.
+      if (e.api.getSelectedRows().length > 0) {
+        for (const r of this.linhasFiltradas()) this.selection.select(r);
+      } else {
+        this.selection.clear();
+      }
     } else {
-      this.selection.clear();
+      e.api.forEachNode((n) => {
+        if (!n.data) return;
+        if (n.isSelected()) this.selection.select(n.data);
+        else this.selection.deselect(n.data);
+      });
     }
-  }
-
-  onRowToggle(row: RecebimentoListaItem, ev: MatCheckboxChange): void {
-    if (ev.checked) this.selection.select(row);
-    else this.selection.deselect(row);
-  }
-
-  isAllSelected(): boolean {
-    const v = this.linhasFiltradas();
-    return v.length > 0 && this.selection.selected.length === v.length;
-  }
-
-  checkboxLabel(row?: RecebimentoListaItem): string {
-    if (!row) return 'Selecionar todos';
-    return `${this.selection.isSelected(row) ? 'Desmarcar' : 'Selecionar'} ${row.id}`;
+    this.selecaoVersao.update((v) => v + 1);
   }
 
   registrarPagamento(row?: RecebimentoListaItem): void {

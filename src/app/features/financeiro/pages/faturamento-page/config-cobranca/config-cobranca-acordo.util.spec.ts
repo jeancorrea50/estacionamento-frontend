@@ -78,7 +78,8 @@ describe('config-cobranca-acordo.util', () => {
 
   it('lista mês único e virada de ano', () => {
     expect(mesesNoPeriodoAcordo('2026-02-01', '2026-02-28')).toEqual([2]);
-    expect(mesesNoPeriodoAcordo('2025-11-01', '2026-02-28')).toEqual([11, 12, 1, 2]);
+    // Meses do calendário (vagas por mês), devolvidos em ordem crescente como no restante do acordo.
+    expect(mesesNoPeriodoAcordo('2025-11-01', '2026-02-28')).toEqual([1, 2, 11, 12]);
     expect(mesesNoPeriodoAcordo(null, '2026-03-31')).toEqual([]);
     expect(mesesNoPeriodoAcordo('2026-03-01', '2026-02-01')).toEqual([]);
   });

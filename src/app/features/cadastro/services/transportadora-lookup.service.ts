@@ -15,6 +15,13 @@ export interface LookupOption {
   cnpj: string;
 }
 
+/** Opção da busca no catálogo GtCentral (chave = CodExportacao). */
+export interface TransportadoraCentralOption {
+  codExportacao: string;
+  label: string;
+  cnpj: string;
+}
+
 /**
  * Lookup de Transportadoras (GET /api/Transportadora?...).
  * Sem claim `transportadora.visualizar` (e não Admin), não chama a API (evita 403 em Faturamento).
@@ -62,6 +69,32 @@ export class TransportadoraLookupService {
     return this.http.get<unknown>(url).pipe(
       timeout(15000),
       map((body) => this.normalizeToOptions(body))
+    );
+  }
+
+  /**
+   * Admin: busca no catálogo GtCentral (todos os bancos) por nome ou CNPJ.
+   * GET /api/Transportadora/central?termo=
+   */
+  searchCentral(term: string): Observable<TransportadoraCentralOption[]> {
+    const t = (term ?? '').trim();
+    if (!t || !this.auth.isAdmin()) {
+      return of([]);
+    }
+    const params = new URLSearchParams();
+    params.set('termo', t);
+    return this.http.get<unknown>(`${TRANSPORTADORA}/central?${params.toString()}`).pipe(
+      timeout(15000),
+      map((body) =>
+        this.extractItems(body)
+          .map((row) => {
+            const codExportacao = String(row['codExportacao'] ?? '');
+            const nome = String(row['fantasia'] || row['razaoSocial'] || '');
+            const cnpj = String(row['cnpj'] ?? '');
+            return { codExportacao, cnpj, label: nome ? `${nome} — ${cnpj || '-'}` : cnpj };
+          })
+          .filter((o) => !!o.codExportacao)
+      )
     );
   }
 

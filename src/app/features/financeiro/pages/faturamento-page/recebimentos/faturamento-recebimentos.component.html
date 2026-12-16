@@ -263,135 +263,19 @@
 
 
   <div class="trn-list-table-card cfg-list-table-card rec-list-table">
-    <div class="trn-list-table-scroll rec-table-scroll">
-      <table mat-table [dataSource]="linhasPaginadas()" class="rec-mat-table">
-
-          <ng-container matColumnDef="select">
-            <th mat-header-cell *matHeaderCellDef class="rec-mat-table__sel">
-              <mat-checkbox
-                (change)="onMasterToggle($event)"
-                [checked]="selection.hasValue() && isAllSelected()"
-                [indeterminate]="selection.hasValue() && !isAllSelected()"
-                [aria-label]="checkboxLabel()"
-              />
-            </th>
-            <td mat-cell *matCellDef="let row" class="rec-mat-table__sel">
-              <mat-checkbox
-                (click)="$event.stopPropagation()"
-                (change)="onRowToggle(row, $event)"
-                [checked]="selection.isSelected(row)"
-                [aria-label]="checkboxLabel(row)"
-              />
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="fatura">
-            <th mat-header-cell *matHeaderCellDef>Fatura</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="rec-mat-table__mono">{{ row.id }}</span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="tipoFatura">
-            <th mat-header-cell *matHeaderCellDef>Tipo</th>
-            <td mat-cell *matCellDef="let row">{{ row.tipoFatura || '—' }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="transportadora">
-            <th mat-header-cell *matHeaderCellDef>Transportadora</th>
-            <td mat-cell *matCellDef="let row">
-              <span class="rec-mat-table__ellipsis" [matTooltip]="row.transportadora">{{ row.transportadora }}</span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="valorFatura">
-            <th mat-header-cell *matHeaderCellDef class="rec-mat-table__num">Valor da fatura</th>
-            <td mat-cell *matCellDef="let row" class="rec-mat-table__num">{{ formatCurrency(row.valorFatura) }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="valorRecebido">
-            <th mat-header-cell *matHeaderCellDef class="rec-mat-table__num">Valor recebido</th>
-            <td mat-cell *matCellDef="let row" class="rec-mat-table__num">
-              <span
-                [class.rec-val--ok]="row.valorRecebido >= row.valorFatura"
-                [class.rec-val--orange]="row.valorRecebido > 0 && row.valorRecebido < row.valorFatura"
-                [class.rec-val--zero]="row.valorRecebido === 0"
-              >{{ formatCurrency(row.valorRecebido) }}</span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="saldoRestante">
-            <th mat-header-cell *matHeaderCellDef class="rec-mat-table__num">Saldo restante</th>
-            <td mat-cell *matCellDef="let row" class="rec-mat-table__num">
-              <span
-                [class.rec-val--ok]="row.saldoRestante === 0"
-                [class.rec-val--orange]="row.saldoRestante > 0 && row.status === 'Parcial'"
-                [class.rec-val--danger]="row.saldoRestante > 0 && row.status !== 'Parcial'"
-              >{{ formatCurrency(row.saldoRestante) }}</span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="dataPagamento">
-            <th mat-header-cell *matHeaderCellDef class="rec-mat-table__dt">Data do pagamento</th>
-            <td mat-cell *matCellDef="let row" class="rec-mat-table__dt">{{ textoCelula(row.dataPagamento) }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="formaPagamento">
-            <th mat-header-cell *matHeaderCellDef>Forma</th>
-            <td mat-cell *matCellDef="let row">{{ textoCelula(row.formaPagamento) }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Status</th>
-            <td mat-cell *matCellDef="let row">
-              <span [class]="statusChipClass(row.status)">{{ row.status }}</span>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="acoes">
-            <th mat-header-cell *matHeaderCellDef class="rec-mat-table__ac">Ações</th>
-            <td mat-cell *matCellDef="let row" class="rec-mat-table__ac">
-              <div class="rec-mat-table__actions">
-                <button
-                  type="button"
-                  mat-icon-button
-                  class="rec-ico"
-                  matTooltip="Registrar pagamento"
-                  [disabled]="bloquearPagamentoPrincipal(row)"
-                  (click)="registrarPagamento(row)"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">payments</span>
-                </button>
-                <button
-                  type="button"
-                  mat-icon-button
-                  class="rec-ico"
-                  matTooltip="Pagamento parcial"
-                  [disabled]="bloquearPagamentoPrincipal(row)"
-                  (click)="abrirPagamentoParcial(row)"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">pie_chart</span>
-                </button>
-                <button
-                  type="button"
-                  mat-icon-button
-                  class="rec-ico"
-                  matTooltip="Mais ações"
-                  [matMenuTriggerFor]="menuMais"
-                  [matMenuTriggerData]="{ row: row }"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
-                </button>
-              </div>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
-      @if (linhasFiltradas().length === 0 && !loading()) {
-        <p class="rec-empty">Nenhum recebimento encontrado com os filtros atuais.</p>
-      }
+    <div class="gts-grid-wrap">
+      <ag-grid-angular
+        class="gts-grid gts-grid--embedded"
+        [theme]="gridTheme()"
+        [rowData]="linhasPaginadas()"
+        [columnDefs]="columnDefs"
+        [defaultColDef]="defaultColDef"
+        [gridOptions]="gridOptions"
+        [loading]="loading()"
+        (gridReady)="onGridReady($event)"
+        (rowDataUpdated)="sincronizarSelecaoGrade()"
+        (selectionChanged)="onGridSelectionChanged($event)"
+      />
     </div>
     <div class="rec-table-footer">
       <span class="rec-table-footer__info">Mostrando {{ paginaInfo() }} de {{ linhasFiltradas().length }} registros</span>
@@ -427,27 +311,6 @@
   </div>
 
 </div>
-
-<mat-menu #menuMais="matMenu">
-  <ng-template matMenuContent let-row="row">
-    <button type="button" mat-menu-item (click)="editarPagamento(row)">
-      <span class="material-symbols-outlined rec-menu-ico" aria-hidden="true">edit</span>
-      Editar pagamento
-    </button>
-    <button type="button" mat-menu-item (click)="estornarPagamento(row)">
-      <span class="material-symbols-outlined rec-menu-ico" aria-hidden="true">undo</span>
-      Estornar pagamento
-    </button>
-    <button type="button" mat-menu-item [disabled]="bloquearPagamentoPrincipal(row)" (click)="registrarPagamento(row)">
-      <span class="material-symbols-outlined rec-menu-ico" aria-hidden="true">payments</span>
-      Registrar pagamento
-    </button>
-    <button type="button" mat-menu-item [disabled]="bloquearPagamentoPrincipal(row)" (click)="abrirPagamentoParcial(row)">
-      <span class="material-symbols-outlined rec-menu-ico" aria-hidden="true">pie_chart</span>
-      Pagamento parcial
-    </button>
-  </ng-template>
-</mat-menu>
 
 <mat-menu #menuAcoesRapidas="matMenu">
   <button type="button" mat-menu-item (click)="registrarPagamento()">

@@ -509,60 +509,16 @@
   }
 }
 
-.tl__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-
-  thead th {
-    @include tk.t-label;
-    padding: 8px 16px;
-    text-align: left;
-    color: var(--gts-muted);
-    background: var(--gts-table-head);
-    white-space: nowrap;
-  }
-
-  .num {
-    width: 84px;
-    text-align: right;
-    white-space: nowrap;
-  }
-}
-
-.tl__col-bar {
-  width: 100%;
-}
-
-.tl__row {
-  th,
-  td {
-    height: 44px;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--gts-border);
-    vertical-align: middle;
-  }
-
-  &:last-child th,
-  &:last-child td {
-    border-bottom: 0;
-  }
-
-  &:hover {
-    background: var(--gts-row-hover);
-  }
-
+// Linha do tempo em AG Grid (shared/grid): estados da linha (células fora do escopo → ::ng-deep).
+:host ::ng-deep .tl__grid {
   // Sem movimento: números apagados, a barra vazia já diz tudo.
-  &.is-empty td.num {
+  .ag-row.tl-row--vazio .tl-num {
     color: var(--gts-muted);
   }
 
   // Horário já passou (só quando o dia exibido é hoje).
-  &.is-past {
-    th,
-    td {
-      color: var(--gts-muted);
-    }
+  .ag-row.tl-row--passou {
+    color: var(--gts-muted);
 
     .stack {
       opacity: 0.55;
@@ -570,12 +526,9 @@
   }
 
   // Horário atual: faixa lateral + leve lavagem azul.
-  &.is-now {
+  .ag-row.tl-row--agora {
     background: color-mix(in srgb, var(--gts-primary) 7%, transparent);
-
-    th {
-      box-shadow: inset 3px 0 0 var(--gts-primary);
-    }
+    box-shadow: inset 3px 0 0 var(--gts-primary);
   }
 }
 
@@ -611,29 +564,6 @@
   text-align: right;
 }
 
-.tl__dot {
-  display: none;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 2px;
-  background: var(--_c);
-}
-
-// Rótulo só para leitor de tela (o cabeçalho visual já nomeia a coluna).
-.tl__num-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.tl__livres strong {
-  font-weight: 700;
-}
-
 .tl__foot {
   margin: 0;
   padding: 10px 16px;
@@ -666,12 +596,6 @@
 
   .tb__acoes {
     margin-left: 0;
-  }
-}
-
-@media (max-width: 960px) {
-  .tl__table thead th:nth-child(2) {
-    color: transparent;
   }
 }
 
@@ -807,7 +731,7 @@
     font-size: 1.6rem;
   }
 
-  // Linha do tempo vira lista: hora + números em cima, barra embaixo.
+  // Linha do tempo: cabeçalho compacto (a grade rola na horizontal).
   .tl__head {
     padding: 12px;
   }
@@ -819,76 +743,6 @@
 
   .toggle {
     min-height: 44px;
-  }
-
-  .tl__table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .tl__table tbody {
-    display: block;
-  }
-
-  .tl__row {
-    display: grid;
-    grid-template-columns: 1fr auto auto auto;
-    grid-template-areas:
-      'hora ag pa li'
-      'bar bar bar bar';
-    align-items: center;
-    gap: 6px 14px;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--gts-border);
-
-    th,
-    td {
-      height: auto;
-      padding: 0;
-      border: 0;
-    }
-
-    &.is-now {
-      box-shadow: inset 3px 0 0 var(--gts-primary);
-
-      th {
-        box-shadow: none;
-      }
-    }
-  }
-
-  .tl__hora {
-    grid-area: hora;
-    min-width: 0;
-  }
-
-  .tl__col-bar {
-    grid-area: bar;
-    width: auto;
-  }
-
-  .tl__row td.num {
-    width: auto;
-    font-size: 13px;
-
-    &:nth-of-type(2) {
-      grid-area: ag;
-    }
-
-    &:nth-of-type(3) {
-      grid-area: pa;
-    }
-
-    &:nth-of-type(4) {
-      grid-area: li;
-    }
-  }
-
-  .tl__dot {
-    display: inline-block;
   }
 
   .tl__fim {
@@ -908,8 +762,7 @@
 
 @media (forced-colors: active) {
   .stack__seg,
-  .legend__key,
-  .tl__dot {
+  .legend__key {
     background: CanvasText;
   }
 }

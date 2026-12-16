@@ -45,12 +45,8 @@
   min-width: 0;
 }
 
-.acordos-page__list tbody tr {
+:host ::ng-deep .gts-grid .acordos-page__row {
   cursor: pointer;
-}
-
-.acordos-page__list tbody tr.is-selected td {
-  background: color-mix(in srgb, var(--primary, #3b82f6) 14%, transparent);
 }
 
 .acordos-page__detail {

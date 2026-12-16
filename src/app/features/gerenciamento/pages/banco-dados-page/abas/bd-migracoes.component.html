@@ -113,91 +113,14 @@
     @if (carregando() && !painel()) {
       <div class="bd-skeleton"></div>
     } @else {
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Conexão</th>
-              <th>Ambiente</th>
-              <th>Situação</th>
-              <th class="bd-col-progresso">Aplicadas</th>
-              <th>Última migration</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of perfis(); track p.bancoDadosConexaoId) {
-              <tr>
-                <td>
-                  <strong>{{ p.nome }}</strong>
-                  <div class="bd-muted bd-mono">{{ p.host }} / {{ p.nomeBanco }}</div>
-                </td>
-                <td>{{ p.ambiente ? ambienteLabel[p.ambiente] : '—' }}</td>
-                <td>
-                  <span [class]="badge(p)">{{ situacaoLabel[situacao(p)] }}</span>
-                  @if (p.pendentes.length) {
-                    <button type="button" class="bd-link" (click)="alternar(p)">
-                      {{ expandidoId() === p.bancoDadosConexaoId ? 'ocultar' : p.pendentes.length + ' pendente(s)' }}
-                    </button>
-                  }
-                </td>
-                <td class="bd-col-progresso">
-                  @if (!p.erro) {
-                    <div class="bd-barra" [attr.aria-label]="progresso(p) + '% aplicadas'">
-                      <div
-                        class="bd-barra__fill"
-                        [class.bd-barra__fill--atencao]="p.pendentes.length > 0"
-                        [style.width.%]="progresso(p)"
-                      ></div>
-                    </div>
-                    <span class="bd-muted">{{ p.aplicadas }}/{{ p.aplicadas + p.pendentes.length }}</span>
-                  } @else {
-                    <span class="bd-erro bd-mig-erro" [attr.title]="p.erro">{{ p.erro }}</span>
-                  }
-                </td>
-                <td>
-                  @if (p.ultimaAplicada) {
-                    {{ descrever(p.ultimaAplicada).nome }}
-                    <div class="bd-muted">{{ descrever(p.ultimaAplicada).data }}</div>
-                  } @else {
-                    <span class="bd-muted">—</span>
-                  }
-                </td>
-                <td>
-                  <div class="bd-tabela-acoes">
-                    <button
-                      type="button"
-                      class="btn btn-secondary btn--sm"
-                      [disabled]="!p.ativo || migrandoId() !== null || migrandoTodos()"
-                      (click)="migrar(p)"
-                    >
-                      {{ migrandoId() === p.bancoDadosConexaoId ? 'Migrando...' : 'Migrar' }}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              @if (expandidoId() === p.bancoDadosConexaoId && p.pendentes.length) {
-                <tr class="bd-mig-detalhe">
-                  <td colspan="6">
-                    <ul class="bd-mig-lista">
-                      @for (m of p.pendentes; track m) {
-                        <li>
-                          <span class="bd-mono">{{ descrever(m).nome }}</span>
-                          <span class="bd-muted">{{ descrever(m).data }}</span>
-                        </li>
-                      }
-                    </ul>
-                  </td>
-                </tr>
-              }
-            } @empty {
-              <tr>
-                <td colspan="6" class="bd-muted">Nenhum banco neste filtro.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <ag-grid-angular
+        class="gts-grid gts-grid--zebra-registro"
+        [theme]="gridTheme()"
+        [rowData]="linhas()"
+        [columnDefs]="columnDefs"
+        [defaultColDef]="defaultColDef"
+        [gridOptions]="gridOptions"
+      />
     }
   </article>
 

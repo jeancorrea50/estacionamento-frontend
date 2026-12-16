@@ -150,10 +150,17 @@ describe('validarFormularioConfig', () => {
     ).toBe(true);
   });
 
-  it('não exige e-mail quando o envio automático está desligado', () => {
-    expect(
-      validarFormularioConfig(entradaValida({ email: '', envioAutomaticoEmail: false })).ok
-    ).toBe(true);
+  it('exige e-mail mesmo com o envio automático desligado (a API exige o campo)', () => {
+    const r = validarFormularioConfig(entradaValida({ email: '', envioAutomaticoEmail: false }));
+    expect(r.ok).toBe(false);
+    expect(r.ok === false && r.mensagens).toContain('Informe o e-mail financeiro.');
+  });
+
+  it('rejeita lista de e-mails acima de 200 caracteres', () => {
+    const longa = Array.from({ length: 9 }, (_, i) => `financeiro.cobranca${i + 1}@empresa-exemplo.com.br`).join(', ');
+    const r = validarFormularioConfig(entradaValida({ email: longa }));
+    expect(r.ok).toBe(false);
+    expect(r.ok === false && r.mensagens.some((m) => m.includes('200 caracteres'))).toBe(true);
   });
 
   it('exige e-mail quando o envio automático está ligado', () => {

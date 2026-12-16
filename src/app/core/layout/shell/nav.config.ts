@@ -292,6 +292,13 @@ export const NAV: NavGroup[] = [
             route: '/app/gerenciamento/auditoria',
           },
           {
+            id: 'erros',
+            label: 'Monitor de erros',
+            icon: 'bug_report',
+            route: '/app/gerenciamento/erros',
+            keywords: ['exceções', 'falhas', 'logs'],
+          },
+          {
             id: 'estacionamento',
             label: 'Estacionamentos',
             icon: 'warehouse',

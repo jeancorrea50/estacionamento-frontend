@@ -8,7 +8,9 @@ import type {
   ConfiguracaoCobrancaPagedResult,
   ConfiguracaoCobrancaPostInput,
   ConfiguracaoCobrancaPutInput,
-  ConfiguracaoCobrancaSearchOutput
+  ConfiguracaoCobrancaSearchOutput,
+  ConfiguracaoCobrancaTesteEnvioInput,
+  ConfiguracaoCobrancaTesteEnvioResultado
 } from '../models/configuracao-cobranca.models';
 import type { ConfigCobrancaListaItem } from '../pages/faturamento-page/config-cobranca/faturamento-config-cobranca.types';
 import {
@@ -84,6 +86,35 @@ export class ConfiguracaoCobrancaService {
    */
   alterar(input: ConfiguracaoCobrancaPutInput): Observable<ConfigCobrancaListaItem | null> {
     return this.http.put<unknown>(API, input).pipe(map((body) => this.mapMutationBody(body, input.id)));
+  }
+
+  /**
+   * POST /api/financeiro/ConfiguracaoCobranca/testar-envio
+   * Erros (400 sem nenhum envio, 429 no intervalo entre testes) seguem pelo interceptor.
+   */
+  testarEnvio(input: ConfiguracaoCobrancaTesteEnvioInput): Observable<ConfiguracaoCobrancaTesteEnvioResultado> {
+    return this.http.post<unknown>(`${API}/testar-envio`, input).pipe(
+      map((body) => {
+        const root = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+        const result = unwrapResult(body);
+        const dados = result && typeof result === 'object' ? (result as Record<string, unknown>) : {};
+        const enviados = (dados['enviados'] ?? dados['Enviados']) as unknown;
+        const falhas = (dados['falhas'] ?? dados['Falhas']) as unknown;
+        const mensagem = root['message'] ?? root['Message'];
+        return {
+          mensagem: typeof mensagem === 'string' ? mensagem : 'E-mail de teste enviado.',
+          enviados: Array.isArray(enviados) ? enviados.filter((e): e is string => typeof e === 'string') : [],
+          falhas: Array.isArray(falhas)
+            ? falhas
+                .filter((f): f is Record<string, unknown> => f != null && typeof f === 'object')
+                .map((f) => ({
+                  email: String(f['email'] ?? f['Email'] ?? ''),
+                  motivo: String(f['motivo'] ?? f['Motivo'] ?? '')
+                }))
+            : []
+        };
+      })
+    );
   }
 
   /**

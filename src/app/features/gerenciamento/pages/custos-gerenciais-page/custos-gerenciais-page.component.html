@@ -207,60 +207,14 @@
       @if (loadingLista()) {
         <p class="loading-msg">Carregando…</p>
       } @else {
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Situação</th>
-                <th>Tipo</th>
-                <th>Recorrência</th>
-                <th>Financiador</th>
-                <th>Pagamento</th>
-                <th>Centro</th>
-                <th>Categoria</th>
-                <th>Descrição</th>
-                <th>Valor</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of lancamentos(); track item.id) {
-                <tr [class.lancamento-row--inativo]="!item.ativo">
-                  <td>{{ item.dataCompetencia | date: 'dd/MM/yyyy' }}</td>
-                  <td>
-                    <span class="situacao-badge" [class.situacao-badge--inativo]="!item.ativo">
-                      {{ item.ativo ? 'Ativo' : 'Inativo' }}
-                    </span>
-                  </td>
-                  <td>{{ item.tipoLabel }}</td>
-                  <td>{{ item.recorrenciaLabel || 'Única (dia)' }}</td>
-                  <td>{{ item.financiadorNome || 'Gt Sistema' }}</td>
-                  <td>
-                    {{ item.formaPagamentoLabel || 'Pix' }}
-                    @if (item.parcelas) {
-                      <span> · {{ item.parcelas }}x</span>
-                    }
-                  </td>
-                  <td>{{ item.centroCustoNome }}</td>
-                  <td>{{ item.categoriaNome }}</td>
-                  <td>{{ item.descricao }}</td>
-                  <td>{{ item.valor | currency: 'BRL' }}</td>
-                  <td class="acoes-cell">
-                    <button type="button" class="btn btn-secondary btn--sm" (click)="abrirHistorico(item)">Histórico</button>
-                    @if (item.ativo) {
-                      <button type="button" class="btn btn-primary btn--sm" (click)="abrirEditar(item)">Editar</button>
-                      <button type="button" class="btn btn-danger btn--sm" (click)="excluir(item)">Excluir</button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          @if (lancamentos().length === 0) {
-            <p class="empty-msg">Nenhum lançamento encontrado.</p>
-          }
-        </div>
+        <ag-grid-angular
+          class="gts-grid"
+          [theme]="gridTheme()"
+          [rowData]="lancamentos()"
+          [columnDefs]="lancamentosColumnDefs"
+          [defaultColDef]="lancamentosColDef"
+          [gridOptions]="lancamentosGridOptions"
+        />
         <p class="custos-pager">{{ totalCount() }} registro(s)</p>
       }
     </section>
@@ -274,36 +228,14 @@
       @if (loadingCentros()) {
         <p class="loading-msg">Carregando centros…</p>
       } @else {
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Nome</th>
-                <th>Status</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of centros(); track item.id) {
-                <tr>
-                  <td>{{ item.codigo }}</td>
-                  <td>{{ item.nome }}</td>
-                  <td>{{ item.ativo ? 'Ativo' : 'Inativo' }}</td>
-                  <td class="acoes-cell">
-                    @if (item.ativo) {
-                      <button type="button" class="btn btn-primary btn--sm" (click)="abrirEditarCentro(item)">Editar</button>
-                      <button type="button" class="btn btn-danger btn--sm" (click)="excluirCentro(item)">Excluir</button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          @if (centros().length === 0) {
-            <p class="empty-msg">Nenhum centro cadastrado.</p>
-          }
-        </div>
+        <ag-grid-angular
+          class="gts-grid gts-grid--fill"
+          [theme]="gridTheme()"
+          [rowData]="centros()"
+          [columnDefs]="centrosColumnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="centrosGridOptions"
+        />
       }
     </section>
   }
@@ -499,34 +431,14 @@
             <span class="hist-op hist-op--update">Alteração</span>
             <span class="hist-op hist-op--delete">Exclusão</span>
           </div>
-          <div class="table-wrap historico-table-wrap">
-            <table class="data-table historico-table">
-              <thead>
-                <tr>
-                  <th scope="col">ID</th>
-                  <th scope="col">Data/Hora</th>
-                  <th scope="col">Operação</th>
-                  <th scope="col">Usuário</th>
-                  <th scope="col">Campos</th>
-                  <th scope="col">Detalhes</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (linha of historicoLinhas(); track linha.key) {
-                  <tr class="historico-row" [ngClass]="operacaoClass(linha.operacao)">
-                    <td>{{ linha.eventoId }}</td>
-                    <td>{{ linha.dataHora | date: 'dd/MM/yyyy HH:mm' }}</td>
-                    <td>
-                      <span class="hist-op" [ngClass]="operacaoClass(linha.operacao)">{{ linha.operacaoLabel }}</span>
-                    </td>
-                    <td>{{ linha.usuarioNome }}</td>
-                    <td>{{ linha.qtdCampos }}</td>
-                    <td class="historico-detalhes" [title]="linha.resumo">{{ linha.resumo }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <ag-grid-angular
+            class="gts-grid historico-grid"
+            [theme]="gridTheme()"
+            [rowData]="historicoLinhas()"
+            [columnDefs]="historicoColumnDefs"
+            [defaultColDef]="defaultColDef"
+            [gridOptions]="historicoGridOptions"
+          />
         }
       </div>
       <div class="modal-footer">

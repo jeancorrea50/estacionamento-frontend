@@ -1,6 +1,8 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import type {
   ApexAxisChartSeries,
@@ -12,9 +14,16 @@ import type {
 import { Subject, catchError, forkJoin, of, switchMap, tap } from 'rxjs';
 
 import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsEscapeHtml,
+  gtsGridOptions,
+  injectGtsGridTheme,
+} from '../../../../../shared/grid';
+import {
   AMBIENTE_LABEL,
   type AbaBancoDados,
   type BancoDadosConexao,
+  type BancoServidor,
   type PainelMigracoes,
   type ServidorBancoDados,
 } from '../../../models/banco-dados-conexao.models';
@@ -45,12 +54,13 @@ interface CartaoServidor {
 @Component({
   selector: 'app-bd-visao-geral',
   standalone: true,
-  imports: [DatePipe, NgApexchartsModule],
+  imports: [DatePipe, NgApexchartsModule, AgGridAngular],
   templateUrl: './bd-visao-geral.component.html',
   styleUrls: ['./bd-abas.scss', './bd-visao-geral.component.scss'],
 })
 export class BdVisaoGeralComponent {
   private readonly api = inject(BancoDadosConexaoService);
+  private readonly locale = inject(LOCALE_ID);
   readonly tema = criarTemaGraficos();
 
   readonly conexoes = input<BancoDadosConexao[]>([]);
@@ -202,6 +212,60 @@ export class BdVisaoGeralComponent {
 
   readonly legenda = computed(() => ({ position: 'top' as const, labels: { colors: this.tema.eixo() } }));
   readonly semRotulos = { enabled: false };
+
+  /* ---------- Grade padrão (shared/grid): bancos de cada servidor ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+
+  readonly bancosColumnDefs: ColDef<BancoServidor>[] = [
+    {
+      headerName: 'Banco',
+      field: 'nome',
+      flex: 2,
+      minWidth: 200,
+      wrapText: true,
+      autoHeight: true,
+      tooltipValueGetter: (p) =>
+        p.data ? [p.data.nome, p.data.perfilNome, p.data.estado].filter(Boolean).join(' · ') : null,
+      cellRenderer: (p: ICellRendererParams<BancoServidor>) => {
+        const b = p.data;
+        if (!b) return '';
+        const pill = (texto: string, tom: string) =>
+          `<span class="gts-pill" data-tone="${tom}"><span class="gts-pill__dot"></span>${gtsEscapeHtml(texto)}</span>`;
+        const extra = b.central
+          ? pill('central', 'info')
+          : b.perfilNome
+            ? `<span class="gts-grid__muted">${gtsEscapeHtml(b.perfilNome)}</span>`
+            : '';
+        const estado = b.estado && b.estado !== 'ONLINE' ? pill(b.estado, 'danger') : '';
+        return `<span class="gts-grid__icon-list"><span class="gts-grid__mono gts-grid__strong">${gtsEscapeHtml(b.nome)}</span>${extra}${estado}</span>`;
+      },
+    },
+    {
+      headerName: 'Tamanho',
+      colId: 'tamanho',
+      width: 120,
+      minWidth: 110,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueGetter: (p) => (p.data ? p.data.dadosMb + p.data.logMb : null),
+      valueFormatter: (p) => (p.value == null ? '—' : this.formatarMb(p.value as number)),
+    },
+    {
+      headerName: 'Último backup',
+      field: 'ultimoBackup',
+      width: 140,
+      minWidth: 130,
+      valueFormatter: (p) =>
+        p.value ? formatDate(p.value as string, 'dd/MM/yy HH:mm', this.locale) : 'nunca',
+      cellClassRules: { 'gts-grid__muted': (p) => !p.value },
+    },
+  ];
+
+  readonly bancosGridOptions = gtsGridOptions<BancoServidor>(
+    { emptyMessage: 'Nenhum banco de usuário.' },
+    { domLayout: 'autoHeight', getRowId: (p) => p.data.nome },
+  );
 
   constructor() {
     this.recarregar$

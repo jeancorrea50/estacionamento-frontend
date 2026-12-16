@@ -247,11 +247,9 @@ export function validarFormularioConfig(input: {
     }
   }
 
-  // Em FOB (terceiro), o destinatário da fatura é o e-mail do responsável cadastrado.
-  const exigeEmailConfig = input.envioAutomaticoEmail !== false && input.tipoPagador !== 'terceiro';
-  const erroEmail = mensagemEmailsFinanceirosInvalidos(input.email, {
-    obrigatorio: exigeEmailConfig
-  });
+  // A API exige o e-mail financeiro em todos os casos (coluna obrigatória), mesmo com envio automático
+  // desligado ou pagador terceiro (em FOB a fatura vai ao e-mail do responsável, mas o campo continua exigido).
+  const erroEmail = mensagemEmailsFinanceirosInvalidos(input.email, { obrigatorio: true });
   if (erroEmail) m.push(erroEmail);
 
   if (!valorInformado(input.valorEstacionamento)) {

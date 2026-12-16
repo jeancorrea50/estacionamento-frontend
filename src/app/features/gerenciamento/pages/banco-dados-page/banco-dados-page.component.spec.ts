@@ -9,7 +9,14 @@ import type {
   ExcluirTudoEstacionamentoResult,
 } from '../../models/banco-dados-conexao.models';
 import { BancoDadosConexaoService } from '../../services/banco-dados-conexao.service';
+import type { GtsGridAction, GtsGridActionsParams, GtsPill } from '../../../../shared/grid';
 import { BancoDadosPageComponent } from './banco-dados-page.component';
+
+/** Ações configuradas na coluna padrão `gtsActionsColumn` (colId 'acoes'). */
+function acoesDe<T>(cols: { colId?: string; cellRendererParams?: unknown }[]): GtsGridAction<T>[] {
+  const col = cols.find((c) => c.colId === 'acoes');
+  return (col?.cellRendererParams as GtsGridActionsParams<T>).actions;
+}
 
 function conexao(estacionamentos: BancoDadosConexao['estacionamentos']): BancoDadosConexao {
   return {
@@ -120,7 +127,7 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
 
   /** O AG Grid monta as células de forma assíncrona. */
   async function aguardarGrade(): Promise<void> {
-    for (let i = 0; i < 20 && !el().querySelector('app-bd-estacs-grid-actions button'); i++) {
+    for (let i = 0; i < 20 && !el().querySelector('app-gts-grid-actions button'); i++) {
       await new Promise((r) => setTimeout(r, 25));
       fixture.detectChanges();
     }
@@ -142,9 +149,22 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     ]);
     expect(component.conexoesColumnDefs.at(-1)?.pinned).toBe('right');
     expect(component.conexoesGridOptions.pagination).toBe(true);
-    expect(component.conexoesGridOptions.paginationPageSizeSelector).toEqual([5, 10, 20, 50]);
     expect(component.estacsColumnDefs.at(-1)?.pinned).toBe('right');
-    expect(el().querySelector('ag-grid-angular.bd-grid--conexoes')).not.toBeNull();
+    expect(acoesDe(component.conexoesColumnDefs).map((a) => a.id)).toEqual([
+      'editar',
+      'estacionamentos',
+      'migrations',
+      'migrar',
+      'transferir',
+      'limpar',
+      'excluir',
+    ]);
+    expect(acoesDe(component.estacsColumnDefs).map((a) => a.id)).toEqual([
+      'editar',
+      'sincronizar',
+      'excluirTudo',
+    ]);
+    expect(el().querySelector('ag-grid-angular.gts-grid')).not.toBeNull();
   });
 
   it('oculta colunas secundárias em grade estreita sem mudar a ordem das colunas', () => {
@@ -161,9 +181,12 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     expect(ocultas).toEqual(['tipo', 'migrations', 'criadoPor', 'alteradoPor']);
   });
 
-  it('o contexto da grade de conexões abre o modal Estacionamentos', () => {
+  it('a ação Estacionamentos da grade de conexões abre o modal', () => {
     component.closeModalEstacs();
-    component.conexoesGridContext.estacionamentos(component.lista()[0]);
+    const acao = acoesDe<BancoDadosConexao>(component.conexoesColumnDefs).find(
+      (a) => a.id === 'estacionamentos',
+    );
+    acao!.run(component.lista()[0]);
     expect(component.modalEstacsOpen()).toBe(true);
     expect(component.conexaoEstacs()?.id).toBe(7);
   });
@@ -309,6 +332,22 @@ describe('BancoDadosPageComponent — estacionamento no tenant', () => {
     component.openEstacionamentos(component.lista()[0]);
     expect(component.tenantStatus()[42].estado).toBe('inacessivel');
     expect(component.tenantStatus()[43].estado).toBe('ok');
+  });
+
+  it('coluna No tenant vira pill e Sincronizar só habilita quando ausente', () => {
+    apiMock.obterTenantStatus.mockImplementation((id: number) =>
+      of(id === 42 ? status(42, true, false) : status(43, true, true))
+    );
+    component.openEstacionamentos(component.lista()[0]);
+
+    const col = component.estacsColumnDefs.find((c) => c.colId === 'tenant');
+    const pill = (col?.cellRendererParams as { pill: (r: typeof ESTAC) => GtsPill | null }).pill;
+    expect(pill(ESTAC)).toEqual({ label: 'Ausente', tone: 'warning' });
+    expect(pill(ESTAC_B)).toEqual({ label: 'OK', tone: 'success' });
+
+    const sinc = acoesDe<typeof ESTAC>(component.estacsColumnDefs).find((x) => x.id === 'sincronizar')!;
+    expect(sinc.disabled!(ESTAC)).toBe(false);
+    expect(sinc.disabled!(ESTAC_B)).toBe(true);
   });
 
   it('sincronizar: estado "Sincronizando...", toast de sucesso e reconsulta o status', () => {

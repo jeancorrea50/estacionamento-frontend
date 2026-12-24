@@ -54,7 +54,7 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  margin: 0;
+  margin: 0 0 0 auto;
   overflow: visible;
   position: relative;
   z-index: 30;
@@ -135,7 +135,8 @@
   justify-content: center;
 }
 
-.operacao-toolbar .operacao-actions {
+/* Barra compacta (Movimentações) usa flex com quebra: a grade abaixo sobrepunha os filtros aos contadores. */
+.operacao-toolbar:not(.operacao-toolbar--compact) .operacao-actions {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(140px, min(280px, 100%));
   align-items: center;
@@ -452,7 +453,7 @@
     justify-content: flex-end;
   }
 
-  .operacao-toolbar .operacao-actions {
+  .operacao-toolbar:not(.operacao-toolbar--compact) .operacao-actions {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto auto;
   }
@@ -465,7 +466,7 @@
 }
 
 @media (max-width: 768px) {
-  .operacao-toolbar .operacao-actions {
+  .operacao-toolbar:not(.operacao-toolbar--compact) .operacao-actions {
     grid-template-columns: 1fr;
     justify-items: stretch;
   }

@@ -39,6 +39,17 @@ describe('shared/grid config', () => {
     expect(GTS_GRID_SERVER_COL_DEF.sortable).toBe(true);
   });
 
+  it('colunas acompanham o conteúdo em vez de cortar status, número e valores', () => {
+    for (const opts of [gtsGridOptions<Row>(), gtsServerPagedGridOptions<Row>()]) {
+      expect(opts.autoSizeStrategy).toMatchObject({
+        type: 'fitCellContents',
+        scaleUpToFitGridWidth: true,
+        continuous: true,
+      });
+      expect(opts.suppressColumnVirtualisation).toBe(true);
+    }
+  });
+
   it('tema claro só no modo light (dark padrão)', () => {
     expect(gtsGridIsLight('light')).toBe(true);
     expect(gtsGridIsLight('dark')).toBe(false);

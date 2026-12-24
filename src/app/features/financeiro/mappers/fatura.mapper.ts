@@ -567,7 +567,8 @@ function formatPeriodoApuradoBr(inicio: string | null, fim: string | null): stri
   return a || b || '\u2014';
 }
 
-function toBrDate(value: string | null | undefined): string | null {
+/** Data de exibição `dd/MM/yyyy` (sem conversão de fuso). */
+export function toBrDate(value: string | null | undefined): string | null {
   const iso = toIsoDate(value ?? null);
   if (!iso) return null;
   const [y, m, d] = iso.split('-');

@@ -328,10 +328,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     { emptyMessage: 'Nenhuma conexão para exibir.' },
     {
       getRowId: (p) => String(p.data.id),
-      onGridSizeChanged: (e) => {
-        this.onConexoesGridSizeChanged(e);
-        if (e.clientWidth > 0) e.api.sizeColumnsToFit();
-      },
+      onGridSizeChanged: (e) => this.onConexoesGridSizeChanged(e),
     },
   );
 

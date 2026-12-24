@@ -13,6 +13,8 @@ import type {
 } from 'ag-grid-community';
 import { finalize } from 'rxjs/operators';
 
+import { formatarBrl } from '../config-cobranca/config-cobranca-moeda.util';
+
 import { ToastService } from '../../../../../core/api/services/toast.service';
 import { PermissionCacheService } from '../../../../../core/services/permission-cache.service';
 import { SessionAccessService } from '../../../../../core/services/session-access.service';
@@ -211,7 +213,7 @@ export class FaturamentoAcordosComponent implements OnInit {
   limpezaLabel(item: ConfigCobrancaListaItem): string {
     const limpeza = item.servicos?.limpeza;
     if (!limpeza?.habilitado) return 'Não cobra limpeza';
-    const valor = limpeza.valor == null ? '—' : `R$ ${Number(limpeza.valor).toFixed(2)}`;
+    const valor = limpeza.valor == null ? '—' : `R$ ${formatarBrl(limpeza.valor)}`;
     return `Cobra limpeza · ${valor}`;
   }
 

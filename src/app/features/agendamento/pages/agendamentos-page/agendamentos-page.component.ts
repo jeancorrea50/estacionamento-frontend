@@ -519,7 +519,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     const operaPatio = this.podeOperarPatio;
     if (api.getColumn('transportadora')?.isVisible() !== operaPatio) {
       api.setColumnsVisible(['transportadora'], operaPatio);
-      api.sizeColumnsToFit();
     }
     api.refreshCells({ columns: ['acoes'], force: true });
   }

@@ -19,7 +19,10 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import {
+  GTS_GRID_AUTO_SIZE,
+  GTS_GRID_RENDER_PARA_MEDIR,
   GTS_GRID_SERVER_COL_DEF,
+  gtsMedirColunasFlex,
   gtsActionsColumn,
   gtsPillColumn,
   gtsZebraPorRegistro,
@@ -487,6 +490,9 @@ export class AgendarPageComponent implements OnInit {
   readonly gridOptions: GridOptions<GridRow> = {
     animateRows: false,
     suppressCellFocus: true,
+    autoSizeStrategy: GTS_GRID_AUTO_SIZE,
+    ...GTS_GRID_RENDER_PARA_MEDIR,
+    onGridColumnsChanged: gtsMedirColunasFlex,
     headerHeight: 40,
     rowHeight: 48,
     getRowHeight: (p) => (ehGrupo(p.data) ? 40 : 48),

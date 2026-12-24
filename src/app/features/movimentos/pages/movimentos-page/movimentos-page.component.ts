@@ -1181,15 +1181,12 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     if (item.dataHoraSaida) return;
 
     const retornar = this.estaSuspenso(item);
-    const isoNow = toLocalIsoDateTime();
     this.permanenciaProcessandoId.set(item.id);
 
+    // Sem data/hora: o backend usa o relógio do pátio (o do computador pode estar errado).
     const request$ = retornar
-      ? this.service.finalizarPermanencia(item.id, isoNow)
-      : this.service.suspenderPermanencia(item.id, {
-          retornarAoPatio: false,
-          dataHoraEvento: isoNow
-        });
+      ? this.service.finalizarPermanencia(item.id)
+      : this.service.suspenderPermanencia(item.id, { retornarAoPatio: false });
 
     request$
       .pipe(finalize(() => this.permanenciaProcessandoId.set(null)))
@@ -2821,7 +2818,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
     this.dialog
       .open(SaidaPagamentoDialogComponent, {
-        width: '440px',
+        width: '560px',
         maxWidth: '95vw',
         disableClose: true,
         data: { placa, valor: valor ?? 0 }
@@ -3424,6 +3421,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     }
     this.registroRapido.motorista = '';
     this.registroRapido.motoristaCpf = '';
+    this.registroRapido.motoristaTelefone = '';
     this.motoristaAutoPreenchidoPorCpf = false;
     if (campos.transportadoraRazaoSocial) {
       this.registroRapido.transportadoraRazaoSocial = this.encurtarTextoLivre(
@@ -3482,6 +3480,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       this.registroRapido.motoristaCpf = '';
       this.ultimaConsultaCpfRegistroRapido = '';
     }
+    this.registroRapido.motoristaTelefone = campos.motoristaTelefone;
     if (campos.transportadoraRazaoSocial) {
       this.registroRapido.transportadoraRazaoSocial = this.encurtarTextoLivre(
         campos.transportadoraRazaoSocial

@@ -15,6 +15,12 @@ import {
 import { AuthService } from '../../core/services/auth.service';
 import { PermissionCacheService } from '../../core/services/permission-cache.service';
 
+/** Etapa do formulário pela URL. Aceita a rota canônica (`estacionamentos`) e a legada (`estacionamento`). */
+export function modoFormularioEstacionamento(url: string): 'novo' | 'editar' | null {
+  const m = /\/estacionamentos?\/(novo|editar)(?:[/?#]|$)/.exec(url);
+  return m ? (m[1] as 'novo' | 'editar') : null;
+}
+
 @Component({
   selector: 'app-estacionamento-layout',
   standalone: true,
@@ -38,9 +44,9 @@ export class EstacionamentoLayoutComponent implements OnInit, OnDestroy {
   }
 
   get podeSalvarCabecalho(): boolean {
-    const url = this.router.url;
-    if (url.includes('estacionamento/novo')) return this.podeGravar;
-    if (url.includes('estacionamento/editar')) return this.podeAlterar;
+    const modo = modoFormularioEstacionamento(this.router.url);
+    if (modo === 'novo') return this.podeGravar;
+    if (modo === 'editar') return this.podeAlterar;
     return false;
   }
 
@@ -64,10 +70,7 @@ export class EstacionamentoLayoutComponent implements OnInit, OnDestroy {
   }
 
   private updateShowStepper(): void {
-    const url = this.router.url;
-    this.showStepper.set(
-      url.includes('estacionamento/novo') || url.includes('estacionamento/editar')
-    );
+    this.showStepper.set(modoFormularioEstacionamento(this.router.url) !== null);
   }
 
   onBuscar(): void {

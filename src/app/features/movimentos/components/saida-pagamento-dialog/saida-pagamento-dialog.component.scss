@@ -2,8 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  min-width: min(520px, 92vw);
-  max-width: 560px;
   padding: 1.15rem 1.25rem 1rem;
   color: var(--mat-sys-on-surface, #e8eaed);
 }

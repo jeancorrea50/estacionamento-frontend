@@ -59,6 +59,23 @@ describe('VeiculoService — motoristas vinculados no GET', () => {
     ]);
   });
 
+  it('deve ler a marca de modelo.veiculoMarca (contrato do GET)', () => {
+    let mapped: VeiculoDTO | null | undefined;
+    service.obterPorId(1, 7).subscribe((res) => (mapped = res));
+
+    httpMock.expectOne(`${base}/1`).flush({
+      result: {
+        id: 1,
+        placa: 'QAT-1B23',
+        ativo: true,
+        modelo: { id: 3, descricao: 'FH 540', veiculoMarcaId: 1, veiculoMarca: { id: 1, descricao: 'VOLVO' } }
+      }
+    });
+
+    expect(mapped?.marcaDescricao).toBe('VOLVO');
+    expect(mapped?.modeloDescricao).toBe('FH 540');
+  });
+
   it('não deve exigir motoristaIds quando motoristas[] vem como objetos', () => {
     let mapped: VeiculoDTO | null | undefined;
 

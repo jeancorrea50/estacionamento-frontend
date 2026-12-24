@@ -707,13 +707,15 @@ export class FaturamentoRecebimentosComponent implements OnInit {
       this.loading.set(true);
       this.api
         .excluir(pagamentoId, row.rowVersion)
-        .pipe(finalize(() => this.loading.set(false)))
         .subscribe({
           next: () => {
+            // Libera antes de recarregar: carregarLista() ignora a chamada com loading ligado.
+            this.loading.set(false);
             this.snack.open('Pagamento estornado com sucesso.', 'Fechar', { duration: 3500 });
             this.carregarLista();
           },
           error: (err) => {
+            this.loading.set(false);
             this.snack.open(this.mensagemErro(err, 'Falha ao estornar pagamento.'), 'Fechar', {
               duration: 5500
             });
@@ -779,8 +781,9 @@ export class FaturamentoRecebimentosComponent implements OnInit {
             rowVersion: rowVersion ?? null
           });
 
-    req$.pipe(finalize(() => this.loading.set(false))).subscribe({
+    req$.subscribe({
       next: () => {
+        this.loading.set(false);
         this.snack.open(
           result.mode === 'edit' ? 'Pagamento atualizado.' : 'Pagamento registrado com sucesso.',
           'Fechar',
@@ -789,6 +792,7 @@ export class FaturamentoRecebimentosComponent implements OnInit {
         this.carregarLista();
       },
       error: (err) => {
+        this.loading.set(false);
         this.snack.open(
           this.mensagemErro(err, result.mode === 'edit' ? 'Falha ao editar pagamento.' : 'Falha ao registrar pagamento.'),
           'Fechar',

@@ -74,6 +74,7 @@ import {
   exportarPainelAgendamentosExcel,
   exportarPainelAgendamentosPdf,
 } from './agendamento-painel-export';
+import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 
 type Nivel = 'ok' | 'warn' | 'danger';
 
@@ -953,7 +954,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
           this.toast.success(res.message || 'Entrada confirmada.');
           this.onBuscar();
         },
-        error: () => this.toast.error('Não foi possível confirmar a entrada.'),
+        error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Não foi possível confirmar a entrada.')),
       });
     });
   }
@@ -990,7 +991,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
           this.toast.success(res.message || 'Agendamento cancelado.');
           this.onBuscar();
         },
-        error: () => this.toast.error('Não foi possível cancelar.'),
+        error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Não foi possível cancelar.')),
       });
     });
   }

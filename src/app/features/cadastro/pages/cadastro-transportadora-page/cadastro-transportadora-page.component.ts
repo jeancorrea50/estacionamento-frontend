@@ -1566,8 +1566,8 @@ export class CadastroTransportadoraPageComponent implements OnInit {
         this.carregarLista();
         this.cdr.markForCheck();
       },
-      error: () => {
-        this.toast.error('Erro ao excluir transportadora.');
+      error: (err: unknown) => {
+        this.toast.error(this.mensagemErroApi(err, 'Erro ao excluir transportadora.'));
         this.cdr.markForCheck();
       }
     });
@@ -2102,9 +2102,9 @@ export class CadastroTransportadoraPageComponent implements OnInit {
         );
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.salvandoVeiculo = false;
-        this.toast.error('Não foi possível salvar o veículo.');
+        this.toast.error(this.mensagemErroApi(err, 'Não foi possível salvar o veículo.'));
         this.cdr.markForCheck();
       }
     });

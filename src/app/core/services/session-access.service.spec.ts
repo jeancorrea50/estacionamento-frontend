@@ -500,7 +500,12 @@ describe('SessionAccessService sidebar filter', () => {
     ]);
 
     const fin = filtered.find((i) => i.label === 'Financeiro');
-    expect(fin?.children?.map((c) => c.route)).toEqual(['/app/financeiro/faturamento']);
+    // Pagamento foi concedido; só o relatório dele não veio no login.
+    expect(fin?.children?.map((c) => c.route)).toEqual([
+      '/app/financeiro/faturamento',
+      '/app/financeiro/pagamento',
+    ]);
+    expect((fin?.children?.[1] as { children?: unknown[] } | undefined)?.children).toBeUndefined();
     const faturaChildren = (
       fin?.children?.[0] as { children?: { route: string }[] } | undefined
     )?.children;

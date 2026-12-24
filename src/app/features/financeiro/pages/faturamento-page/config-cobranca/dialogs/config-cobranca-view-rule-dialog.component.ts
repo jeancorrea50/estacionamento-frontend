@@ -60,7 +60,7 @@ export interface ConfigCobrancaViewRuleDialogData {
             <div><dt>Valor do estacionamento</dt><dd>{{ formatarValorEstacionamento(data.row.valorEstacionamento) }}</dd></div>
             <div>
               <dt>Envio automático</dt>
-              <dd>{{ data.row.gerarFaturaAutomaticamente ? 'Sim' : 'Não' }}</dd>
+              <dd>{{ data.row.envioAutomatico ? 'Sim' : 'Não' }}</dd>
             </div>
             <div>
               <dt>E-mails financeiros</dt>

@@ -1003,7 +1003,7 @@
                   type="datetime-local"
                   [ngModel]="permanenciaDataHora"
                   (ngModelChange)="onPermanenciaDataHoraChange($event)"
-                  [disabled]="saidaProcessando()"
+                  [disabled]="saidaValorBloqueado() || saidaValorLoading() || saidaProcessando()"
                 />
               </div>
             </div>

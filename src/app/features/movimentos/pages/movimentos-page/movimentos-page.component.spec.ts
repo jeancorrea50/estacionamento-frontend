@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FaturaService } from '../../../financeiro/services/fatura.service';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -51,6 +52,7 @@ describe('MovimentosPageComponent', () => {
   };
   const toastServiceMock = {
     success: vi.fn(),
+    warning: vi.fn(),
     error: vi.fn()
   };
   const sessionAccessMock = {
@@ -189,7 +191,7 @@ describe('MovimentosPageComponent', () => {
     expect(component.saidaValor()).toBe(75);
   });
 
-  it('dentro da tolerância do estacionamento deve zerar horas e total na saída', () => {
+  it('dentro da tolerância mostra o R$ 0,00 da API mesmo com o relógio do computador adiantado', () => {
     entradaSaidaServiceMock.getById.mockReturnValue(
       of({
         id: 6123,
@@ -204,10 +206,10 @@ describe('MovimentosPageComponent', () => {
         estacionamentoId: 1,
         transportadoraId: null,
         configuracaoCobrancaId: null,
-        valor: 4,
+        valor: 0,
         origem: 'EstacionamentoConfiguracao',
         valorUnitario: 4,
-        quantidadeUnidades: 1,
+        quantidadeUnidades: 0,
         tipoTarifa: 1,
         tipoCobranca: 'Avulso'
       })
@@ -233,7 +235,7 @@ describe('MovimentosPageComponent', () => {
     );
 
     expect(component.minutosToleranciaPermanencia()).toBe(15);
-    component.onPermanenciaDataHoraChange('2026-11-22T15:57');
+    component.onPermanenciaDataHoraChange('2026-11-22T17:57');
     expect(component.saidaQuantidadeDiarias()).toBe(0);
     expect(component.saidaValor()).toBe(0);
   });
@@ -285,10 +287,31 @@ describe('MovimentosPageComponent', () => {
     expect(component.saidaValorDiaria()).toBe(11);
     expect(component.saidaLabelValorUnitario()).toBe('Valor da hora');
     expect(component.saidaLabelQuantidade()).toBe('Quantidade de horas');
-    // Quantidade segue o relógio do formulário (não a quantidadeUnidades da API).
-    component.onPermanenciaDataHoraChange('2026-08-09T17:00');
+    // Quantidade e total são os da API: a data do formulário não muda a cobrança.
+    component.onPermanenciaDataHoraChange('2026-08-09T23:00');
     expect(component.saidaQuantidadeDiarias()).toBe(2);
     expect(component.saidaValor()).toBe(22);
+  });
+
+  it('saída avulsa: recibo usa o valor gravado pelo servidor e avisa quando mudou', () => {
+    const component = TestBed.createComponent(MovimentosPageComponent).componentInstance;
+    const interno = component as unknown as {
+      executarSaidaComPagamento(...args: unknown[]): void;
+      ofertarReciboAposOperacao(opts: { valor?: number | null }): Promise<void>;
+    };
+    const gerarAvulso = vi.spyOn(TestBed.inject(FaturaService), 'gerarAvulso');
+    const recibo = vi.spyOn(interno, 'ofertarReciboAposOperacao').mockResolvedValue(undefined);
+    toastServiceMock.warning.mockClear();
+
+    gerarAvulso.mockReturnValue(of({ valorTotal: 4 } as never));
+    interno.executarSaidaComPagamento({ id: 7 }, 'ABC1D23', 'Avulso', false, 4, 5);
+    expect(recibo).toHaveBeenLastCalledWith(expect.objectContaining({ valor: 4 }));
+    expect(toastServiceMock.warning).not.toHaveBeenCalled();
+
+    gerarAvulso.mockReturnValue(of({ valorTotal: 8 } as never));
+    interno.executarSaidaComPagamento({ id: 7 }, 'ABC1D23', 'Avulso', false, 4, 5);
+    expect(recibo).toHaveBeenLastCalledWith(expect.objectContaining({ valor: 8 }));
+    expect(toastServiceMock.warning).toHaveBeenCalledOnce();
   });
 
   it('quando valor-estacionamento retorna 404 deve deixar a diária editável', () => {

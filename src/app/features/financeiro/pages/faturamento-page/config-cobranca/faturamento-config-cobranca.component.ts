@@ -135,7 +135,7 @@ export class FaturamentoConfigCobrancaComponent implements OnInit {
     gtsPillColumn<ConfigCobrancaListaItem>(
       'Envio automático',
       (r) =>
-        r.gerarFaturaAutomaticamente ? { label: 'Sim', tone: 'info' } : { label: 'Não', tone: 'neutral' },
+        r.envioAutomatico ? { label: 'Sim', tone: 'info' } : { label: 'Não', tone: 'neutral' },
       { width: 120, minWidth: 110 }
     ),
     {
@@ -430,8 +430,8 @@ export class FaturamentoConfigCobrancaComponent implements OnInit {
     }
     if (mo !== 'all') rows = rows.filter((r) => r.modalidade === mo);
     if (st !== 'all') rows = rows.filter((r) => r.status === st);
-    if (env === 'ativo') rows = rows.filter((r) => r.gerarFaturaAutomaticamente);
-    if (env === 'inativo') rows = rows.filter((r) => !r.gerarFaturaAutomaticamente);
+    if (env === 'ativo') rows = rows.filter((r) => r.envioAutomatico);
+    if (env === 'inativo') rows = rows.filter((r) => !r.envioAutomatico);
 
     return rows;
   }

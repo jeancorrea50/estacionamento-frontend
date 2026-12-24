@@ -2,7 +2,7 @@
 
 :host {
   display: block;
-  min-width: min(100vw - 32px, 640px);
+  min-width: min(100%, 640px);
 }
 
 .cfg-view__dl {

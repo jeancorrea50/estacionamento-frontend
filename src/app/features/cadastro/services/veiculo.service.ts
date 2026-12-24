@@ -255,7 +255,8 @@ export class VeiculoService {
       }
       const modeloDesc = String(mg('descricao') ?? '').trim();
       let marcaDesc = '';
-      const nestedMarca = mg('marca');
+      // GET devolve `modelo.veiculoMarca`; POST/PUT usam `modelo.marca`.
+      const nestedMarca = mg('marca') ?? mg('veiculoMarca');
       if (nestedMarca && typeof nestedMarca === 'object' && !Array.isArray(nestedMarca)) {
         const nm = nestedMarca as Record<string, unknown>;
         marcaDesc = String(nm['descricao'] ?? nm['Descricao'] ?? '').trim();

@@ -36,6 +36,7 @@ import {
   injectGtsGridTheme,
 } from '../../../../shared/grid';
 import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
+import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 
 type VeiculoSearchField = 'geral' | 'placa';
 
@@ -614,7 +615,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
         this.toast.success('Veículo excluído com sucesso.');
         this.carregarLista();
       },
-      error: () => this.toast.error('Erro ao excluir veículo.'),
+      error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Erro ao excluir veículo.')),
     });
   }
 
@@ -687,9 +688,9 @@ export class CadastroVeiculosPageComponent implements OnInit {
         if (this.jaBuscou) this.carregarLista();
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: (err: unknown) => {
         this.salvandoVeiculo = false;
-        this.toast.error('Não foi possível salvar o veículo.');
+        this.toast.error(mensagemErroApi(err, 'Não foi possível salvar o veículo.'));
         this.cdr.markForCheck();
       },
     });

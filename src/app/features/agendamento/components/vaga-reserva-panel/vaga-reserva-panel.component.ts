@@ -36,6 +36,7 @@ import type {
   VagaDisponibilidadeResumo,
   VagaReservaTransportadoraItem,
 } from '../../models/vaga-disponibilidade.models';
+import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 
 function toIsoDateLocal(date: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -414,7 +415,7 @@ export class VagaReservaPanelComponent implements OnInit, OnChanges {
           this.form.controls.dataFim.markAsPristine();
           this.carregar();
         },
-        error: () => this.toast.error('Falha ao criar reserva de vaga.'),
+        error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Falha ao criar reserva de vaga.')),
       });
   }
 
@@ -429,7 +430,7 @@ export class VagaReservaPanelComponent implements OnInit, OnChanges {
         this.toast.success('Reserva inativada.');
         this.carregar();
       },
-      error: () => this.toast.error('Falha ao inativar reserva.'),
+      error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Falha ao inativar reserva.')),
     });
   }
 

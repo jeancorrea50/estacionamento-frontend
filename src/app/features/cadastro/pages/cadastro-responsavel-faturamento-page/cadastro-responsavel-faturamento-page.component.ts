@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { ApiError } from '../../../../core/api/models';
+import { AuthService } from '../../../../core/services/auth.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { CadastroConfirmDialogComponent } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { EstSummaryMetricComponent } from '../../components/est-summary-metric/est-summary-metric.component';
@@ -44,6 +45,8 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
   private readonly service = inject(ResponsavelFaturamentoService);
   private readonly toast = inject(ToastService);
   private readonly permissionCache = inject(PermissionCacheService);
+  /** Admin passa em qualquer permissão no backend; a tela segue a mesma regra. */
+  private readonly isAdmin = inject(AuthService).isAdmin();
   private readonly dialog = inject(MatDialog);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -129,15 +132,15 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
   readonly opcoesTamanhoPaginaLista: number[] = [10, 25, 50];
 
   get canGravar(): boolean {
-    return this.permissionCache.allows('responsavelfaturamento', 'gravar');
+    return this.isAdmin || this.permissionCache.allows('responsavelfaturamento', 'gravar');
   }
 
   get canAlterar(): boolean {
-    return this.permissionCache.allows('responsavelfaturamento', 'alterar');
+    return this.isAdmin || this.permissionCache.allows('responsavelfaturamento', 'alterar');
   }
 
   get canExcluir(): boolean {
-    return this.permissionCache.allows('responsavelfaturamento', 'excluir');
+    return this.isAdmin || this.permissionCache.allows('responsavelfaturamento', 'excluir');
   }
 
   get totalPaginasLista(): number {

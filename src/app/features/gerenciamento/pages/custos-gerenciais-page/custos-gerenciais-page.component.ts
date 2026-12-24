@@ -52,6 +52,7 @@ import {
   type TipoLancamentoCusto,
 } from '../../models/custo-gerencial.models';
 import { CustoGerencialApiService } from '../../services/custo-gerencial-api.service';
+import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 
 type AbaCusto = 'visao' | 'lancamentos' | 'centros';
 
@@ -815,7 +816,7 @@ export class CustosGerenciaisPageComponent implements OnInit {
             this.carregarLancamentos();
             this.carregarDashboard();
           },
-          error: () => this.toast.error('Falha ao inativar lançamento.'),
+          error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Falha ao inativar lançamento.')),
         });
       },
     });

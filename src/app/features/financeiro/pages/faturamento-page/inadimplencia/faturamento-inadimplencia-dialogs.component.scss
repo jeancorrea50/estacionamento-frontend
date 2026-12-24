@@ -2,7 +2,7 @@
 
 :host {
   display: block;
-  min-width: min(100vw - 32px, 520px);
+  min-width: min(100%, 520px);
 }
 
 .inad-hist__loading {

@@ -2,10 +2,10 @@ import { Component, TemplateRef, ViewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ICellRendererParams } from 'ag-grid-community';
 import {
-  TrnGridTemplateRenderer,
-  type TrnGridTemplateContext,
-  type TrnGridTemplateParams,
-} from './trn-grid-template.renderer';
+  GtsGridTemplateRenderer,
+  type GtsGridTemplateContext,
+  type GtsGridTemplateParams,
+} from './gts-grid-template.renderer';
 
 interface Row {
   id: number;
@@ -17,18 +17,18 @@ interface Row {
   template: `<ng-template #tpl let-row><span class="nome">{{ row.id }} - {{ row.nome }}</span></ng-template>`,
 })
 class HostComponent {
-  @ViewChild('tpl', { static: true }) tpl!: TemplateRef<TrnGridTemplateContext<Row>>;
+  @ViewChild('tpl', { static: true }) tpl!: TemplateRef<GtsGridTemplateContext<Row>>;
 }
 
-function params(data: Row | undefined, tpl: TemplateRef<TrnGridTemplateContext<Row>> | undefined) {
-  return { data, template: () => tpl } as unknown as ICellRendererParams<Row> & TrnGridTemplateParams<Row>;
+function params(data: Row | undefined, tpl: TemplateRef<GtsGridTemplateContext<Row>> | undefined) {
+  return { data, template: () => tpl } as unknown as ICellRendererParams<Row> & GtsGridTemplateParams<Row>;
 }
 
-describe('TrnGridTemplateRenderer', () => {
+describe('GtsGridTemplateRenderer', () => {
   it('desenha o ng-template da página com a linha como contexto e atualiza no refresh', async () => {
     const host = TestBed.createComponent(HostComponent);
     host.detectChanges();
-    const fixture = TestBed.createComponent(TrnGridTemplateRenderer<Row>);
+    const fixture = TestBed.createComponent(GtsGridTemplateRenderer<Row>);
 
     fixture.componentInstance.agInit(params({ id: 1, nome: 'Ana' }, host.componentInstance.tpl));
     fixture.detectChanges();
@@ -42,7 +42,7 @@ describe('TrnGridTemplateRenderer', () => {
   it('não desenha nada sem template ou sem dados', () => {
     const host = TestBed.createComponent(HostComponent);
     host.detectChanges();
-    const fixture = TestBed.createComponent(TrnGridTemplateRenderer<Row>);
+    const fixture = TestBed.createComponent(GtsGridTemplateRenderer<Row>);
 
     fixture.componentInstance.agInit(params(undefined, host.componentInstance.tpl));
     fixture.detectChanges();

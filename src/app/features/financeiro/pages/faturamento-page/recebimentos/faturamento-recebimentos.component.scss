@@ -2,3 +2,21 @@
 @use '../faturamento-shared-recebimentos';
 @use '../faturamento-shared-visao';
 @use '../faturamento-shared-painel';
+
+/* Destaque de valores nas células da grade (renderizadas fora do escopo encapsulado). */
+:host ::ng-deep .gts-grid {
+  .fat-val--ok {
+    color: var(--est-success, #22c55e);
+    font-weight: 600;
+  }
+
+  .fat-val--warning {
+    color: var(--warning, #f59e0b);
+    font-weight: 600;
+  }
+
+  .fat-val--danger {
+    color: var(--danger, #ef4444);
+    font-weight: 600;
+  }
+}

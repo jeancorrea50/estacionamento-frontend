@@ -3,13 +3,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import type { ICellRendererAngularComp } from 'ag-grid-angular';
 import type { ICellRendererParams } from 'ag-grid-community';
 
-export interface TrnGridTemplateContext<T> {
+export interface GtsGridTemplateContext<T> {
   $implicit: T;
 }
 
-export interface TrnGridTemplateParams<T> {
+export interface GtsGridTemplateParams<T> {
   /** `ng-template` declarado no HTML da página (herda os estilos encapsulados dela). */
-  template: () => TemplateRef<TrnGridTemplateContext<T>> | undefined;
+  template: () => TemplateRef<GtsGridTemplateContext<T>> | undefined;
 }
 
 /**
@@ -17,7 +17,7 @@ export interface TrnGridTemplateParams<T> {
  * Usado na tela de transportadora para o expansor da frota (linha de detalhe) e células com markup próprio.
  */
 @Component({
-  selector: 'app-trn-grid-template',
+  selector: 'app-gts-grid-template',
   standalone: true,
   imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,16 +38,16 @@ export interface TrnGridTemplateParams<T> {
     `,
   ],
 })
-export class TrnGridTemplateRenderer<T = unknown> implements ICellRendererAngularComp {
+export class GtsGridTemplateRenderer<T = unknown> implements ICellRendererAngularComp {
   private readonly cdr = inject(ChangeDetectorRef);
-  tpl: TemplateRef<TrnGridTemplateContext<T>> | null = null;
-  ctx: TrnGridTemplateContext<T> | null = null;
+  tpl: TemplateRef<GtsGridTemplateContext<T>> | null = null;
+  ctx: GtsGridTemplateContext<T> | null = null;
 
-  agInit(params: ICellRendererParams<T> & TrnGridTemplateParams<T>): void {
+  agInit(params: ICellRendererParams<T> & GtsGridTemplateParams<T>): void {
     this.refresh(params);
   }
 
-  refresh(params: ICellRendererParams<T> & TrnGridTemplateParams<T>): boolean {
+  refresh(params: ICellRendererParams<T> & GtsGridTemplateParams<T>): boolean {
     this.tpl = params.template() ?? null;
     this.ctx = params.data != null ? { $implicit: params.data } : null;
     this.cdr.markForCheck();

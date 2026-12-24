@@ -805,10 +805,6 @@
   }
 }
 
-.resumo__nome {
-  font-weight: 600;
-}
-
 .resumo__slots {
   display: flex;
   flex-wrap: wrap;
@@ -824,47 +820,6 @@
   &.is-error {
     border-color: var(--dst-danger);
     color: var(--dst-danger);
-  }
-}
-
-.resumo__tabela {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-
-  th {
-    @include tk.t-label;
-    padding: 6px 0;
-    text-align: left;
-    color: var(--dst-muted);
-    border-bottom: 1px solid var(--dst-border);
-  }
-
-  td {
-    padding: 6px 0;
-    vertical-align: middle;
-    border-bottom: 1px solid var(--dst-border);
-
-    .pill {
-      margin-left: 4px;
-    }
-  }
-
-  th + th,
-  td + td {
-    padding-left: 8px;
-  }
-
-  .num {
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  .resumo__nome {
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 

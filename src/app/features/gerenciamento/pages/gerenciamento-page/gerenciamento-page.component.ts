@@ -9,6 +9,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { Subscription } from 'rxjs';
 import { filter, finalize, take } from 'rxjs/operators';
 import { GerenciamentoService } from '../../services/gerenciamento.service';
@@ -24,11 +26,22 @@ import {
 } from '../../../cadastro/services/estacionamento-lookup.service';
 import {
   TransportadoraLookupService,
-  LookupOption as TransportadoraOption
+  LookupOption as TransportadoraOption,
+  TransportadoraCentralOption
 } from '../../../cadastro/services/transportadora-lookup.service';
 import { ProfilePermissionsStoreService } from '../../../cadastro/services/profile-permissions-store.service';
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { ToastService } from '../../../../core/api/services/toast.service';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPill,
+} from '../../../../shared/grid';
 import {
   CadastroConfirmDialogComponent,
   type CadastroConfirmDialogData
@@ -44,7 +57,7 @@ import { ApiError } from '../../../../core/api/models';
 @Component({
   selector: 'app-gerenciamento-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [CommonModule, FormsModule, MatDialogModule, AgGridAngular],
   templateUrl: './gerenciamento-page.component.html',
   styleUrls: ['./gerenciamento-page.component.scss']
 })
@@ -86,6 +99,11 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
   /** Admin (TipoPapel.Administrador = 4) pode atribuir qualquer perfil, inclusive Admin. */
   get podeAtribuirPerfilAdmin(): boolean {
     return this.opcoesCadastro?.papelLogado === 4;
+  }
+
+  /** Papel Administrador (4) é global: não exige vínculo com estacionamento/transportadora. */
+  get ehPapelAdministrador(): boolean {
+    return this.form.tipoPapel === 4;
   }
 
   /** Perfis listáveis/atribuíveis conforme o nível do usuário logado. */
@@ -156,6 +174,17 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
   vinculoDropdownOpen = signal(false);
   perfilDropdownOpen = signal(false);
   opcoesCadastro: UsuarioCadastroOpcoes | null = null;
+
+  /** Filtros da lista (Admin): mesmo padrão de busca do vínculo (campo + lupa + lista). */
+  filtroEstacionamentoTermo = '';
+  filtroEstacionamentoOptions = signal<EstacionamentoOption[]>([]);
+  filtroEstacionamentoCarregando = signal(false);
+  filtroEstacionamentoDropdownOpen = signal(false);
+  filtroTransportadoraTermo = '';
+  filtroTransportadoraOptions = signal<TransportadoraCentralOption[]>([]);
+  filtroTransportadoraCarregando = signal(false);
+  filtroTransportadoraDropdownOpen = signal(false);
+  filtroBuscaErro: string | null = null;
   private subs = new Subscription();
   private buscaSub?: Subscription;
 
@@ -178,9 +207,162 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     return Math.max(1, Math.ceil(this.totalRegistros / this.itensPorPagina));
   }
 
+  /** Memoizado: a grade recebe a mesma referência enquanto lista e página não mudam. */
+  private paginaCache: {
+    itens: UsuarioGerenciamentoItem[];
+    pagina: number;
+    linhas: UsuarioGerenciamentoItem[];
+  } | null = null;
+
   get itensPagina(): UsuarioGerenciamentoItem[] {
+    const c = this.paginaCache;
+    if (c && c.itens === this.itens && c.pagina === this.paginaAtual) return c.linhas;
     const start = (this.paginaAtual - 1) * this.itensPorPagina;
-    return this.itens.slice(start, start + this.itensPorPagina);
+    const linhas = this.itens.slice(start, start + this.itensPorPagina);
+    this.paginaCache = { itens: this.itens, pagina: this.paginaAtual, linhas };
+    return linhas;
+  }
+
+  /* ---------- Grade padrão (shared/grid) — paginação pelo rodapé da tela ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<UsuarioGerenciamentoItem>({
+    emptyMessage: 'Nenhum registro encontrado.',
+  });
+
+  readonly columnDefs: ColDef<UsuarioGerenciamentoItem>[] = [
+    {
+      headerName: 'Nome',
+      field: 'nome',
+      flex: 1.4,
+      minWidth: 170,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nome',
+    },
+    {
+      headerName: 'CPF',
+      field: 'cpf',
+      width: 140,
+      minWidth: 130,
+      cellClass: 'gts-grid__mono',
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'E-mail',
+      field: 'email',
+      flex: 1.4,
+      minWidth: 180,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'email',
+    },
+    gtsPillColumn<UsuarioGerenciamentoItem>('E-mail conf.', (u) => this.emailConfirmadoPill(u), {
+      colId: 'emailConfirmado',
+      width: 140,
+      minWidth: 130,
+    }),
+    {
+      headerName: 'Login',
+      field: 'userName',
+      flex: 1,
+      minWidth: 130,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'userName',
+    },
+    gtsPillColumn<UsuarioGerenciamentoItem>('Perfil', (u) => this.perfilPill(u.perfil), {
+      colId: 'perfil',
+      width: 150,
+      minWidth: 130,
+      tooltipField: 'perfil',
+    }),
+    {
+      headerName: 'Vínculo',
+      colId: 'vinculo',
+      flex: 1.3,
+      minWidth: 170,
+      autoHeight: true,
+      valueGetter: (p) =>
+        p.data
+          ? [this.textoVinculoEstacionamento(p.data), this.textoVinculoTransportadora(p.data)]
+              .filter(Boolean)
+              .join(' · ') || '—'
+          : '',
+      tooltipValueGetter: (p) => (p.value as string) || null,
+      cellRenderer: (p: ICellRendererParams<UsuarioGerenciamentoItem>) => {
+        const u = p.data;
+        if (!u) return '';
+        const linhas: string[] = [];
+        if (this.temVinculoEstacionamento(u)) {
+          linhas.push(this.vinculoHtml('apartment', this.textoVinculoEstacionamento(u)));
+        }
+        if (this.temVinculoTransportadora(u)) {
+          linhas.push(this.vinculoHtml('local_shipping', this.textoVinculoTransportadora(u)));
+        }
+        return linhas.length
+          ? `<span class="gts-grid__icon-list">${linhas.join('')}</span>`
+          : '<span class="gts-grid__muted">—</span>';
+      },
+    },
+    gtsActionsColumn<UsuarioGerenciamentoItem>({
+      rowLabel: (u) => 'do usuário ' + (u.nome ?? u.userName ?? ''),
+      actions: [
+        {
+          id: 'visualizar',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          variant: 'primary',
+          disabled: () => !this.canVisualizar,
+          run: (u) => this.abrirVisualizar(u),
+        },
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          display: 'text',
+          hidden: () => !this.canAlterar,
+          disabled: (u) => !this.podeEditarUsuario(u),
+          run: (u) => this.abrirEditar(u),
+        },
+        {
+          id: 'reenviar',
+          icon: 'forward_to_inbox',
+          label: 'Reenviar e-mail de confirmação',
+          overflow: true,
+          hidden: () => !this.canAlterar,
+          // Só para e-mail ainda não confirmado.
+          disabled: (u) => u.emailConfirmed !== false || this.reenviandoId() === u.id,
+          run: (u) => this.reenviarConfirmacaoEmail(u),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          overflow: true,
+          hidden: () => !this.canExcluir,
+          run: (u) => this.excluir(u),
+        },
+      ],
+    }),
+  ];
+
+  private emailConfirmadoPill(u: UsuarioGerenciamentoItem): GtsPill | null {
+    if (u.emailConfirmed === true) return { label: 'Confirmado', tone: 'success', icon: 'mark_email_read' };
+    if (u.emailConfirmed === false) return { label: 'Pendente', tone: 'warning', icon: 'mark_email_unread' };
+    return null;
+  }
+
+  private perfilPill(perfil: string | null | undefined): GtsPill | null {
+    if (!perfil) return null;
+    const p = perfil.toLowerCase();
+    if (p.includes('admin')) return { label: perfil, tone: 'info' };
+    if (p.includes('transport')) return { label: perfil, tone: 'success' };
+    return { label: perfil, tone: 'neutral' };
+  }
+
+  private vinculoHtml(icone: string, texto: string): string {
+    return `<span class="gts-grid__icon-text"><span class="material-symbols-outlined" aria-hidden="true">${icone}</span>${gtsEscapeHtml(texto)}</span>`;
   }
 
   get intervaloExibicao(): { de: number; ate: number } {
@@ -202,13 +384,6 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
       this.paginaAtual++;
       this.cdr.markForCheck();
     }
-  }
-
-  perfilChipClass(perfil: string | null | undefined): string {
-    const p = (perfil ?? '').toLowerCase();
-    if (p.includes('admin')) return 'usuarios-perfil-chip--admin';
-    if (p.includes('transport')) return 'usuarios-perfil-chip--transport';
-    return 'usuarios-perfil-chip--muted';
   }
 
   temVinculoEstacionamento(item: UsuarioGerenciamentoItem): boolean {
@@ -494,7 +669,144 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Admin vê todos os usuários (todos os bancos) e filtra por estacionamento/transportadora. */
+  get exibeFiltrosGlobais(): boolean {
+    return this.podeAtribuirPerfilAdmin;
+  }
+
+  onFiltroEstacionamentoKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.buscarFiltroEstacionamento();
+    }
+  }
+
+  onFiltroEstacionamentoInput(): void {
+    this.filtros.estacionamentoId = null;
+    this.filtroBuscaErro = null;
+    this.filtroEstacionamentoDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  buscarFiltroEstacionamento(): void {
+    const termo = this.filtroEstacionamentoTermo.trim();
+    this.filtroBuscaErro = null;
+    if (!termo) {
+      this.filtroBuscaErro = 'Informe um termo para buscar Estacionamentos.';
+      this.filtroEstacionamentoOptions.set([]);
+      this.cdr.markForCheck();
+      return;
+    }
+    this.filtroEstacionamentoCarregando.set(true);
+    this.EstacionamentoLookup.search(termo).subscribe({
+      next: (opts) => {
+        this.filtroEstacionamentoCarregando.set(false);
+        this.filtroEstacionamentoOptions.set(opts);
+        if (opts.length === 0) {
+          this.filtroBuscaErro = 'Nenhum estacionamento encontrado para o termo informado.';
+        }
+        this.filtroEstacionamentoDropdownOpen.set(opts.length > 0);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.filtroEstacionamentoCarregando.set(false);
+        this.filtroEstacionamentoOptions.set([]);
+        this.filtroBuscaErro = 'Não foi possível buscar Estacionamentos.';
+        this.filtroEstacionamentoDropdownOpen.set(false);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  selecionarFiltroEstacionamento(opt: EstacionamentoOption): void {
+    this.filtros.estacionamentoId = opt.id;
+    this.filtroEstacionamentoTermo = opt.label;
+    this.filtroBuscaErro = null;
+    this.filtroEstacionamentoDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  limparFiltroEstacionamento(): void {
+    this.filtros.estacionamentoId = null;
+    this.filtroEstacionamentoTermo = '';
+    this.filtroEstacionamentoOptions.set([]);
+    this.filtroBuscaErro = null;
+    this.filtroEstacionamentoDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  onFiltroTransportadoraKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.buscarFiltroTransportadora();
+    }
+  }
+
+  onFiltroTransportadoraInput(): void {
+    this.filtros.transportadoraCodExportacao = null;
+    this.filtroBuscaErro = null;
+    this.filtroTransportadoraDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  buscarFiltroTransportadora(): void {
+    const termo = this.filtroTransportadoraTermo.trim();
+    this.filtroBuscaErro = null;
+    if (!termo) {
+      this.filtroBuscaErro = 'Informe um termo para buscar Transportadoras.';
+      this.filtroTransportadoraOptions.set([]);
+      this.cdr.markForCheck();
+      return;
+    }
+    this.filtroTransportadoraCarregando.set(true);
+    this.transportadoraLookup.searchCentral(termo).subscribe({
+      next: (opts) => {
+        this.filtroTransportadoraCarregando.set(false);
+        this.filtroTransportadoraOptions.set(opts);
+        if (opts.length === 0) {
+          this.filtroBuscaErro = 'Nenhuma transportadora encontrada para o termo informado.';
+        }
+        this.filtroTransportadoraDropdownOpen.set(opts.length > 0);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.filtroTransportadoraCarregando.set(false);
+        this.filtroTransportadoraOptions.set([]);
+        this.filtroBuscaErro = 'Não foi possível buscar Transportadoras.';
+        this.filtroTransportadoraDropdownOpen.set(false);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  selecionarFiltroTransportadora(opt: TransportadoraCentralOption): void {
+    this.filtros.transportadoraCodExportacao = opt.codExportacao;
+    this.filtroTransportadoraTermo = opt.label;
+    this.filtroBuscaErro = null;
+    this.filtroTransportadoraDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  limparFiltroTransportadora(): void {
+    this.filtros.transportadoraCodExportacao = null;
+    this.filtroTransportadoraTermo = '';
+    this.filtroTransportadoraOptions.set([]);
+    this.filtroBuscaErro = null;
+    this.filtroTransportadoraDropdownOpen.set(false);
+    this.cdr.markForCheck();
+  }
+
+  fecharFiltroDropdownsComDelay(): void {
+    setTimeout(() => {
+      this.filtroEstacionamentoDropdownOpen.set(false);
+      this.filtroTransportadoraDropdownOpen.set(false);
+      this.cdr.markForCheck();
+    }, 180);
+  }
+
   limparFiltros(): void {
+    this.limparFiltroEstacionamento();
+    this.limparFiltroTransportadora();
     this.filtros = { nomeOuEmail: '', perfilNome: '', statusFiltro: '' };
     this.buscaRealizada = false;
     this.itens = [];
@@ -948,12 +1260,13 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
       return;
     }
-    if (this.form.vinculoTipo === 'estacionamento' && (!this.form.EstacionamentoId || this.form.EstacionamentoId <= 0)) {
+    const exigeVinculo = !this.ehPapelAdministrador;
+    if (exigeVinculo && this.form.vinculoTipo === 'estacionamento' && (!this.form.EstacionamentoId || this.form.EstacionamentoId <= 0)) {
       this.saveError.set('Selecione o estacionamento para o vínculo.');
       this.cdr.markForCheck();
       return;
     }
-    if (this.form.vinculoTipo === 'transportadora' && (!this.form.transportadoraId || this.form.transportadoraId <= 0)) {
+    if (exigeVinculo && this.form.vinculoTipo === 'transportadora' && (!this.form.transportadoraId || this.form.transportadoraId <= 0)) {
       this.saveError.set('Selecione a transportadora para o vínculo.');
       this.cdr.markForCheck();
       return;
@@ -1017,11 +1330,11 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
       perfilId: this.form.perfilId || undefined,
       perfilNome,
       EstacionamentoId:
-        this.form.vinculoTipo === 'estacionamento' && typeof this.form.EstacionamentoId === 'number'
+        exigeVinculo && this.form.vinculoTipo === 'estacionamento' && typeof this.form.EstacionamentoId === 'number'
           ? this.form.EstacionamentoId
           : 0,
       transportadoraId:
-        this.form.vinculoTipo === 'transportadora' && typeof this.form.transportadoraId === 'number'
+        exigeVinculo && this.form.vinculoTipo === 'transportadora' && typeof this.form.transportadoraId === 'number'
           ? this.form.transportadoraId
           : 0,
       ...(this.editItem()?.id ? { id: this.editItem()!.id } : {})

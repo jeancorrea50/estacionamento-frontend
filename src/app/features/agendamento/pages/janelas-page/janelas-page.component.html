@@ -75,131 +75,20 @@
           </div>
         }
 
-        @if (loading()) {
-          <p class="loading-msg trn-loading">Carregando...</p>
-        }
-
         @if (!erro()) {
           <div class="trn-list-table-card">
             <div class="trn-list-table-scroll">
-              <table class="data-table trn-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Nome</th>
-                    <th scope="col">Vigência</th>
-                    <th scope="col">Recorrência</th>
-                    <th scope="col">Horários</th>
-                    <th scope="col">Vagas/horário</th>
-                    <th scope="col">Total janelas</th>
-                    <th scope="col">Situação</th>
-                    <th scope="col" class="trn-table__th-acoes">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of items(); track item.id) {
-                    <tr class="trn-table__row">
-                      <td>
-                        <span class="jan-nome">{{ item.nome }}</span>
-                        @if (item.descricao) {
-                          <span class="jan-desc">{{ item.descricao }}</span>
-                        }
-                      </td>
-                      <td>{{ vigenciaLabel(item) }}</td>
-                      <td>
-                        <span class="jan-meta">
-                          <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
-                          {{ item.recorrenciaLabel || '—' }}
-                        </span>
-                      </td>
-                      <td>
-                        <span class="jan-meta">
-                          <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-                          {{ item.horarioResumo || '—' }}
-                        </span>
-                      </td>
-                      <td>
-                        <span class="jan-meta">
-                          <span class="material-symbols-outlined" aria-hidden="true">directions_car</span>
-                          {{ item.vagasPorSlot }} vagas
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          class="jan-meta"
-                          [attr.title]="
-                            'Total janelas: ' +
-                            item.totalDisponibilizacoes +
-                            ' (' +
-                            item.qtdFaixas +
-                            ' faixas × ' +
-                            item.vagasPorSlot +
-                            ' vagas)'
-                          "
-                        >
-                          {{ item.totalDisponibilizacoes }}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          class="jan-pill"
-                          [class.jan-pill--off]="!item.ativo"
-                        >{{ item.ativo ? 'Ativa' : 'Inativa' }}</span>
-                      </td>
-                      <td class="trn-table__acoes">
-                        <div
-                          class="trn-act-btns"
-                          role="group"
-                          [attr.aria-label]="'Ações para a janela ' + item.nome"
-                        >
-                          @if (podeAlterar) {
-                            <button
-                              type="button"
-                              class="trn-act-btn trn-act-btn--accent"
-                              title="Editar"
-                              aria-label="Editar janela"
-                              [disabled]="abrindoId() === item.id"
-                              (click)="editar(item)"
-                            >
-                              <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-                            </button>
-                          }
-                          @if (podeCriar) {
-                            <button
-                              type="button"
-                              class="trn-act-btn trn-act-btn--neutral"
-                              title="Duplicar"
-                              aria-label="Duplicar janela"
-                              (click)="duplicar(item)"
-                            >
-                              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-                            </button>
-                          }
-                          @if (podeExcluir) {
-                            <button
-                              type="button"
-                              class="trn-act-btn trn-act-btn--danger"
-                              title="Excluir"
-                              aria-label="Excluir janela"
-                              (click)="excluir(item)"
-                            >
-                              <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                            </button>
-                          }
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+              <ag-grid-angular
+                class="gts-grid"
+                [theme]="gridTheme()"
+                [rowData]="items()"
+                [columnDefs]="columnDefs"
+                [defaultColDef]="defaultColDef"
+                [gridOptions]="gridOptions"
+                [loading]="loading()"
+                [overlayNoRowsTemplate]="semJanelasTemplate()"
+              />
             </div>
-            @if (!loading() && items().length === 0) {
-              <div class="empty-state empty-state--compact empty-state--table trn-list-empty">
-                <span class="material-symbols-outlined" aria-hidden="true">event_busy</span>
-                <p class="empty-msg">
-                  Nenhuma janela de {{ modalidadeLabel(modalidade()) }} cadastrada.
-                </p>
-              </div>
-            }
           </div>
 
           <footer class="trn-list-footer">

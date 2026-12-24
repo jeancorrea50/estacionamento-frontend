@@ -217,39 +217,6 @@
   overflow-x: auto;
 }
 
-.cvl-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 780px;
-}
-
-.cvl-table th,
-.cvl-table td {
-  padding: 0.7rem 0.85rem;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.cvl-table__sub {
-  margin-top: 0.15rem;
-  font-size: 0.75rem;
-  color: var(--text-muted, #94a3b8);
-}
-
-.cvl-table__th-acoes,
-.cvl-table__acoes {
-  width: 1%;
-  white-space: nowrap;
-  text-align: right;
-}
-
-.cvl-etapa-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 140px;
-}
-
 .cvl-progress {
   height: 6px;
   border-radius: 999px;
@@ -300,28 +267,6 @@
 .cvl-pill--soft {
   font-weight: 600;
   opacity: 0.9;
-}
-
-.cvl-act-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border: 1px solid color-mix(in srgb, var(--primary, #2563eb) 35%, transparent);
-  border-radius: 10px;
-  padding: 0.35rem 0.65rem;
-  background: color-mix(in srgb, var(--primary, #2563eb) 10%, transparent);
-  color: var(--primary, #2563eb);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cvl-act-btn .material-symbols-outlined {
-  font-size: 1.1rem;
-}
-
-.cvl-act-btn:hover {
-  background: color-mix(in srgb, var(--primary, #2563eb) 18%, transparent);
 }
 
 .cvl-footer {
@@ -578,10 +523,6 @@
 }
 
 @media (max-width: 640px) {
-  .cvl-act-btn__txt {
-    display: none;
-  }
-
   .cvl-dl {
     grid-template-columns: 1fr;
   }

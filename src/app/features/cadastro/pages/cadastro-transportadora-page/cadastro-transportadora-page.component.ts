@@ -62,10 +62,12 @@ import {
   gtsDash,
   gtsGridOptions,
   gtsPillColumn,
+  gtsPostSortKeepDetails,
+  gtsZebraPorRegistro,
   gtsServerPagedGridOptions,
   injectGtsGridTheme,
 } from '../../../../shared/grid';
-import { TrnGridTemplateRenderer, type TrnGridTemplateContext, type TrnGridTemplateParams } from './trn-grid-template.renderer';
+import { GtsGridTemplateRenderer, type GtsGridTemplateContext, type GtsGridTemplateParams } from '../../../../shared/grid';
 
 export type TransportadoraTab = 'cadastro' | 'frota' | 'motoristas';
 type ModalFrotaTab = 'veiculo' | 'motoristasVinculados';
@@ -202,11 +204,11 @@ export class CadastroTransportadoraPageComponent implements OnInit {
 
   /** Templates da página usados como células/linhas da grade (herdam os estilos desta tela). */
   @ViewChild('frotaExpandTpl', { static: true })
-  private frotaExpandTpl?: TemplateRef<TrnGridTemplateContext<FrotaGridRow>>;
+  private frotaExpandTpl?: TemplateRef<GtsGridTemplateContext<FrotaGridRow>>;
   @ViewChild('frotaDetalheTpl', { static: true })
-  private frotaDetalheTpl?: TemplateRef<TrnGridTemplateContext<FrotaGridRow>>;
+  private frotaDetalheTpl?: TemplateRef<GtsGridTemplateContext<FrotaGridRow>>;
   @ViewChild('vinculoMotoristaTpl', { static: true })
-  private vinculoMotoristaTpl?: TemplateRef<TrnGridTemplateContext<MotoristaVinculadoFrota>>;
+  private vinculoMotoristaTpl?: TemplateRef<GtsGridTemplateContext<MotoristaVinculadoFrota>>;
 
   /** Listagem de transportadoras — paginação pela API (rodapé da tela). */
   readonly transportadoraGridOptions = gtsServerPagedGridOptions<TransportadoraListItemDTO>(
@@ -214,7 +216,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     { getRowId: (p) => String(p.data.id) },
   );
   readonly transportadoraColumnDefs: ColDef<TransportadoraListItemDTO>[] = [
-    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num' },
+    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Razão social',
       colId: 'razaoSocial',
@@ -242,15 +244,21 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     },
     gtsActionsColumn<TransportadoraListItemDTO>(
       {
-        mode: 'inline',
         rowLabel: (r) => 'para transportadora ' + r.id,
         actions: [
-          { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarTransportadora(r) },
+          {
+            id: 'ver',
+            icon: 'visibility',
+            label: 'Visualizar',
+            display: 'text',
+            variant: 'primary',
+            run: (r) => this.visualizarTransportadora(r),
+          },
           {
             id: 'reenviar',
             icon: 'send',
-            label: 'Reenviar convite',
-            variant: 'accent',
+            label: 'Reenviar',
+            display: 'text',
             hidden: (r) => !this.isConvitePendente(r) || !this.canGravar,
             run: (r) => this.reenviarConvite(r),
           },
@@ -259,6 +267,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
             icon: 'close',
             label: 'Cancelar convite',
             variant: 'danger',
+            overflow: true,
             hidden: (r) => !this.isConvitePendente(r) || !this.canAlterar,
             run: (r) => this.cancelarConvite(r),
           },
@@ -266,7 +275,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
             id: 'editar',
             icon: 'edit',
             label: 'Editar',
-            variant: 'accent',
+            display: 'text',
             hidden: (r) => this.isConvitePendente(r) || !this.canAlterar,
             run: (r) => void this.router.navigate([this.transportadorasRoute, 'editar', r.id]),
           },
@@ -275,19 +284,20 @@ export class CadastroTransportadoraPageComponent implements OnInit {
             icon: 'delete',
             label: 'Excluir',
             variant: 'danger',
+            overflow: true,
             hidden: (r) => this.isConvitePendente(r) || !this.canExcluir,
             run: (r) => this.excluirTransportadoraLista(r),
           },
         ],
       },
-      // No máximo 3 ações visíveis por linha (ver + 2 do convite ou ver + editar/excluir).
-      { width: 138, minWidth: 138, maxWidth: 178 },
+      // Por linha: Visualizar + (Reenviar | Editar) + ⋮ (Cancelar convite | Excluir).
+      { width: 236, minWidth: 236, maxWidth: 276 },
     ),
   ];
 
   /**
    * Frota: lista inteira (até 200) sem paginação; o expansor insere uma linha de largura total
-   * com os motoristas vinculados logo abaixo do veículo (sem ordenação para não separar as linhas).
+   * com os motoristas vinculados logo abaixo do veículo; ao ordenar, o detalhe acompanha o veículo.
    */
   readonly frotaGridOptions: GridOptions<FrotaGridRow> = gtsGridOptions<FrotaGridRow>(
     { emptyMessage: 'Nenhum veículo na frota.' },
@@ -295,10 +305,15 @@ export class CadastroTransportadoraPageComponent implements OnInit {
       pagination: false,
       domLayout: 'autoHeight',
       isFullWidthRow: (p) => p.rowNode.data?.tipo === 'detalhe',
-      fullWidthCellRenderer: TrnGridTemplateRenderer,
+      ...gtsZebraPorRegistro<FrotaGridRow>((r) => r.tipo === 'detalhe'),
+      postSortRows: gtsPostSortKeepDetails<FrotaGridRow>(
+        (r) => String(r.veiculo.id),
+        (r) => (r.tipo === 'detalhe' ? String(r.veiculo.id) : null),
+      ),
+      fullWidthCellRenderer: GtsGridTemplateRenderer,
       fullWidthCellRendererParams: {
         template: () => this.frotaDetalheTpl,
-      } satisfies TrnGridTemplateParams<FrotaGridRow>,
+      } satisfies GtsGridTemplateParams<FrotaGridRow>,
       getRowHeight: (p) => (p.data?.tipo === 'detalhe' ? this.alturaDetalheFrota(p.data.veiculo) : undefined),
     },
   );
@@ -312,14 +327,14 @@ export class CadastroTransportadoraPageComponent implements OnInit {
       maxWidth: 60,
       resizable: false,
       cellClass: 'gts-grid__center',
-      cellRenderer: TrnGridTemplateRenderer,
-      cellRendererParams: { template: () => this.frotaExpandTpl } satisfies TrnGridTemplateParams<FrotaGridRow>,
+      cellRenderer: GtsGridTemplateRenderer,
+      cellRendererParams: { template: () => this.frotaExpandTpl } satisfies GtsGridTemplateParams<FrotaGridRow>,
     },
     {
       headerName: 'Placa',
       colId: 'placa',
       width: 130,
-      cellClass: 'gts-grid__mono',
+      cellClass: 'gts-grid__key',
       valueGetter: (p) => (p.data ? this.formatPlacaFrotaGrid(p.data.veiculo.placa) : ''),
     },
     {
@@ -327,14 +342,16 @@ export class CadastroTransportadoraPageComponent implements OnInit {
       colId: 'marcaModelo',
       flex: 1.5,
       minWidth: 180,
-      valueGetter: (p) => p.data?.veiculo.marcaModelo ?? '',
+      valueGetter: (p) => gtsDash(p.data?.veiculo.marcaModelo),
+      tooltipValueGetter: (p) => p.data?.veiculo.marcaModelo?.trim() || null,
     },
-    { headerName: 'Cor', colId: 'cor', width: 120, valueGetter: (p) => p.data?.veiculo.cor ?? '—' },
+    { headerName: 'Cor', colId: 'cor', width: 120, valueGetter: (p) => gtsDash(p.data?.veiculo.cor) },
     {
       headerName: 'Ano',
       colId: 'ano',
       width: 90,
       cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
       valueGetter: (p) => (p.data ? (p.data.veiculo.anoFabricacao ?? p.data.veiculo.anoModelo ?? '—') : ''),
     },
     {
@@ -348,12 +365,19 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     gtsActionsColumn<FrotaGridRow>({
       rowLabel: (r) => 'do veículo ' + r.veiculo.id,
       actions: [
-        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarVeiculoFrota(r.veiculo) },
+        {
+          id: 'ver',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          variant: 'primary',
+          run: (r) => this.visualizarVeiculoFrota(r.veiculo),
+        },
         {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          variant: 'accent',
+          display: 'text',
           hidden: () => !this.canAlterarVeiculo,
           run: (r) => this.editarVeiculo(r.veiculo),
         },
@@ -362,11 +386,44 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
+          overflow: true,
           hidden: () => !this.canExcluirVeiculo,
           run: (r) => this.excluirVeiculo(r.veiculo),
         },
       ],
     }),
+  ];
+  /** Linha de detalhe da frota — motoristas vinculados ao veículo (poucas linhas, sem paginação). */
+  readonly frotaMotoristasGridOptions = gtsGridOptions<VeiculoMotoristaVinculoDTO>(
+    { emptyMessage: 'Nenhum motorista vinculado a este veículo.' },
+    { pagination: false, domLayout: 'autoHeight' },
+  );
+  readonly frotaMotoristasColumnDefs: ColDef<VeiculoMotoristaVinculoDTO>[] = [
+    {
+      headerName: 'Nome',
+      colId: 'nome',
+      flex: 2,
+      minWidth: 200,
+      valueGetter: (p) => gtsDash(p.data?.nome),
+      tooltipValueGetter: (p) => p.data?.nome?.trim() || null,
+    },
+    {
+      headerName: 'CPF',
+      colId: 'cpf',
+      width: 160,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => (p.data ? this.formatCpfCondutor(p.data.cpf ?? '') : ''),
+    },
+    gtsPillColumn<VeiculoMotoristaVinculoDTO>(
+      'Motorista principal',
+      (m) =>
+        m.principal === true
+          ? { label: 'Sim', tone: 'success' }
+          : m.principal === false
+            ? { label: 'Não', tone: 'neutral' }
+            : null,
+      { width: 180, minWidth: 160 },
+    ),
   ];
   private frotaGridCache: { veiculos: VeiculoListItemDTO[]; chave: string; linhas: FrotaGridRow[] } | null = null;
 
@@ -376,7 +433,14 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     { getRowId: (p) => String(p.data.id) },
   );
   readonly condutorColumnDefs: ColDef<MotoristaListItemDTO>[] = [
-    { headerName: 'Nome', field: 'nomeCompleto', flex: 2, minWidth: 200 },
+    {
+      headerName: 'Nome',
+      field: 'nomeCompleto',
+      flex: 2,
+      minWidth: 200,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nomeCompleto',
+    },
     {
       headerName: 'CPF',
       colId: 'cpf',
@@ -402,12 +466,19 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     gtsActionsColumn<MotoristaListItemDTO>({
       rowLabel: (r) => 'do motorista ' + r.id,
       actions: [
-        { id: 'ver', icon: 'visibility', label: 'Visualizar', run: (r) => this.visualizarCondutorFrota(r) },
+        {
+          id: 'ver',
+          icon: 'visibility',
+          label: 'Visualizar',
+          display: 'text',
+          variant: 'primary',
+          run: (r) => this.visualizarCondutorFrota(r),
+        },
         {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          variant: 'accent',
+          display: 'text',
           hidden: () => !this.canAlterarMotorista,
           run: (r) => this.editarCondutor(r),
         },
@@ -416,6 +487,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
+          overflow: true,
           hidden: () => !this.canExcluirMotorista,
           run: (r) => this.excluirCondutor(r),
         },
@@ -434,10 +506,10 @@ export class CadastroTransportadoraPageComponent implements OnInit {
       field: 'nome',
       flex: 2,
       minWidth: 200,
-      cellRenderer: TrnGridTemplateRenderer,
+      cellRenderer: GtsGridTemplateRenderer,
       cellRendererParams: {
         template: () => this.vinculoMotoristaTpl,
-      } satisfies TrnGridTemplateParams<MotoristaVinculadoFrota>,
+      } satisfies GtsGridTemplateParams<MotoristaVinculadoFrota>,
     },
     { headerName: 'CNH', colId: 'cnh', width: 140, valueGetter: (p) => gtsDash(p.data?.cnh) },
     { headerName: 'Validade CNH', colId: 'validadeCnh', width: 140, valueGetter: (p) => gtsDash(p.data?.validadeCnh) },
@@ -451,7 +523,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           id: 'principal',
           icon: 'star',
           label: 'Definir principal',
-          variant: 'accent',
+          display: 'text',
           disabled: (r) => r.principal,
           run: (r) => this.definirVinculoPrincipal(r.id),
         },
@@ -1598,11 +1670,12 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     return linhas;
   }
 
-  /** Altura da linha de detalhe da frota (título + tabela de motoristas ou mensagem). */
+  /** Altura da linha de detalhe da frota (título + grade de motoristas ou mensagem). */
   private alturaDetalheFrota(v: VeiculoListItemDTO): number {
     const qtd = v.motoristas?.length ?? 0;
     if (qtd === 0) return 96;
-    return Math.min(84 + (qtd + 1) * 44, 420);
+    // padding + título (~76) + cabeçalho da grade (40) + linhas (46) + bordas.
+    return Math.min(118 + qtd * 46, 420);
   }
 
   /**

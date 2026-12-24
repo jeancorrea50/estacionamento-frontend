@@ -6,7 +6,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,13 +13,22 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectChange, MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute } from '@angular/router';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, GridApi, GridReadyEvent, IRowNode, SelectionChangedEvent } from 'ag-grid-community';
 import { finalize } from 'rxjs/operators';
 
 import type { ApiError } from '../../../../../core/api/models';
 import { ThemeService } from '../../../../../core/services/theme.service';
+import {
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPill
+} from '../../../../../shared/grid';
 import { FaturaService } from '../../../services/fatura.service';
 import { FaturamentoDataPickerPanelDirective } from '../shared/faturamento-data-picker-panel.directive';
 import { FaturamentoInadimplenciaAcordoDialogComponent } from './faturamento-inadimplencia-acordo-dialog.component';
@@ -60,7 +68,6 @@ interface InadCalendarioCelula {
     FormsModule,
     MatButtonModule,
     MatCardModule,
-    MatCheckboxModule,
     MatDialogModule,
     MatDividerModule,
     MatFormFieldModule,
@@ -68,8 +75,7 @@ interface InadCalendarioCelula {
     MatMenuModule,
     MatSelectModule,
     MatSnackBarModule,
-    MatTableModule,
-    MatTooltipModule,
+    AgGridAngular,
     FaturamentoDataPickerPanelDirective
   ],
   templateUrl: './faturamento-inadimplencia.component.html',
@@ -173,20 +179,120 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
   readonly filtroRapido = signal<InadimplenciaFiltroRapidoId | null>(null);
 
   readonly selection = new SelectionModel<InadimplenciaListaItem>(true, []);
+  /** Incrementado a cada mudança da seleção (o SelectionModel não é reativo). */
+  private readonly selecaoVersao = signal(0);
   readonly paginaAtual = signal(0);
   readonly itensPorPagina = 20;
 
-  readonly displayedColumns: string[] = [
-    'select',
-    'fatura',
-    'tipoFatura',
-    'transportadora',
-    'valor',
-    'vencimento',
-    'diasAtraso',
-    'ultimaCobranca',
-    'statusCobranca',
-    'acoes'
+  /* ── Grade padrão (shared/grid) — página montada no cliente, rodapé próprio ── */
+  private gridApi: GridApi<InadimplenciaListaItem> | null = null;
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_SERVER_COL_DEF;
+  readonly gridOptions = gtsServerPagedGridOptions<InadimplenciaListaItem>(
+    { emptyMessage: 'Nenhum registro encontrado com os filtros atuais.' },
+    {
+      getRowId: (p) => String(p.data.faturaId),
+      rowSelection: { mode: 'multiRow', checkboxes: true, headerCheckbox: true, enableClickSelection: false }
+    }
+  );
+  readonly columnDefs: ColDef<InadimplenciaListaItem>[] = [
+    {
+      headerName: 'Fatura',
+      field: 'id',
+      minWidth: 120,
+      cellClass: ['gts-grid__key', 'gts-grid__mono'],
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    { headerName: 'Tipo', field: 'tipoFatura', minWidth: 110, valueFormatter: (p) => gtsDash(p.value) },
+    {
+      headerName: 'Transportadora',
+      field: 'transportadora',
+      flex: 1.6,
+      minWidth: 180,
+      tooltipField: 'transportadora',
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Valor',
+      field: 'valor',
+      minWidth: 120,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => this.formatCurrency(p.value ?? 0)
+    },
+    { headerName: 'Vencimento', field: 'vencimento', minWidth: 115, valueFormatter: (p) => gtsDash(p.value) },
+    gtsPillColumn<InadimplenciaListaItem>('Dias em atraso', (r) => this.diasAtrasoPill(r.diasAtraso), {
+      minWidth: 120
+    }),
+    {
+      headerName: 'Última cobrança',
+      field: 'ultimaCobranca',
+      minWidth: 130,
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    gtsPillColumn<InadimplenciaListaItem>('Status da cobrança', (r) => this.statusCobrancaPill(r.statusCobranca), {
+      minWidth: 160
+    }),
+    gtsActionsColumn<InadimplenciaListaItem>({
+      rowLabel: (r) => 'da fatura ' + r.id,
+      actions: [
+        {
+          id: 'lembrete',
+          icon: 'mail',
+          label: 'Lembrete',
+          display: 'text',
+          variant: 'primary',
+          run: (r) => this.enviarLembreteEmail(r)
+        },
+        { id: 'fatura', icon: 'receipt_long', label: 'Ver fatura', display: 'text', run: (r) => this.baixarPdfFatura(r) },
+        {
+          id: 'whatsapp',
+          icon: 'chat',
+          label: 'Enviar por WhatsApp',
+          overflow: true,
+          run: (r) => this.enviarLembreteWhatsApp(r)
+        },
+        {
+          id: 'reenviar',
+          icon: 'forward_to_inbox',
+          label: 'Reenviar cobrança por e-mail',
+          overflow: true,
+          disabled: (r) => this.bloquearReenviar(r),
+          run: (r) => this.enviarLembreteEmail(r)
+        },
+        { id: 'acordo', icon: 'handshake', label: 'Registrar acordo', overflow: true, run: (r) => this.abrirAcordo(r) },
+        {
+          id: 'vencimento',
+          icon: 'edit_calendar',
+          label: 'Editar vencimento',
+          overflow: true,
+          run: (r) => this.editarVencimento(r)
+        },
+        {
+          id: 'acrescimo',
+          icon: 'add_circle',
+          label: 'Aplicar acréscimo',
+          overflow: true,
+          run: (r) => this.aplicarAcrescimo(r)
+        },
+        { id: 'desconto', icon: 'percent', label: 'Aplicar desconto', overflow: true, run: (r) => this.aplicarDesconto(r) },
+        {
+          id: 'historico',
+          icon: 'history',
+          label: 'Ver histórico de cobranças',
+          overflow: true,
+          run: (r) => this.verHistorico(r)
+        },
+        {
+          id: 'sem-retorno',
+          icon: 'block',
+          label: 'Marcar como sem retorno',
+          variant: 'danger',
+          overflow: true,
+          run: (r) => this.marcarSemRetorno(r)
+        }
+      ]
+    })
   ];
 
   readonly transportadorasOpcoes = computed(() => {
@@ -242,6 +348,7 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
   });
 
   readonly resumoLinha = computed(() => {
+    this.selecaoVersao();
     const s = this.selection.selected;
     return s.length ? s[0] : null;
   });
@@ -275,7 +382,10 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
       for (const r of [...this.selection.selected]) {
         if (!vis.includes(r)) this.selection.deselect(r);
       }
-      untracked(() => this.paginaAtual.set(0));
+      untracked(() => {
+        this.paginaAtual.set(0);
+        this.selecaoVersao.update((v) => v + 1);
+      });
     });
   }
 
@@ -300,6 +410,7 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
       .subscribe({
         next: (page) => {
           this.selection.clear();
+          this.selecaoVersao.update((v) => v + 1);
           this.items.set(page.items);
           this.resumo.set(page.resumo);
           this.totalCountApi.set(page.totalCount);
@@ -398,51 +509,62 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
     return v && String(v).trim() ? v : '—';
   }
 
-  statusCobrancaClass(s: InadimplenciaStatusCobranca): string {
-    const map: Record<InadimplenciaStatusCobranca, string> = {
-      'Não enviada': 'inad-chip inad-chip--nao-enviada',
-      Enviada: 'inad-chip inad-chip--enviada',
-      Reenviada: 'inad-chip inad-chip--reenviada',
-      'Falha no envio': 'inad-chip inad-chip--sem-retorno',
-      'Em negociação': 'inad-chip inad-chip--negociacao',
-      'Acordo realizado': 'inad-chip inad-chip--acordo',
-      'Sem retorno': 'inad-chip inad-chip--sem-retorno'
+  statusCobrancaPill(s: InadimplenciaStatusCobranca): GtsPill | null {
+    if (!s) return null;
+    const tones: Record<InadimplenciaStatusCobranca, GtsPill['tone']> = {
+      'Não enviada': 'neutral',
+      Enviada: 'info',
+      Reenviada: 'info',
+      'Falha no envio': 'danger',
+      'Em negociação': 'warning',
+      'Acordo realizado': 'success',
+      'Sem retorno': 'danger'
     };
-    return map[s] ?? 'inad-chip';
+    return { label: s, tone: tones[s] ?? 'neutral' };
   }
 
-  diasAtrasoBadgeClass(d: number): string {
-    if (d > 30) return 'inad-chip inad-chip--dias-30';
-    if (d > 15) return 'inad-chip inad-chip--dias-16';
-    if (d >= 8) return 'inad-chip inad-chip--dias-8';
-    return 'inad-chip inad-chip--dias-1';
+  /** Faixas de atraso: até 15 dias = atenção; acima = atrasado. */
+  diasAtrasoPill(d: number): GtsPill {
+    return { label: `${d} dias`, tone: d > 15 ? 'danger' : 'warning' };
   }
 
   bloquearReenviar(row: InadimplenciaListaItem): boolean {
     return row.statusCobranca === 'Acordo realizado';
   }
 
-  onMasterToggle(ev: MatCheckboxChange): void {
-    if (ev.checked) {
-      for (const r of this.linhasFiltradas()) this.selection.select(r);
+  onGridReady(e: GridReadyEvent<InadimplenciaListaItem>): void {
+    this.gridApi = e.api;
+    this.sincronizarSelecaoGrade();
+  }
+
+  /** Reaplica na página exibida a seleção do SelectionModel (que vale para todas as páginas). */
+  sincronizarSelecaoGrade(): void {
+    const api = this.gridApi;
+    if (!api) return;
+    const marcar: IRowNode<InadimplenciaListaItem>[] = [];
+    const desmarcar: IRowNode<InadimplenciaListaItem>[] = [];
+    api.forEachNode((n) => (n.data && this.selection.isSelected(n.data) ? marcar : desmarcar).push(n));
+    api.setNodesSelected({ nodes: marcar, newValue: true, source: 'api' });
+    api.setNodesSelected({ nodes: desmarcar, newValue: false, source: 'api' });
+  }
+
+  onGridSelectionChanged(e: SelectionChangedEvent<InadimplenciaListaItem>): void {
+    if (e.source === 'api' || e.source === 'rowDataChanged' || e.source === 'gridInitializing') return;
+    if (e.source === 'uiSelectAll') {
+      // Mesmo comportamento do checkbox mestre anterior: marca/desmarca todas as linhas filtradas.
+      if (e.api.getSelectedRows().length > 0) {
+        for (const r of this.linhasFiltradas()) this.selection.select(r);
+      } else {
+        this.selection.clear();
+      }
     } else {
-      this.selection.clear();
+      e.api.forEachNode((n) => {
+        if (!n.data) return;
+        if (n.isSelected()) this.selection.select(n.data);
+        else this.selection.deselect(n.data);
+      });
     }
-  }
-
-  onRowToggle(row: InadimplenciaListaItem, ev: MatCheckboxChange): void {
-    if (ev.checked) this.selection.select(row);
-    else this.selection.deselect(row);
-  }
-
-  isAllSelected(): boolean {
-    const v = this.linhasFiltradas();
-    return v.length > 0 && this.selection.selected.length === v.length;
-  }
-
-  checkboxLabel(row?: InadimplenciaListaItem): string {
-    if (!row) return 'Selecionar todos';
-    return `${this.selection.isSelected(row) ? 'Desmarcar' : 'Selecionar'} ${row.id}`;
+    this.selecaoVersao.update((v) => v + 1);
   }
 
   enviarLembreteEmail(row: InadimplenciaListaItem): void {

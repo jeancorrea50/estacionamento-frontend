@@ -1,10 +1,20 @@
-import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule, CurrencyPipe, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
 import { finalize } from 'rxjs/operators';
 
 import { AuthService } from '../../../../../core/services/auth.service';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  injectGtsGridTheme,
+  type GtsPillTone,
+} from '../../../../../shared/grid';
 import {
   PeriodoDataPickerComponent,
   type PeriodoDataSelecionado,
@@ -27,8 +37,8 @@ import {
     FormsModule,
     MatSnackBarModule,
     CurrencyPipe,
-    DatePipe,
     PeriodoDataPickerComponent,
+    AgGridAngular,
   ],
   templateUrl: './faturamento-relatorio.component.html',
   styleUrls: ['./faturamento-relatorio.component.scss'],
@@ -38,6 +48,67 @@ export class FaturamentoRelatorioComponent implements OnInit {
   private readonly faturaApi = inject(FaturaService);
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
+  private readonly locale = inject(LOCALE_ID);
+  private readonly currencyPipe = new CurrencyPipe(this.locale);
+
+  /* ---------- Grade padrão (shared/grid) — resultado inteiro, paginação no cliente ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly gridOptions = gtsGridOptions<FaturaRelatorioItem>(
+    { emptyMessage: 'Nenhuma fatura encontrada com os filtros informados.', pageSize: 20 },
+    { getRowId: (p) => String(p.data.id) },
+  );
+  readonly columnDefs: ColDef<FaturaRelatorioItem>[] = [
+    {
+      headerName: 'Número',
+      field: 'numero',
+      width: 130,
+      minWidth: 110,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Transportadora',
+      field: 'transportadoraNome',
+      flex: 2,
+      minWidth: 200,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'transportadoraNome',
+    },
+    // Largura para o maior rótulo ("Aguardando envio") não ser cortado.
+    gtsPillColumn<FaturaRelatorioItem>(
+      'Status',
+      (r) =>
+        r.statusDescricao ? { label: r.statusDescricao, tone: statusFaturaTone(r.status) } : null,
+      { width: 185, minWidth: 175 },
+    ),
+    {
+      headerName: 'Tipo',
+      field: 'tipoFaturaDescricao',
+      width: 110,
+      minWidth: 100,
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Modalidade',
+      field: 'modalidadeDescricao',
+      width: 130,
+      minWidth: 115,
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Valor',
+      field: 'valorTotal',
+      width: 130,
+      minWidth: 115,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => gtsDash(this.currencyPipe.transform(p.value, 'BRL')),
+    },
+    this.dataCol('Emissão', 'dataEmissao'),
+    this.dataCol('Vencimento', 'dataVencimento'),
+    this.dataCol('Pagamento', 'dataPagamento'),
+  ];
 
   readonly statusOpcoes = RELATORIO_STATUS_OPCOES;
   readonly modalidadeOpcoes = RELATORIO_MODALIDADE_OPCOES;
@@ -248,5 +319,34 @@ export class FaturamentoRelatorioComponent implements OnInit {
     a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  private dataCol(
+    headerName: string,
+    field: 'dataEmissao' | 'dataVencimento' | 'dataPagamento',
+  ): ColDef<FaturaRelatorioItem> {
+    return {
+      headerName,
+      field,
+      width: 125,
+      minWidth: 115,
+      valueFormatter: (p) => (p.value ? formatDate(String(p.value), 'dd/MM/yyyy', this.locale) : '—'),
+    };
+  }
+}
+
+/** Tom da pill pelo código de status da fatura (1 Aguardando envio … 6 Cancelada). */
+function statusFaturaTone(status: number): GtsPillTone {
+  switch (status) {
+    case 2:
+      return 'info';
+    case 3:
+      return 'warning';
+    case 4:
+      return 'success';
+    case 5:
+      return 'danger';
+    default:
+      return 'neutral';
   }
 }

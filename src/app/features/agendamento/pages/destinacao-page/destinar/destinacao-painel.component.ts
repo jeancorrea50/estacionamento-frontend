@@ -15,11 +15,22 @@ import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { Observable, Subject, firstValueFrom, forkJoin, from, of } from 'rxjs';
 import { catchError, concatMap, finalize, map, switchMap, toArray } from 'rxjs/operators';
 
 import { ToastService } from '../../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../../core/services/auth.service';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsActionsColumn,
+  gtsEscapeHtml,
+  gtsGridOptions,
+  gtsPillColumn,
+  injectGtsGridTheme,
+  type GtsPill,
+} from '../../../../../shared/grid';
 import {
   CadastroConfirmDialogComponent,
   type CadastroConfirmDialogData,
@@ -76,6 +87,27 @@ type FiltroStatus = StatusRegra | 'todas';
 type ModalidadeVisao = 'estacionamento' | 'limpeza';
 type SlotDia = { horaInicio: string; horaFim: string; capacidade: number };
 
+/** Linha da grade de horários de um período (`item = null` → rodapé "Total por dia"). */
+interface LinhaHorarioGrid {
+  item: ItemDestinacao | null;
+  idx: number;
+}
+
+/** Configuração da grade de um período (memoizada por `Destinacao`). */
+interface GradeHorarios {
+  linhas: LinhaHorarioGrid[];
+  total: LinhaHorarioGrid[];
+  colunas: ColDef<LinhaHorarioGrid>[];
+}
+
+const PILL_STATUS_ITEM: Record<ItemDestinacao['status'], GtsPill['tone']> = {
+  ativa: 'success',
+  pausada: 'warning',
+};
+
+/** Célula em branco no rodapé (pill/ações não se aplicam ao total). */
+const celulaVazia = (): string => '';
+
 function horaLocal(d: Date = new Date()): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
@@ -103,7 +135,14 @@ export class DestinacaoPaginatorIntl extends MatPaginatorIntl {
 @Component({
   selector: 'app-destinacao-painel',
   standalone: true,
-  imports: [FormsModule, DatePipe, MatMenuModule, MatPaginatorModule, DestinacaoDiaComponent],
+  imports: [
+    FormsModule,
+    DatePipe,
+    MatMenuModule,
+    MatPaginatorModule,
+    DestinacaoDiaComponent,
+    AgGridAngular,
+  ],
   providers: [{ provide: MatPaginatorIntl, useClass: DestinacaoPaginatorIntl }],
   templateUrl: './destinacao-painel.component.html',
   styleUrl: './destinacao-painel.component.scss',
@@ -314,6 +353,196 @@ export class DestinacaoPainelComponent implements OnInit {
       .match(/^(\d{1,2}):(\d{2})/);
     if (!m) return '';
     return `${String(Number(m[1])).padStart(2, '0')}:${m[2]}`;
+  }
+
+  // ─── Grade de horários de cada período (shared/grid) ──────────────────
+  readonly gridTheme = injectGtsGridTheme();
+  /** Rodapé "Total por dia" é linha fixa (pinned): não entra na ordenação. */
+  readonly horariosDefaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  readonly horariosGridOptions = gtsGridOptions<LinhaHorarioGrid>(
+    { emptyMessage: 'Nenhum horário neste período.' },
+    {
+      pagination: false,
+      domLayout: 'autoHeight',
+      rowHeight: 40,
+      getRowId: (p) => (p.data.item ? String(p.data.item.id) : 'total'),
+      rowClassRules: { 'is-inativo': (p) => !!p.data?.item && p.data.item.status !== 'ativa' },
+      getRowClass: (p) => (p.node.rowPinned ? 'dst-grid-total' : undefined),
+    },
+  );
+  private readonly gradesCache = new WeakMap<Destinacao, { chave: string; grade: GradeHorarios }>();
+
+  /**
+   * Linhas/colunas da grade de um período. Memoizado por período (o objeto muda a cada recarga)
+   * e pelo estado que altera as colunas — evita recriar colunas a cada detecção de mudanças.
+   */
+  gradeHorarios(g: GrupoDestinacao, d: Destinacao): GradeHorarios {
+    const comSaldo = d.transferenciaSaldo && this.ehHoje();
+    const chave = [comSaldo, this.horaAtual(), this.podeGerenciar(), g.avulso].join('|');
+    const cache = this.gradesCache.get(d);
+    if (cache?.chave === chave) return cache.grade;
+    const grade: GradeHorarios = {
+      linhas: d.itens.map((item, idx) => ({ item, idx })),
+      total: [{ item: null, idx: -1 }],
+      colunas: this.colunasHorarios(g, d, comSaldo),
+    };
+    this.gradesCache.set(d, { chave, grade });
+    return grade;
+  }
+
+  private colunasHorarios(
+    g: GrupoDestinacao,
+    d: Destinacao,
+    comSaldo: boolean,
+  ): ColDef<LinhaHorarioGrid>[] {
+    const usadasRatio = (usadas: number, vagas: number) =>
+      `${usadas}<span class="gts-grid__muted">/${vagas}</span>`;
+    const colunas: ColDef<LinhaHorarioGrid>[] = [
+      {
+        headerName: 'Horário',
+        colId: 'janela',
+        flex: 1,
+        minWidth: 130,
+        cellClass: 'gts-grid__key gts-grid__mono',
+        valueGetter: (p) => (p.data?.item ? p.data.item.janela : 'Total por dia'),
+      },
+      {
+        headerName: 'Vagas/dia',
+        colId: 'vagas',
+        width: 110,
+        minWidth: 100,
+        cellClass: 'gts-grid__num',
+        headerClass: 'gts-grid__th-right',
+        valueGetter: (p) =>
+          p.data?.item ? p.data.item.vagas : this.plural(vagasAtivas(d), 'vaga', 'vagas'),
+      },
+      {
+        headerName: `Usadas ${this.ehHoje() ? 'hoje' : 'no dia'}`,
+        colId: 'usadas',
+        width: 120,
+        minWidth: 110,
+        cellClass: 'gts-grid__num',
+        headerClass: 'gts-grid__th-right',
+        cellClassRules: {
+          'dst-grid-warn': (p) => !!p.data?.item && p.data.item.usadasHoje >= p.data.item.vagas,
+        },
+        valueGetter: (p) => (p.data?.item ? p.data.item.usadasHoje : this.usadasHoje(d)),
+        cellRenderer: (p: ICellRendererParams<LinhaHorarioGrid>) =>
+          p.data?.item
+            ? usadasRatio(p.data.item.usadasHoje, p.data.item.vagas)
+            : usadasRatio(this.usadasHoje(d), vagasAtivas(d)),
+      },
+    ];
+    if (comSaldo) {
+      const saldoDe = (l: LinhaHorarioGrid | undefined) =>
+        l?.item ? this.saldoItem(d, l.item) : null;
+      colunas.push({
+        headerName: 'Saldo hoje',
+        colId: 'saldo',
+        width: 120,
+        minWidth: 110,
+        cellClass: 'gts-grid__num',
+        headerClass: 'gts-grid__th-right',
+        cellClassRules: {
+          'dst-grid-ok': (p) => {
+            const s = saldoDe(p.data);
+            return !!s && !s.encerrado && s.saldoEfetivo > 0;
+          },
+          'dst-grid-warn': (p) => {
+            const s = saldoDe(p.data);
+            return !!s && s.encerrado && s.transferido > 0;
+          },
+        },
+        valueGetter: (p) =>
+          p.data?.item
+            ? this.labelSaldoTransferencia(d, p.data.item, p.data.idx)
+            : this.totalSaldoUtilizavel(d),
+        tooltipValueGetter: (p) => (p.data?.item ? String(p.value) : null),
+        // O texto tem setas/recebido: ordena pelo saldo efetivo numérico.
+        comparator: (_a, _b, nA, nB) =>
+          (saldoDe(nA?.data)?.saldoEfetivo ?? -1) - (saldoDe(nB?.data)?.saldoEfetivo ?? -1),
+      });
+    }
+    colunas.push(
+      {
+        headerName: 'Quem paga',
+        colId: 'pagador',
+        flex: 2,
+        minWidth: 200,
+        valueGetter: (p) => {
+          const item = p.data?.item;
+          if (!item) return '';
+          if (item.faturamento.tipo === 'terceiro') {
+            return item.faturamento.pagador?.nome ?? 'Pagador não informado';
+          }
+          return g.avulso ? 'Motorista' : 'A própria transportadora';
+        },
+        cellRenderer: (p: ICellRendererParams<LinhaHorarioGrid, string>) => {
+          const item = p.data?.item;
+          if (!item) return '';
+          const texto = gtsEscapeHtml(p.value);
+          return item.faturamento.tipo === 'terceiro'
+            ? `<span class="gts-grid__icon-list"><span class="gts-pill" data-tone="info"><span class="gts-pill__dot" aria-hidden="true"></span>Terceiro</span><span>${texto}</span></span>`
+            : `<span class="gts-grid__muted">${texto}</span>`;
+        },
+        tooltipValueGetter: (p) => (p.data?.item?.faturamento.tipo === 'terceiro' ? p.value : null),
+      },
+      gtsPillColumn<LinhaHorarioGrid>(
+        'Situação',
+        (l) =>
+          l.item
+            ? { label: this.statusLabel[l.item.status], tone: PILL_STATUS_ITEM[l.item.status] }
+            : null,
+        {
+          cellRendererSelector: (p) => (p.node.rowPinned ? { component: celulaVazia } : undefined),
+        },
+      ),
+    );
+    if (this.podeGerenciar()) {
+      colunas.push(
+        gtsActionsColumn<LinhaHorarioGrid>(
+          {
+            rowLabel: (l) => 'do horário ' + (l.item?.janela ?? ''),
+            actions: [
+              {
+                id: 'alterar',
+                icon: 'edit',
+                label: 'Alterar',
+                display: 'text',
+                variant: 'primary',
+                run: () => this.editar(d),
+              },
+              {
+                id: 'pausar',
+                icon: 'pause',
+                label: (l) => (l.item?.status === 'ativa' ? 'Pausar horário' : 'Reativar horário'),
+                overflow: true,
+                // Período encerrado não pausa/reativa (mesma regra do menu anterior).
+                hidden: () => d.status === 'encerrada',
+                run: (l) => {
+                  if (l.item) void this.alternarPausa(d, l.item);
+                },
+              },
+              {
+                id: 'excluir',
+                icon: 'delete',
+                label: 'Excluir horário',
+                variant: 'danger',
+                overflow: true,
+                run: (l) => {
+                  if (l.item) void this.excluir(d, l.item);
+                },
+              },
+            ],
+          },
+          {
+            cellRendererSelector: (p) =>
+              p.node.rowPinned ? { component: celulaVazia } : undefined,
+          },
+        ),
+      );
+    }
+    return colunas;
   }
 
   plural(n: number, um: string, varios: string): string {

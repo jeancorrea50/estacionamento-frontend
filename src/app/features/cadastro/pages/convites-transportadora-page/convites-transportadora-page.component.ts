@@ -116,7 +116,14 @@ export class ConvitesTransportadoraPageComponent implements OnInit {
     gtsActionsColumn<ConviteTransportadoraDto>({
       rowLabel: (c) => 'do convite ' + c.id,
       actions: [
-        { id: 'ver', icon: 'visibility', label: 'Visualizar progresso', run: (c) => this.abrirDetalhe(c) },
+        {
+          id: 'ver',
+          icon: 'visibility',
+          label: 'Ver progresso',
+          display: 'text',
+          variant: 'primary',
+          run: (c) => this.abrirDetalhe(c),
+        },
       ],
     }),
   ];

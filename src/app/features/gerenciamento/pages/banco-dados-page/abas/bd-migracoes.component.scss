@@ -55,36 +55,67 @@
   color: #d97706;
 }
 
-.bd-col-progresso {
-  min-width: 150px;
-}
+/* Células da grade (renderers em string ficam fora do encapsulamento da aba). */
+:host ::ng-deep .gts-grid {
+  .bd-cell-2l {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
 
-.bd-col-progresso .bd-barra {
-  margin-bottom: 0.2rem;
-}
+  .bd-mig-progresso {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    width: 100%;
+  }
 
-.bd-mig-erro {
-  display: inline-block;
-  max-width: 260px;
-  font-size: 0.8rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+  .bd-barra {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.2);
+    overflow: hidden;
+  }
 
-.bd-link {
-  background: none;
-  border: none;
-  padding: 0 0 0 0.4rem;
-  color: var(--primary, #5b7cff);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.8rem;
-  text-decoration: underline;
-}
+  .bd-barra__fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: #22c55e;
+  }
 
-.bd-mig-detalhe td {
-  background: rgba(245, 158, 11, 0.05);
+  .bd-barra__fill--atencao {
+    background: #f59e0b;
+  }
+
+  .bd-mig-erro {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    color: var(--danger, #ef4444);
+  }
+
+  .bd-mig-detalhe {
+    height: 100%;
+    background: rgba(245, 158, 11, 0.05);
+  }
+
+  .bd-mig-pendentes {
+    margin: 0;
+    padding: 0.5rem 0 0.5rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .bd-mig-pendentes li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    line-height: 1.3;
+  }
 }
 
 .bd-timeline {

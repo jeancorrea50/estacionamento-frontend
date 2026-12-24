@@ -238,40 +238,14 @@
                 <p class="portaria-empty__title">Sem dados de monitoramento no momento.</p>
               </div>
             } @else {
-              <table class="monitor-table">
-                <thead>
-                  <tr>
-                    <th>Status</th>
-                    <th>Data</th>
-                    <th>Horário</th>
-                    <th>Veículo</th>
-                    <th>Motorista</th>
-                    <th>Transportadora</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of monitoramentoItens(); track item.id) {
-                    <tr>
-                      <td>
-                        <span class="monitor-status">
-                          <span
-                            [class]="classeStatusMonitoramento(item.status)"
-                            aria-hidden="true"
-                          ></span>
-                          <span class="monitor-status__label">{{
-                            labelStatusMonitoramento(item)
-                          }}</span>
-                        </span>
-                      </td>
-                      <td>{{ item.data }}</td>
-                      <td>{{ item.horario }}</td>
-                      <td class="monitor-placa">{{ formatarPlaca(item.placa) }}</td>
-                      <td>{{ item.motorista }}</td>
-                      <td>{{ item.transportadora }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+              <ag-grid-angular
+                class="gts-grid"
+                [theme]="gridTheme()"
+                [rowData]="monitoramentoItens()"
+                [columnDefs]="monitorColumnDefs"
+                [defaultColDef]="gridColDefServidor"
+                [gridOptions]="monitorGridOptions"
+              />
             }
           </div>
         </article>
@@ -303,7 +277,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('noPatio')"
                 (click)="aplicarFiltroResumo('noPatio')"
               >
-                <span class="resumo-chip__valor">{{ emAberto() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().noPatio ?? '—' }}</span>
                 <span class="resumo-chip__label">No pátio</span>
               </button>
               <button
@@ -312,7 +286,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('suspensos')"
                 (click)="aplicarFiltroResumo('suspensos')"
               >
-                <span class="resumo-chip__valor">{{ suspensosVisiveis() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().suspensos ?? '—' }}</span>
                 <span class="resumo-chip__label">Suspensos</span>
               </button>
               <button
@@ -321,7 +295,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('entradasHoje')"
                 (click)="aplicarFiltroResumo('entradasHoje')"
               >
-                <span class="resumo-chip__valor">{{ entradasHoje() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().entradasHoje ?? '—' }}</span>
                 <span class="resumo-chip__label">Entradas hoje</span>
               </button>
               <button
@@ -330,7 +304,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('agendados')"
                 (click)="aplicarFiltroResumo('agendados')"
               >
-                <span class="resumo-chip__valor">{{ agendadosVisiveis() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().agendados ?? '—' }}</span>
                 <span class="resumo-chip__label">Agendados</span>
               </button>
               <button
@@ -339,7 +313,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('todos')"
                 (click)="aplicarFiltroResumo('todos')"
               >
-                <span class="resumo-chip__valor">{{ totalCount() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().todos ?? '—' }}</span>
                 <span class="resumo-chip__label">Todos</span>
               </button>
             </div>
@@ -388,219 +362,16 @@
             <header class="historico-card__header">
               <h2>Movimentos de entrada e saída</h2>
         </header>
-            <div
-              class="table-wrap historico-table-wrap"
-              tabindex="0"
-              aria-label="Movimentos — role para o lado para ver todas as colunas"
-              (scroll)="fecharMenuAcoes()"
-            >
-              <table class="data-table historico-table">
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      <button type="button" class="data-table__sort-btn" (click)="ordenarPor('placa')">
-                        Placa
-                        <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('placa') }}</span>
-                      </button>
-                    </th>
-                    <th scope="col">
-                      <button type="button" class="data-table__sort-btn" (click)="ordenarPor('motorista')">
-                        Motorista
-                        <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('motorista') }}</span>
-                      </button>
-                    </th>
-                    <th scope="col">Telefone</th>
-                    <th scope="col">
-                      <button type="button" class="data-table__sort-btn" (click)="ordenarPor('transportadora')">
-                        Transportadora
-                        <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('transportadora') }}</span>
-                      </button>
-                    </th>
-                    <th scope="col">
-                      <button type="button" class="data-table__sort-btn" (click)="ordenarPor('entrada')">
-                        Entrada
-                        <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('entrada') }}</span>
-                      </button>
-                    </th>
-                    <th scope="col">
-                      <button type="button" class="data-table__sort-btn" (click)="ordenarPor('saida')">
-                        Saída
-                        <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('saida') }}</span>
-                      </button>
-                    </th>
-                    <th scope="col" title="Tempo no pátio">
-                      <span class="historico-th-label">Tempo no pátio</span>
-                    </th>
-                    <th scope="col">
-                      <button type="button" class="data-table__sort-btn" (click)="ordenarPor('status')">
-                        Status
-                        <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('status') }}</span>
-                      </button>
-                    </th>
-                    <th scope="col">
-                      <button type="button" class="data-table__sort-btn" (click)="ordenarPor('acordo')">
-                        Cobertura
-                        <span class="data-table__sort-mark" aria-hidden="true">{{ sortIndicador('acordo') }}</span>
-                      </button>
-                    </th>
-                    <th scope="col" class="col-acoes">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of registrosExibidos(); track item.id) {
-                    <tr
-                      class="historico-row historico-row--clickable"
-                      [class.historico-row--excedente]="item.ehExcedente"
-                      [class.historico-row--selected]="isMovimentoSelecionado(item.id)"
-                      (click)="selecionarMovimento(item)"
-                    >
-                      <td
-                        class="historico-placa"
-                        [title]="formatarPlaca(item.placaVeiculo)"
-                      >{{ formatarPlaca(item.placaVeiculo) }}</td>
-                      <td>
-                        <span class="cell-ellipsis" [title]="item.nomeMotorista || ''">{{
-                          item.nomeMotorista || '—'
-                        }}</span>
-                      </td>
-                      <td>
-                        <span
-                          class="cell-ellipsis"
-                          [title]="formatarCelularMotorista(item.celularMotorista)"
-                        >{{ formatarCelularMotorista(item.celularMotorista) }}</span>
-                      </td>
-                      <td>
-                        <span class="cell-ellipsis" [title]="item.nomeTransportadora || ''">{{
-                          item.nomeTransportadora || '—'
-                        }}</span>
-                      </td>
-                      <td [title]="item.dataHoraEntrada | date: 'dd/MM/yyyy HH:mm'">
-                        {{ item.dataHoraEntrada | date: 'dd/MM/yy HH:mm' }}
-                      </td>
-                      <td
-                        [title]="
-                          item.dataHoraSaida ? (item.dataHoraSaida | date: 'dd/MM/yyyy HH:mm') : ''
-                        "
-                      >
-                        {{ item.dataHoraSaida ? (item.dataHoraSaida | date: 'dd/MM/yy HH:mm') : '—' }}
-                      </td>
-                      <td class="historico-tempo" [title]="tempoNoPatioItem(item)">
-                        {{ tempoNoPatioItem(item) }}
-                      </td>
-                      <td>
-                        <span [class]="statusTabelaClasse(item)">
-                          {{ statusTabelaLabel(item) }}
-                        </span>
-                      </td>
-                      <td>
-                        @if (item.ehExcedente) {
-                          <span class="status-pill status-pill--excedente" title="Entrada acima das vagas do acordo">
-                            Excedente
-                          </span>
-                        } @else if (item.acordoCobrancaId) {
-                          <span class="status-pill status-pill--acordo" title="Dentro do acordo">Acordo</span>
-                        } @else if (item.tipoPagador !== 2) {
-                          —
-                        }
-                        @if (item.tipoPagador === 2) {
-                          <span
-                            class="status-pill status-pill--acordo"
-                            [title]="'Fatura para ' + (item.pagadorNome || 'terceiro') + '; movimento da transportadora'"
-                          >
-                            Paga: {{ item.pagadorNome || 'terceiro' }}
-                          </span>
-                        }
-                      </td>
-                      <td class="acoes-cell">
-                        @if (podeAcoesOperacionaisPatio) {
-                          <button
-                            class="btn btn-primary btn--sm"
-                            type="button"
-                            [disabled]="!!item.dataHoraSaida"
-                            title="Registrar saída"
-                            aria-label="Registrar saída"
-                            (click)="$event.stopPropagation(); abrirPermanencia(item, 'finalizar')"
-                          >
-                            Saída
-                          </button>
-                        }
-                        <button
-                          class="btn btn-secondary btn--sm"
-                          type="button"
-                          [disabled]="!podeVisualizarRecibo(item) || reciboEmCarregamento()"
-                          [title]="item.dataHoraSaida ? 'Visualizar recibo de saída (PDF)' : 'Visualizar recibo de entrada (PDF)'"
-                          [attr.aria-label]="
-                            item.dataHoraSaida
-                              ? 'Visualizar recibo de saída'
-                              : 'Visualizar recibo de entrada'
-                          "
-                          (click)="$event.stopPropagation(); abrirReciboHistorico(item)"
-                        >
-                          {{ reciboBaixandoId() === item.id ? '...' : 'Recibo' }}
-                        </button>
-                        @if (podeAcoesOperacionaisPatio) {
-                          <div class="historico-menu-wrap" (click)="$event.stopPropagation()">
-                            <button
-                              type="button"
-                              class="historico-menu-btn"
-                              aria-label="Mais ações"
-                              aria-haspopup="menu"
-                              [attr.aria-expanded]="menuAcoesId() === item.id"
-                              (click)="toggleMenuAcoes(item.id, $event)"
-                            >
-                              <span class="material-symbols-outlined historico-menu-icon" aria-hidden="true">more_vert</span>
-                            </button>
-                            @if (menuAcoesId() === item.id && menuAcoesPos(); as pos) {
-                              <div
-                                class="historico-dropdown historico-dropdown-fixed"
-                                appHistoricoMenuPortal
-                                role="menu"
-                                [style.top.px]="pos.top"
-                                [style.left.px]="pos.left"
-                                (click)="$event.stopPropagation()"
-                              >
-                                <button
-                                  type="button"
-                                  class="historico-dropdown-item"
-                                  role="menuitem"
-                                  [disabled]="!!item.dataHoraSaida || permanenciaProcessandoId() === item.id"
-                                  (click)="fecharMenuAcoes(); executarSuspensaoOuRetorno(item)"
-                                >
-                                  {{
-                                    permanenciaProcessandoId() === item.id
-                                      ? '...'
-                                      : estaSuspenso(item)
-                                        ? 'Retornar'
-                                        : 'Suspender'
-                                  }}
-                                </button>
-                              </div>
-                            }
-                          </div>
-                        }
-                      </td>
-                    </tr>
-                    @if (historicoSuspensoes(item.id).length) {
-                      <tr class="suspensao-detalhe">
-                        <td colspan="9">
-                          <div class="suspensao-historico suspensao-historico--inline">
-                            @for (suspensao of historicoSuspensoes(item.id); track suspensao.id) {
-                              <p class="suspensao-historico__linha">{{ formatarResumoSuspensao(suspensao) }}</p>
-                            }
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  }
-                </tbody>
-              </table>
-            </div>
-
-            @if (loading()) {
-              <p class="loading-msg">Carregando...</p>
-            } @else if (registrosExibidos().length === 0) {
-              <p class="empty-msg">Nenhum movimento encontrado.</p>
-            }
+            <ag-grid-angular
+              class="gts-grid gts-grid--embedded gts-grid--zebra-registro historico-grid"
+              aria-label="Movimentos de entrada e saída"
+              [theme]="gridTheme()"
+              [rowData]="historicoLinhas()"
+              [columnDefs]="historicoColumnDefs"
+              [defaultColDef]="historicoDefaultColDef"
+              [gridOptions]="historicoGridOptions"
+              [loading]="loading()"
+            />
 
             @if (totalPaginas() > 1) {
               <nav class="paginacao" aria-label="Paginação">
@@ -1109,74 +880,15 @@
           @if (saidaModalLoading()) {
             <p class="loading-msg">Carregando veículos em aberto...</p>
           } @else {
-            <div class="table-wrap es-modal__table-wrap">
-              <table class="data-table es-saida-table">
-          <thead>
-            <tr>
-                    <th scope="col">Placa</th>
-                    <th scope="col">Motorista</th>
-                    <th scope="col">Telefone</th>
-                    <th scope="col">Transportadora</th>
-                    <th scope="col">Horário de entrada</th>
-                    <th scope="col">Tempo no pátio</th>
-                    <th scope="col" class="col-acoes">Ação</th>
-            </tr>
-          </thead>
-          <tbody>
-                  @for (item of saidaModalPaginaItens(); track item.id) {
-                    <tr
-                      [class.es-saida-table__row--selected]="saidaModalSelecionadoId() === item.id"
-                      (click)="selecionarLinhaSaida(item.id)"
-                    >
-                <td>{{ formatarPlaca(item.placaVeiculo) }}</td>
-                <td>
-                        <span class="cell-ellipsis" [title]="item.nomeMotorista">{{ item.nomeMotorista || '—' }}</span>
-                </td>
-                <td>
-                        <span class="cell-ellipsis" [title]="formatarCelularMotorista(item.celularMotorista)">{{
-                          formatarCelularMotorista(item.celularMotorista)
-                        }}</span>
-                </td>
-                <td>
-                  <span class="cell-ellipsis" [title]="item.nomeTransportadora">{{
-                          item.nomeTransportadora || '—'
-                  }}</span>
-                </td>
-                      <td>{{ item.dataHoraEntrada ? (item.dataHoraEntrada | date: 'HH:mm') : '—' }}</td>
-                      <td>{{ tempoNoPatioDesde(item.dataHoraEntrada) }}</td>
-                      <td class="acoes-cell es-saida-table__acoes">
-                  <button
-                    type="button"
-                          class="btn btn-warning btn--sm"
-                          [disabled]="!canGravar || permanenciaProcessandoId() === item.id"
-                          (click)="$event.stopPropagation(); suspenderOuRetomarDoModalSaida(item)"
-                        >
-                          {{
-                            permanenciaProcessandoId() === item.id
-                              ? '...'
-                              : estaSuspenso(item)
-                                ? 'Retomar'
-                                : 'Suspender'
-                          }}
-                  </button>
-                  <button
-                    type="button"
-                          class="btn btn-danger btn--sm"
-                          [disabled]="!canGravar"
-                          (click)="$event.stopPropagation(); darSaidaDoModal(item)"
-                        >
-                          Dar saída
-                  </button>
-                </td>
-              </tr>
-                  } @empty {
-                    <tr>
-                      <td colspan="6">Nenhum veículo em aberto encontrado.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            <ag-grid-angular
+              class="gts-grid"
+              aria-label="Veículos em aberto"
+              [theme]="gridTheme()"
+              [rowData]="saidaModalPaginaItens()"
+              [columnDefs]="saidaColumnDefs"
+              [defaultColDef]="gridColDefServidor"
+              [gridOptions]="saidaGridOptions"
+            />
           }
         </div>
 
@@ -1449,44 +1161,15 @@
           qual motorista deve constar nesta entrada:
         </p>
         <div class="selecionar-motorista__grid-wrap">
-          <table class="selecionar-motorista__grid">
-            <thead>
-              <tr>
-                <th scope="col">ID</th>
-                <th scope="col">Nome</th>
-                <th scope="col">CPF</th>
-                <th scope="col">Principal</th>
-                <th scope="col">Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (m of motoristasVinculadosPlaca; track m.id ?? m.cpf ?? m.nome) {
-                <tr [class.selecionar-motorista__row--principal]="m.principal === true">
-                  <td>{{ m.id ?? '—' }}</td>
-                  <td>
-                    <span class="selecionar-motorista__nome">{{ m.nome || 'Motorista' }}</span>
-                  </td>
-                  <td>{{ formatarCpfListaMotorista(m.cpf) }}</td>
-                  <td>
-                    @if (m.principal === true) {
-                      <span class="selecionar-motorista__badge">Principal</span>
-                    } @else {
-                      {{ formatarPrincipalListaMotorista(m.principal) }}
-                    }
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      class="btn btn-primary btn--sm"
-                      (click)="selecionarMotoristaVinculadoPlaca(m)"
-                    >
-                      Selecionar
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <ag-grid-angular
+            class="gts-grid"
+            aria-label="Motoristas vinculados ao veículo"
+            [theme]="gridTheme()"
+            [rowData]="motoristasVinculadosPlaca"
+            [columnDefs]="motoristaPlacaColumnDefs"
+            [defaultColDef]="gridColDefCliente"
+            [gridOptions]="motoristaPlacaGridOptions"
+          />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" (click)="fecharSelecionarMotoristaPlaca()">

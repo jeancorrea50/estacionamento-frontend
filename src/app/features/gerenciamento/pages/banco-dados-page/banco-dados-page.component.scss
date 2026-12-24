@@ -69,53 +69,6 @@
   flex-shrink: 0;
 }
 
-.table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--ds-select-panel-border, var(--border-subtle));
-  border-radius: var(--ds-select-radius, 10px);
-  background: var(--surface-2, rgba(255, 255, 255, 0.03));
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-  table-layout: auto;
-  min-width: 0;
-
-  th,
-  td {
-    padding: 6px 10px !important;
-    text-align: left;
-    vertical-align: middle;
-    border-bottom: 1px solid var(--border-subtle);
-    white-space: nowrap;
-    line-height: 1.25;
-  }
-
-  th {
-    color: var(--muted);
-    font-weight: 600;
-    font-size: 0.75rem !important;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    background: color-mix(in srgb, var(--surface-2) 88%, #000 12%);
-  }
-
-  td {
-    color: var(--text);
-    font-size: 0.8125rem;
-  }
-
-  tbody tr:hover {
-    background: var(--table-row-hover, rgba(255, 255, 255, 0.03));
-  }
-
-  tbody tr:last-child td {
-    border-bottom: 0;
-  }
-}
-
 .btn-danger {
   background: var(--danger, #dc3545);
   color: #fff;
@@ -173,87 +126,12 @@
   padding-left: 38px;
 }
 
-.bd-grid-wrap {
-  width: 100%;
-  min-width: 0;
-}
-
-/*
- * A grade ocupa a altura útil da janela: 100dvh menos topbar, cabeçalho "Gerenciamento",
- * abas e barra de ações (~385px, medido em 1600x900). A rolagem da página continua no
- * main-content do shell; linhas além da altura rolam dentro da própria grade.
- */
-.bd-grid--conexoes {
-  display: block;
-  width: 100%;
-  height: max(420px, calc(100dvh - 385px));
-}
-
-.bd-grid--estacs {
-  display: block;
-  width: 100%;
-}
-
-:host ::ng-deep .bd-grid {
-  .ag-header-cell-label {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-  }
-
-  .ag-cell {
-    display: flex;
-    align-items: center;
-    line-height: 1.35;
-  }
-
-  .ag-cell-wrap-text {
-    word-break: break-word;
-    overflow-wrap: anywhere;
-    padding-top: 6px;
-    padding-bottom: 6px;
-  }
-
-  .bd-grid__servidor {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-  }
-
-  .bd-grid__host,
-  .bd-grid__db {
-    display: block;
-  }
-
-  .bd-grid__db {
-    margin-top: 2px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.75rem;
-    opacity: 0.75;
-  }
-
-  .bd-grid__num {
-    justify-content: center;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .bd-grid__meta {
-    font-size: 0.75rem;
-    opacity: 0.8;
-  }
-}
-
-/* Itens do mat-menu de ações (o painel é renderizado em overlay fora do host). */
-::ng-deep .mat-mdc-menu-item .bd-menu-ico {
-  margin-right: 10px;
-  font-size: 18px;
-  vertical-align: -4px;
-}
-
-::ng-deep .mat-mdc-menu-item.bd-menu-danger,
-::ng-deep .mat-mdc-menu-item.bd-menu-danger .bd-menu-ico {
-  color: var(--danger, #f06468);
+/* Host e database em duas linhas na grade de conexões. */
+:host ::ng-deep .gts-grid .bd-grid__servidor {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
 }
 
 @media (max-width: 760px) {
@@ -616,48 +494,6 @@
 .transfer-history {
   margin-top: 8px;
   max-height: 220px;
-}
-
-.migration-name {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
-  max-width: 220px;
-  word-break: break-all;
-}
-
-.migration-status {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.migration-status--ok {
-  background: rgba(34, 197, 94, 0.15);
-  color: #16a34a;
-}
-
-.migration-status--fail {
-  background: rgba(239, 68, 68, 0.15);
-  color: #dc2626;
-}
-
-.migration-status--pending {
-  background: rgba(234, 179, 8, 0.15);
-  color: #ca8a04;
-}
-
-.migration-fail {
-  max-width: 260px;
-}
-
-.migration-fail code {
-  display: block;
-  font-size: 0.7rem;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--text-muted, #98a2b3);
 }
 
 @media (max-width: 760px) {

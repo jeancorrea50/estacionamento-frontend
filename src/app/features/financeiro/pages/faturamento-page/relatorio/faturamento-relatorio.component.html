@@ -231,45 +231,15 @@
         </p>
       }
 
-      <div class="rel-results-card rel-results-card--dense">
-        <div class="rel-results-card__scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Número</th>
-                <th>Transportadora</th>
-                <th>Status</th>
-                <th>Tipo</th>
-                <th>Modalidade</th>
-                <th>Valor</th>
-                <th>Emissão</th>
-                <th>Vencimento</th>
-                <th>Pagamento</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of itens(); track item.id) {
-                <tr>
-                  <td class="rel-num">{{ item.numero || '—' }}</td>
-                  <td>{{ item.transportadoraNome || '—' }}</td>
-                  <td>{{ item.statusDescricao || '—' }}</td>
-                  <td>{{ item.tipoFaturaDescricao || '—' }}</td>
-                  <td>{{ item.modalidadeDescricao || '—' }}</td>
-                  <td class="rel-valor">{{ item.valorTotal | currency: 'BRL' }}</td>
-                  <td class="rel-dt">{{ item.dataEmissao | date: 'dd/MM/yyyy' }}</td>
-                  <td class="rel-dt">{{ item.dataVencimento | date: 'dd/MM/yyyy' }}</td>
-                  <td class="rel-dt">{{ item.dataPagamento ? (item.dataPagamento | date: 'dd/MM/yyyy') : '—' }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="9" class="rel-empty-row">
-                    Nenhuma fatura encontrada com os filtros informados.
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+      <div class="rel-results-card">
+        <ag-grid-angular
+          class="gts-grid gts-grid--fill"
+          [theme]="gridTheme()"
+          [rowData]="itens()"
+          [columnDefs]="columnDefs"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+        />
       </div>
     }
   </div>

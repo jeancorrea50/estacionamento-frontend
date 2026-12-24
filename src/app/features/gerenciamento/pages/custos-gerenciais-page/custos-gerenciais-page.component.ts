@@ -1,7 +1,9 @@
-import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule, CurrencyPipe, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef } from 'ag-grid-community';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import { finalize } from 'rxjs/operators';
 import type {
@@ -22,6 +24,18 @@ import { UsuarioApiService } from '../../../../core/api/services/usuario-api.ser
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { ThemeService } from '../../../../core/services/theme.service';
 import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsAtivoPill,
+  gtsDash,
+  gtsGridOptions,
+  gtsPillColumn,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPill,
+} from '../../../../shared/grid';
+import {
   FINANCIADOR_GT_SISTEMA,
   FORMA_PAGAMENTO_OPCOES,
   MESES_OPCOES,
@@ -41,10 +55,28 @@ import { CustoGerencialApiService } from '../../services/custo-gerencial-api.ser
 
 type AbaCusto = 'visao' | 'lancamentos' | 'centros';
 
+/** Linha da grade do histórico (um evento de auditoria). */
+interface HistoricoLinha {
+  key: string;
+  eventoId: number;
+  dataHora: string;
+  operacao: HistoricoLancamentoCusto['operacao'];
+  operacaoLabel: string;
+  usuarioNome: string;
+  resumo: string;
+  qtdCampos: number;
+}
+
+const OPERACAO_TOM: Record<HistoricoLancamentoCusto['operacao'], GtsPill['tone']> = {
+  1: 'success',
+  2: 'warning',
+  3: 'danger',
+};
+
 @Component({
   selector: 'app-custos-gerenciais-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgApexchartsModule, CurrencyPipe, DatePipe],
+  imports: [CommonModule, FormsModule, NgApexchartsModule, CurrencyPipe, AgGridAngular],
   templateUrl: './custos-gerenciais-page.component.html',
   styleUrls: ['./custos-gerenciais-page.component.scss'],
 })
@@ -53,6 +85,7 @@ export class CustosGerenciaisPageComponent implements OnInit {
   private readonly usuariosApi = inject(UsuarioApiService);
   private readonly toast = inject(ToastService);
   private readonly themeService = inject(ThemeService);
+  private readonly locale = inject(LOCALE_ID);
 
   private readonly themeConfig = toSignal(this.themeService.theme$, {
     initialValue: this.themeService.getCurrentTheme(),
@@ -115,7 +148,7 @@ export class CustosGerenciaisPageComponent implements OnInit {
   readonly historicoItens = signal<HistoricoLancamentoCusto[]>([]);
 
   /** Uma linha por evento de auditoria, antigo → novo. */
-  readonly historicoLinhas = computed(() => {
+  readonly historicoLinhas = computed<HistoricoLinha[]>(() => {
     const ordenados = [...this.historicoItens()].sort((a, b) => {
       const byId = (a.id ?? 0) - (b.id ?? 0);
       if (byId !== 0) return byId;
@@ -154,6 +187,234 @@ export class CustosGerenciaisPageComponent implements OnInit {
       };
     });
   });
+
+  /* ---------- Grades padrão (shared/grid) ---------- */
+  readonly gridTheme = injectGtsGridTheme();
+  readonly defaultColDef = GTS_GRID_DEFAULT_COL_DEF;
+  /** Lançamentos vêm paginados da API: sem ordenação local. */
+  readonly lancamentosColDef = GTS_GRID_SERVER_COL_DEF;
+
+  readonly lancamentosColumnDefs: ColDef<LancamentoCusto>[] = [
+    {
+      headerName: 'Data',
+      field: 'dataCompetencia',
+      width: 110,
+      minWidth: 105,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => this.formatarData(p.value as string | null, 'dd/MM/yyyy'),
+    },
+    gtsPillColumn<LancamentoCusto>('Situação', (r) => gtsAtivoPill(r.ativo), {
+      colId: 'situacao',
+      width: 115,
+      minWidth: 105,
+    }),
+    {
+      headerName: 'Tipo',
+      field: 'tipoLabel',
+      width: 120,
+      minWidth: 105,
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Recorrência',
+      field: 'recorrenciaLabel',
+      width: 130,
+      minWidth: 115,
+      valueFormatter: (p) => (p.value as string) || 'Única (dia)',
+    },
+    {
+      headerName: 'Financiador',
+      field: 'financiadorNome',
+      flex: 1,
+      minWidth: 130,
+      valueFormatter: (p) => (p.value as string) || 'Gt Sistema',
+      tooltipField: 'financiadorNome',
+    },
+    {
+      headerName: 'Pagamento',
+      colId: 'pagamento',
+      width: 130,
+      minWidth: 115,
+      valueGetter: (p) =>
+        p.data
+          ? (p.data.formaPagamentoLabel || 'Pix') + (p.data.parcelas ? ` · ${p.data.parcelas}x` : '')
+          : '',
+    },
+    {
+      headerName: 'Centro',
+      field: 'centroCustoNome',
+      flex: 1,
+      minWidth: 120,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'centroCustoNome',
+    },
+    {
+      headerName: 'Categoria',
+      field: 'categoriaNome',
+      flex: 1,
+      minWidth: 120,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'categoriaNome',
+    },
+    {
+      headerName: 'Descrição',
+      field: 'descricao',
+      flex: 1.6,
+      minWidth: 170,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'descricao',
+    },
+    {
+      headerName: 'Valor',
+      field: 'valor',
+      width: 130,
+      minWidth: 115,
+      cellClass: ['gts-grid__num', 'gts-grid__strong'],
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => this.formatMoney(p.value as number),
+    },
+    gtsActionsColumn<LancamentoCusto>({
+      rowLabel: (r) => 'do lançamento ' + r.id,
+      actions: [
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          display: 'text',
+          variant: 'primary',
+          disabled: (r) => !r.ativo,
+          run: (r) => this.abrirEditar(r),
+        },
+        {
+          id: 'historico',
+          icon: 'history',
+          label: 'Histórico',
+          display: 'text',
+          run: (r) => this.abrirHistorico(r),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          overflow: true,
+          disabled: (r) => !r.ativo,
+          run: (r) => this.excluir(r),
+        },
+      ],
+    }),
+  ];
+
+  readonly lancamentosGridOptions = gtsServerPagedGridOptions<LancamentoCusto>(
+    { emptyMessage: 'Nenhum lançamento encontrado.' },
+    {
+      getRowId: (p) => String(p.data.id),
+      rowClassRules: { 'is-inativo': (p) => !!p.data && !p.data.ativo },
+    },
+  );
+
+  readonly centrosColumnDefs: ColDef<CentroCusto>[] = [
+    {
+      headerName: 'Código',
+      field: 'codigo',
+      width: 140,
+      minWidth: 110,
+      cellClass: 'gts-grid__key',
+      valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Nome',
+      field: 'nome',
+      flex: 1,
+      minWidth: 200,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nome',
+    },
+    gtsPillColumn<CentroCusto>('Status', (r) => gtsAtivoPill(r.ativo), { colId: 'status' }),
+    gtsActionsColumn<CentroCusto>({
+      rowLabel: (r) => 'do centro ' + r.codigo,
+      actions: [
+        {
+          id: 'editar',
+          icon: 'edit',
+          label: 'Editar',
+          display: 'text',
+          variant: 'primary',
+          disabled: (r) => !r.ativo,
+          run: (r) => this.abrirEditarCentro(r),
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          variant: 'danger',
+          overflow: true,
+          disabled: (r) => !r.ativo,
+          run: (r) => this.excluirCentro(r),
+        },
+      ],
+    }),
+  ];
+
+  readonly centrosGridOptions = gtsGridOptions<CentroCusto>(
+    { emptyMessage: 'Nenhum centro cadastrado.' },
+    {
+      getRowId: (p) => String(p.data.id),
+      rowClassRules: { 'is-inativo': (p) => !!p.data && !p.data.ativo },
+    },
+  );
+
+  readonly historicoColumnDefs: ColDef<HistoricoLinha>[] = [
+    {
+      headerName: 'ID',
+      field: 'eventoId',
+      width: 90,
+      minWidth: 80,
+      cellClass: ['gts-grid__num', 'gts-grid__key'],
+      headerClass: 'gts-grid__th-right',
+    },
+    {
+      headerName: 'Data/Hora',
+      field: 'dataHora',
+      width: 150,
+      minWidth: 140,
+      valueFormatter: (p) => this.formatarData(p.value as string | null, 'dd/MM/yyyy HH:mm'),
+    },
+    gtsPillColumn<HistoricoLinha>(
+      'Operação',
+      (l) => ({ label: l.operacaoLabel, tone: OPERACAO_TOM[l.operacao] ?? 'neutral' }),
+      { colId: 'operacao', width: 130, minWidth: 120 },
+    ),
+    {
+      headerName: 'Usuário',
+      field: 'usuarioNome',
+      flex: 0.8,
+      minWidth: 140,
+      tooltipField: 'usuarioNome',
+    },
+    {
+      headerName: 'Campos',
+      field: 'qtdCampos',
+      width: 100,
+      minWidth: 90,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+    },
+    {
+      headerName: 'Detalhes',
+      field: 'resumo',
+      flex: 3,
+      minWidth: 320,
+      wrapText: true,
+      autoHeight: true,
+      tooltipField: 'resumo',
+    },
+  ];
+
+  readonly historicoGridOptions = gtsGridOptions<HistoricoLinha>(
+    { emptyMessage: 'Nenhuma operação registrada.', pageSize: 20 },
+    { getRowId: (p) => p.data.key },
+  );
 
   form: LancamentoCustoInput = this.emptyForm();
   formCentro: CentroCustoInput = { codigo: '', nome: '' };
@@ -492,19 +753,6 @@ export class CustosGerenciaisPageComponent implements OnInit {
     this.modalHistoricoAberto.set(false);
   }
 
-  operacaoClass(operacao: HistoricoLancamentoCusto['operacao']): string {
-    switch (operacao) {
-      case 1:
-        return 'hist-op--create';
-      case 2:
-        return 'hist-op--update';
-      case 3:
-        return 'hist-op--delete';
-      default:
-        return 'hist-op--unknown';
-    }
-  }
-
   salvar(): void {
     this.onFinanciadorChange(this.financiadorKey);
     if (
@@ -651,6 +899,10 @@ export class CustosGerenciaisPageComponent implements OnInit {
   private isAdminRole(role?: string | null): boolean {
     const n = (role || '').trim().toLowerCase();
     return n === 'admin' || n === 'administrador' || n.includes('admin');
+  }
+
+  private formatarData(v: string | null | undefined, formato: string): string {
+    return v ? formatDate(v, formato, this.locale) : '—';
   }
 
   private formatMoney(v: number): string {

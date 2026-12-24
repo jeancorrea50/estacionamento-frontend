@@ -1,5 +1,15 @@
-import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  LOCALE_ID,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked
+} from '@angular/core';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -28,7 +38,31 @@ import {
   SaidaPagamentoDialogComponent,
   type SaidaPagamentoDialogResult
 } from '../../components/saida-pagamento-dialog/saida-pagamento-dialog.component';
-import { HistoricoMenuPortalDirective } from './historico-menu-portal.directive';
+import { AgGridAngular } from 'ag-grid-angular';
+import type {
+  ColDef,
+  GridApi,
+  GridOptions,
+  GridReadyEvent,
+  ICellRendererParams,
+  IsFullWidthRowParams,
+  RowClickedEvent,
+  SortChangedEvent
+} from 'ag-grid-community';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  GTS_GRID_SERVER_COL_DEF,
+  gtsActionsColumn,
+  gtsDash,
+  gtsEscapeHtml,
+  gtsGridOptions,
+  gtsPillColumn,
+  gtsPostSortKeepDetails,
+  gtsZebraPorRegistro,
+  gtsServerPagedGridOptions,
+  injectGtsGridTheme,
+  type GtsPill
+} from '../../../../shared/grid';
 import {
   TelefoneFormatDirective,
   formatTelefone
@@ -36,7 +70,7 @@ import {
 import { TransportadoraService } from '../../../cadastro/services/transportadora.service';
 import { MotoristaService } from '../../../cadastro/services/motorista.service';
 import { formatPlacaDisplay, normalizePlaca, placaCompleta } from '../../../cadastro/utils/placa-br';
-import { Observable, Subject, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import { Observable, Subject, Subscription, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { catchError, finalize, takeUntil, tap } from 'rxjs/operators';
 import { EntradaSaidaPostInput } from '../../models/entrada-saida.models';
 import { SignalrDashboardService } from '../../../../core/services/signalr-dashboard.service';
@@ -107,6 +141,14 @@ type PermanenciaAcao = 'suspender' | 'retornar' | 'finalizar';
 type StatusMonitoramento = 'entrada' | 'saida' | 'aberto';
 type MovimentosViewMode = 'portaria' | 'operacao';
 type FiltroResumoChip = 'noPatio' | 'suspensos' | 'entradasHoje' | 'agendados' | 'todos';
+
+const CONTAGENS_CHIPS_VAZIAS: Readonly<Record<FiltroResumoChip, number | null>> = {
+  noPatio: null,
+  suspensos: null,
+  entradasHoje: null,
+  agendados: null,
+  todos: null
+};
 type MovimentosListaSortCol =
   | 'placa'
   | 'motorista'
@@ -150,6 +192,41 @@ interface AlertaItemVm {
   tempoRelativo: string;
 }
 
+/** Linha de detalhe (full width) abaixo do movimento: histórico de suspensões. */
+interface HistoricoDetalheRow {
+  __detalhe: true;
+  id: string;
+  linhas: string[];
+}
+
+type HistoricoGridRow = EntradaSaidaSearchOutput | HistoricoDetalheRow;
+
+function ehDetalheHistorico(row: HistoricoGridRow | null | undefined): row is HistoricoDetalheRow {
+  return !!row && '__detalhe' in row;
+}
+
+/** Movimento da linha da grade (null na linha de detalhe). */
+function movimentoDaLinha(row: HistoricoGridRow | null | undefined): EntradaSaidaSearchOutput | null {
+  return row && !ehDetalheHistorico(row) ? row : null;
+}
+
+/** colId da grade → coluna de ordenação enviada à API. */
+const HISTORICO_SORT_COLS: Readonly<Record<string, MovimentosListaSortCol>> = {
+  placa: 'placa',
+  motorista: 'motorista',
+  transportadora: 'transportadora',
+  entrada: 'entrada',
+  saida: 'saida',
+  status: 'status',
+  acordo: 'acordo'
+};
+
+const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>> = {
+  entrada: 'success',
+  saida: 'danger',
+  aberto: 'warning'
+};
+
 @Component({
   selector: 'app-movimentos-page',
   standalone: true,
@@ -159,7 +236,7 @@ interface AlertaItemVm {
     CameraPreviewComponent,
     TelefoneFormatDirective,
     MovimentosFiltrosPanelComponent,
-    HistoricoMenuPortalDirective,
+    AgGridAngular,
     ResponsavelFaturamentoLookupFieldComponent
   ],
   templateUrl: './movimentos-page.component.html',
@@ -285,16 +362,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return this.ordenarRegistros(filtered);
   });
 
-  readonly suspensosVisiveis = computed(
-    () => this.registros().filter((item) => this.estaSuspenso(item)).length
+  /** Totais dos chips (GET `/api/Movimento` do pátio); null = ainda sem resposta ou falha. */
+  readonly contagensChips = signal<Readonly<Record<FiltroResumoChip, number | null>>>(
+    CONTAGENS_CHIPS_VAZIAS
   );
-
-  readonly agendadosVisiveis = computed(
-    () =>
-      this.registros().filter(
-        (item) => parseEntradaSaidaStatus(item.status) === EntradaSaidaStatus.Agendado
-      ).length
-  );
+  private contagensChipsSub: Subscription | null = null;
 
   /** Limite para textos livres no registro rápido (nome, razão social, observação etc.). */
   readonly registroRapidoMaxTexto = 100;
@@ -641,6 +713,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.cancelarSaidaModalLista$.complete();
     this.cancelarMonitoramentoPortaria$.next();
     this.cancelarMonitoramentoPortaria$.complete();
+    this.contagensChipsSub?.unsubscribe();
     this.fecharReciboConfirm(false);
     this.fecharPreviewRecibo();
   }
@@ -658,7 +731,65 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Atualiza a lista e os totais dos chips. Paginação e ordenação só recarregam a lista. */
   buscar(): void {
+    this.carregarContagensChips();
+    this.carregarLista();
+  }
+
+  /**
+   * Conta no banco, no escopo do pátio da sessão. O hub não serve para isso: o resumo dele
+   * fica na memória do worker, zera a cada reinício e soma todos os pátios.
+   */
+  private carregarContagensChips(): void {
+    this.contagensChipsSub?.unsubscribe();
+    if (!this.isOperacaoView() || this.auth.needsEstacionamentoSelection()) {
+      this.contagensChips.set(CONTAGENS_CHIPS_VAZIAS);
+      return;
+    }
+
+    const transportadoraId = this.auth.isTransportadoraRole()
+      ? this.auth.resolveTransportadoraId()
+      : null;
+    const contar = (filtro: Partial<EntradaSaidaFiltro> = {}): Observable<number | null> =>
+      this.service
+        .buscar({
+          numeroPagina: 1,
+          tamanhoPagina: 1,
+          estacionamentoId: this.estacionamentoIdDaSessao() ?? undefined,
+          transportadoraId: transportadoraId || undefined,
+          ...filtro
+        })
+        .pipe(
+          map((paged) => paged.totalCount ?? 0),
+          catchError(() => of(null))
+        );
+
+    const hoje = criarDataHoje();
+    // Entrada real do dia: Agendado/Cancelado usam a data só como previsão.
+    const entradaHoje = (status: EntradaSaidaStatus) =>
+      contar({ status, dataInicial: toIsoDateTimeStart(hoje), dataFinal: toIsoDateTimeEnd(hoje) });
+
+    this.contagensChipsSub = forkJoin({
+      noPatio: contar({ status: EntradaSaidaStatus.Entrada, somenteEmAberto: true }),
+      suspensos: contar({ status: EntradaSaidaStatus.Suspenso, somenteEmAberto: true }),
+      agendados: contar({ status: EntradaSaidaStatus.Agendado }),
+      todos: contar(),
+      hojeEntrada: entradaHoje(EntradaSaidaStatus.Entrada),
+      hojeSuspenso: entradaHoje(EntradaSaidaStatus.Suspenso),
+      hojeSaida: entradaHoje(EntradaSaidaStatus.Saida)
+    }).subscribe(({ hojeEntrada, hojeSuspenso, hojeSaida, ...totais }) =>
+      this.contagensChips.set({
+        ...totais,
+        entradasHoje:
+          hojeEntrada == null || hojeSuspenso == null || hojeSaida == null
+            ? null
+            : hojeEntrada + hojeSuspenso + hojeSaida
+      })
+    );
+  }
+
+  private carregarLista(): void {
     if (this.auth.needsEstacionamentoSelection()) {
       this.loading.set(false);
       this.handleApiError(
@@ -727,20 +858,17 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  ordenarPor(col: MovimentosListaSortCol): void {
-    if (this.sortCol() === col) {
-      this.sortDir.set(this.sortDir() === 'Asc' ? 'Desc' : 'Asc');
-    } else {
-      this.sortCol.set(col);
-      this.sortDir.set('Asc');
-    }
+  /**
+   * Ordena pela API. Sem `dir`, alterna a direção (mesma coluna) ou começa em Asc;
+   * a grade informa a direção escolhida no cabeçalho.
+   */
+  ordenarPor(col: MovimentosListaSortCol, dir?: 'Asc' | 'Desc'): void {
+    const proxima = dir ?? (this.sortCol() === col && this.sortDir() === 'Asc' ? 'Desc' : 'Asc');
+    if (this.sortCol() === col && this.sortDir() === proxima) return;
+    this.sortCol.set(col);
+    this.sortDir.set(proxima);
     this.numeroPagina.set(1);
-    this.buscar();
-  }
-
-  sortIndicador(col: MovimentosListaSortCol): string {
-    if (this.sortCol() !== col) return '';
-    return this.sortDir() === 'Asc' ? '↑' : '↓';
+    this.carregarLista();
   }
 
   abrirNovo(): void {
@@ -770,7 +898,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   selecionarMovimento(item: EntradaSaidaSearchOutput): void {
     if (!item?.id) return;
-    this.fecharMenuAcoes();
     this.resumoMovimentoId.set(item.id);
     this.resumoLoading.set(true);
     this.resumoDetalhe.set(null);
@@ -1235,7 +1362,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     const p = Math.min(this.totalPaginas(), Math.max(1, pagina));
     if (p === this.numeroPagina()) return;
     this.numeroPagina.set(p);
-    this.buscar();
+    this.carregarLista();
   }
 
   statusLabel(item: EntradaSaidaSearchOutput): string {
@@ -1254,18 +1381,26 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return 'No pátio';
   }
 
-  statusTabelaClasse(item: EntradaSaidaSearchOutput): string {
+  /** Pill da coluna Status: No pátio verde, Suspenso âmbar, demais (Saída/Agendado/Cancelado) neutras. */
+  statusTabelaPill(item: EntradaSaidaSearchOutput): GtsPill {
     const label = this.statusTabelaLabel(item);
-    if (label === 'No pátio') return 'status-pill status-pill--patio';
-    if (label === 'Suspenso') return 'status-pill status-pill--suspenso';
-    if (label === 'Saída') return 'status-pill status-pill--finalizado';
-    return 'status-pill';
+    if (label === 'No pátio') return { label, tone: 'success' };
+    if (label === 'Suspenso') return { label, tone: 'warning' };
+    return { label, tone: 'neutral' };
   }
 
   /**
    * Permanência entre entrada efetiva e saída, ou até agora se ainda no pátio.
    * Agendado/Cancelado usam DataHoraEntrada só como previsão — não contam tempo no pátio.
    */
+  /** Minutos no pátio para ordenação (-1 quando não se aplica). */
+  private minutosNoPatio(item: EntradaSaidaSearchOutput | null): number {
+    if (!item?.dataHoraEntrada || !this.contaComoEntradaReal(item.status)) return -1;
+    const inicio = new Date(item.dataHoraEntrada).getTime();
+    const fim = item.dataHoraSaida ? new Date(item.dataHoraSaida).getTime() : Date.now();
+    return Number.isFinite(inicio) && Number.isFinite(fim) ? Math.max(0, fim - inicio) / 60_000 : -1;
+  }
+
   tempoNoPatioItem(item: EntradaSaidaSearchOutput): string {
     if (!this.contaComoEntradaReal(item.status)) return '—';
     if (!item.dataHoraEntrada) return '—';
@@ -1277,37 +1412,527 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return this.formatarMinutos(minutos);
   }
 
-  readonly menuAcoesId = signal<number | null>(null);
-  readonly menuAcoesPos = signal<{ top: number; left: number } | null>(null);
+  /* ---------- Grades (shared/grid) ---------- */
+  private readonly locale = inject(LOCALE_ID);
+  readonly gridTheme = injectGtsGridTheme();
+  /** Lista inteira no cliente (modal de seleção de motorista). */
+  readonly gridColDefCliente = GTS_GRID_DEFAULT_COL_DEF;
+  /** Listas já paginadas/ordenadas fora da grade (monitoramento, modal de saída). */
+  readonly gridColDefServidor = GTS_GRID_SERVER_COL_DEF;
+  /** Movimentos: ordenação pelo cabeçalho repassada à API (sem estado "sem ordenação"). */
+  readonly historicoDefaultColDef: ColDef = {
+    ...GTS_GRID_SERVER_COL_DEF,
+    sortingOrder: ['asc', 'desc']
+  };
+  private historicoGridApi: GridApi<HistoricoGridRow> | null = null;
+  private saidaGridApi: GridApi<EntradaSaidaSearchOutput> | null = null;
 
-  toggleMenuAcoes(id: number, event: Event): void {
-    event.stopPropagation();
-    if (this.menuAcoesId() === id) {
-      this.fecharMenuAcoes();
-      return;
+  /** Movimentos + linha de detalhe "Suspenso desde ..." logo abaixo de cada registro. */
+  readonly historicoLinhas = computed<HistoricoGridRow[]>(() => {
+    const rows: HistoricoGridRow[] = [];
+    for (const item of this.registrosExibidos()) {
+      rows.push(item);
+      const suspensoes = this.historicoSuspensoes(item.id);
+      if (suspensoes.length) {
+        rows.push({
+          __detalhe: true,
+          id: `detalhe-${item.id}`,
+          linhas: suspensoes.map((s) => this.formatarResumoSuspensao(s))
+        });
+      }
     }
-    const alvo = event.currentTarget;
-    if (!(alvo instanceof HTMLElement)) return;
-    const rect = alvo.getBoundingClientRect();
-    this.menuAcoesId.set(id);
-    this.menuAcoesPos.set({ top: rect.bottom + 4, left: rect.right });
+    return rows;
+  });
+
+  readonly historicoColumnDefs: ColDef<HistoricoGridRow>[] = [
+    {
+      ...this.colunaOrdenavelHistorico('placa'),
+      headerName: 'Placa',
+      width: 120,
+      minWidth: 110,
+      cellClass: 'gts-grid__key',
+      cellClassRules: {
+        'historico-placa--excedente': (p) => !!movimentoDaLinha(p.data)?.ehExcedente
+      },
+      valueGetter: (p) => {
+        const m = movimentoDaLinha(p.data);
+        return m ? this.formatarPlaca(m.placaVeiculo) : '';
+      },
+      tooltipValueGetter: (p) => p.value || null
+    },
+    {
+      ...this.colunaOrdenavelHistorico('motorista'),
+      headerName: 'Motorista',
+      flex: 1.2,
+      minWidth: 140,
+      valueGetter: (p) => movimentoDaLinha(p.data)?.nomeMotorista ?? '',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => p.value || null
+    },
+    {
+      colId: 'telefone',
+      headerName: 'Telefone',
+      width: 140,
+      minWidth: 130,
+      valueGetter: (p) => {
+        const m = movimentoDaLinha(p.data);
+        return m ? this.formatarCelularMotorista(m.celularMotorista) : '';
+      },
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => p.value || null
+    },
+    {
+      ...this.colunaOrdenavelHistorico('transportadora'),
+      headerName: 'Transportadora',
+      flex: 1.3,
+      minWidth: 150,
+      valueGetter: (p) => movimentoDaLinha(p.data)?.nomeTransportadora ?? '',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => p.value || null
+    },
+    {
+      ...this.colunaOrdenavelHistorico('entrada'),
+      headerName: 'Entrada',
+      width: 130,
+      minWidth: 125,
+      valueGetter: (p) =>
+        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraEntrada, 'dd/MM/yy HH:mm'),
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) =>
+        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraEntrada, 'dd/MM/yyyy HH:mm') || null
+    },
+    {
+      ...this.colunaOrdenavelHistorico('saida'),
+      headerName: 'Saída',
+      width: 130,
+      minWidth: 125,
+      valueGetter: (p) =>
+        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraSaida, 'dd/MM/yy HH:mm'),
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) =>
+        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraSaida, 'dd/MM/yyyy HH:mm') || null
+    },
+    {
+      colId: 'tempo',
+      headerName: 'Tempo no pátio',
+      headerTooltip: 'Tempo no pátio',
+      width: 125,
+      minWidth: 115,
+      cellClass: 'gts-grid__strong',
+      valueGetter: (p) => {
+        const m = movimentoDaLinha(p.data);
+        return m ? this.tempoNoPatioItem(m) : '';
+      },
+      valueFormatter: (p) => gtsDash(p.value),
+      // Ordena pela duração (minutos), não pelo texto "59h 54min".
+      comparator: (_a, _b, nodeA, nodeB) =>
+        this.minutosNoPatio(movimentoDaLinha(nodeA.data)) -
+        this.minutosNoPatio(movimentoDaLinha(nodeB.data))
+    },
+    gtsPillColumn<HistoricoGridRow>(
+      'Status',
+      (r) => {
+        const m = movimentoDaLinha(r);
+        return m ? this.statusTabelaPill(m) : null;
+      },
+      { ...this.colunaOrdenavelHistorico('status'), width: 120, minWidth: 110 }
+    ),
+    {
+      ...this.colunaOrdenavelHistorico('acordo'),
+      headerName: 'Cobertura',
+      width: 160,
+      minWidth: 140,
+      valueGetter: (p) => {
+        const m = movimentoDaLinha(p.data);
+        return m ? this.coberturaRotulos(m).join(' · ') : '';
+      },
+      cellRenderer: (p: ICellRendererParams<HistoricoGridRow>) => {
+        const m = movimentoDaLinha(p.data);
+        return m ? this.coberturaHtml(m) : '';
+      },
+      tooltipValueGetter: (p) => {
+        const m = movimentoDaLinha(p.data);
+        return m ? this.coberturaTooltip(m) : null;
+      }
+    },
+    gtsActionsColumn<HistoricoGridRow>({
+      rowLabel: (r) => 'do movimento ' + this.formatarPlaca(movimentoDaLinha(r)?.placaVeiculo),
+      actions: [
+        {
+          id: 'saida',
+          icon: 'logout',
+          label: 'Saída',
+          display: 'text',
+          variant: 'primary',
+          // Perfil Transportadora: só recibo (regra existente).
+          hidden: () => !this.podeAcoesOperacionaisPatio,
+          disabled: (r) => !!movimentoDaLinha(r)?.dataHoraSaida,
+          run: (r) => {
+            const m = movimentoDaLinha(r);
+            if (m) this.abrirPermanencia(m, 'finalizar');
+          }
+        },
+        {
+          id: 'recibo',
+          icon: 'receipt_long',
+          label: (r) => (this.reciboBaixandoId() === movimentoDaLinha(r)?.id ? '...' : 'Recibo'),
+          display: 'text',
+          title: (r) =>
+            movimentoDaLinha(r)?.dataHoraSaida
+              ? 'Visualizar recibo de saída (PDF)'
+              : 'Visualizar recibo de entrada (PDF)',
+          disabled: (r) => {
+            const m = movimentoDaLinha(r);
+            return !m || !this.podeVisualizarRecibo(m) || this.reciboEmCarregamento();
+          },
+          run: (r) => {
+            const m = movimentoDaLinha(r);
+            if (m) this.abrirReciboHistorico(m);
+          }
+        },
+        {
+          id: 'suspender',
+          icon: 'pause_circle',
+          label: (r) => {
+            const m = movimentoDaLinha(r);
+            if (!m) return 'Suspender';
+            if (this.permanenciaProcessandoId() === m.id) return '...';
+            return this.estaSuspenso(m) ? 'Retornar' : 'Suspender';
+          },
+          overflow: true,
+          hidden: () => !this.podeAcoesOperacionaisPatio,
+          disabled: (r) => {
+            const m = movimentoDaLinha(r);
+            return !m || !!m.dataHoraSaida || this.permanenciaProcessandoId() === m.id;
+          },
+          run: (r) => {
+            const m = movimentoDaLinha(r);
+            if (m) this.executarSuspensaoOuRetorno(m);
+          }
+        }
+      ]
+    })
+  ];
+
+  readonly historicoGridOptions: GridOptions<HistoricoGridRow> =
+    gtsServerPagedGridOptions<HistoricoGridRow>(
+      { emptyMessage: 'Nenhum movimento encontrado.' },
+      {
+        getRowId: (p) => String(p.data.id),
+        getRowHeight: (p) =>
+          ehDetalheHistorico(p.data) ? 12 + p.data.linhas.length * 18 : 46,
+        getRowClass: (p) => (ehDetalheHistorico(p.data) ? undefined : 'historico-row--clickable'),
+        isFullWidthRow: (p: IsFullWidthRowParams<HistoricoGridRow>) =>
+          ehDetalheHistorico(p.rowNode.data),
+        // Colunas ordenadas localmente (Telefone, Tempo no pátio): o detalhe de suspensão acompanha o movimento.
+        ...gtsZebraPorRegistro<HistoricoGridRow>((r) => ehDetalheHistorico(r)),
+        postSortRows: gtsPostSortKeepDetails<HistoricoGridRow>(
+          (r) => String(r.id),
+          (r) => (ehDetalheHistorico(r) ? r.id.replace(/^detalhe-/, '') : null)
+        ),
+        fullWidthCellRenderer: (p: ICellRendererParams<HistoricoGridRow>) =>
+          ehDetalheHistorico(p.data)
+            ? `<div class="gts-grid__detail-row"><div>${p.data.linhas
+                .map((l) => gtsEscapeHtml(l))
+                .join('<br>')}</div></div>`
+            : '',
+        rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: false },
+        onGridReady: (e: GridReadyEvent<HistoricoGridRow>) => {
+          this.historicoGridApi = e.api;
+          this.sincronizarSelecaoGrades();
+        },
+        onRowDataUpdated: () => this.sincronizarSelecaoGrades(),
+        onRowClicked: (e: RowClickedEvent<HistoricoGridRow>) => {
+          if (this.cliqueEmControle(e.event)) return;
+          const item = movimentoDaLinha(e.data);
+          if (item) this.selecionarMovimento(item);
+        },
+        onSortChanged: (e: SortChangedEvent<HistoricoGridRow>) => {
+          const estado = e.api.getColumnState().find((c) => !!c.sort);
+          const col = estado ? HISTORICO_SORT_COLS[estado.colId] : undefined;
+          if (!estado?.sort || !col) return;
+          this.ordenarPor(col, estado.sort === 'asc' ? 'Asc' : 'Desc');
+        }
+      }
+    );
+
+  /** Portaria → "Monitoramento em Tempo Real" (5 itens mais recentes, já ordenados). */
+  readonly monitorColumnDefs: ColDef<MonitoramentoItemVm>[] = [
+    gtsPillColumn<MonitoramentoItemVm>(
+      'Status',
+      (r) => ({ label: this.labelStatusMonitoramento(r), tone: MONITOR_STATUS_TONE[r.status] }),
+      { minWidth: 120 }
+    ),
+    { headerName: 'Data', field: 'data', width: 100, minWidth: 90, valueFormatter: (p) => gtsDash(p.value) },
+    { headerName: 'Horário', field: 'horario', width: 95, minWidth: 85, valueFormatter: (p) => gtsDash(p.value) },
+    {
+      headerName: 'Veículo',
+      colId: 'placa',
+      width: 110,
+      minWidth: 100,
+      cellClass: 'gts-grid__key',
+      valueGetter: (p) => (p.data ? this.formatarPlaca(p.data.placa) : '')
+    },
+    {
+      headerName: 'Motorista',
+      field: 'motorista',
+      flex: 1,
+      minWidth: 130,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'motorista'
+    },
+    {
+      headerName: 'Transportadora',
+      field: 'transportadora',
+      flex: 1,
+      minWidth: 130,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'transportadora'
+    }
+  ];
+
+  readonly monitorGridOptions = gtsGridOptions<MonitoramentoItemVm>(
+    { emptyMessage: 'Sem dados de monitoramento no momento.' },
+    { pagination: false, domLayout: 'autoHeight', getRowId: (p) => p.data.id }
+  );
+
+  /** Modal "Registrar saída": página atual de veículos em aberto (paginador próprio do modal). */
+  readonly saidaColumnDefs: ColDef<EntradaSaidaSearchOutput>[] = [
+    {
+      headerName: 'Placa',
+      colId: 'placa',
+      width: 110,
+      minWidth: 100,
+      cellClass: 'gts-grid__key',
+      valueGetter: (p) => (p.data ? this.formatarPlaca(p.data.placaVeiculo) : '')
+    },
+    {
+      headerName: 'Motorista',
+      field: 'nomeMotorista',
+      flex: 1.2,
+      minWidth: 130,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nomeMotorista'
+    },
+    {
+      headerName: 'Telefone',
+      colId: 'telefone',
+      width: 140,
+      minWidth: 130,
+      valueGetter: (p) => (p.data ? this.formatarCelularMotorista(p.data.celularMotorista) : ''),
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Transportadora',
+      field: 'nomeTransportadora',
+      flex: 1.2,
+      minWidth: 130,
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipField: 'nomeTransportadora'
+    },
+    {
+      headerName: 'Horário de entrada',
+      colId: 'entrada',
+      width: 110,
+      minWidth: 100,
+      valueGetter: (p) => this.formatarDataGrade(p.data?.dataHoraEntrada, 'HH:mm'),
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Tempo no pátio',
+      colId: 'tempo',
+      width: 120,
+      minWidth: 110,
+      cellClass: 'gts-grid__strong',
+      valueGetter: (p) => (p.data ? this.tempoNoPatioDesde(p.data.dataHoraEntrada) : ''),
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    gtsActionsColumn<EntradaSaidaSearchOutput>({
+      rowLabel: (r) => 'do veículo ' + this.formatarPlaca(r.placaVeiculo),
+      actions: [
+        {
+          id: 'saida',
+          icon: 'logout',
+          label: 'Dar saída',
+          display: 'text',
+          variant: 'primary',
+          disabled: () => !this.canGravar,
+          run: (r) => this.darSaidaDoModal(r)
+        },
+        {
+          id: 'suspender',
+          icon: 'pause_circle',
+          label: (r) => {
+            if (this.permanenciaProcessandoId() === r.id) return '...';
+            return this.estaSuspenso(r) ? 'Retomar' : 'Suspender';
+          },
+          display: 'text',
+          disabled: (r) => !this.canGravar || this.permanenciaProcessandoId() === r.id,
+          run: (r) => this.suspenderOuRetomarDoModalSaida(r)
+        }
+      ]
+    })
+  ];
+
+  readonly saidaGridOptions = gtsServerPagedGridOptions<EntradaSaidaSearchOutput>(
+    { emptyMessage: 'Nenhum veículo em aberto encontrado.' },
+    {
+      getRowId: (p) => String(p.data.id),
+      rowClass: 'historico-row--clickable',
+      rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: false },
+      onGridReady: (e: GridReadyEvent<EntradaSaidaSearchOutput>) => {
+        this.saidaGridApi = e.api;
+        this.sincronizarSelecaoGrades();
+      },
+      onRowDataUpdated: () => this.sincronizarSelecaoGrades(),
+      onRowClicked: (e: RowClickedEvent<EntradaSaidaSearchOutput>) => {
+        if (this.cliqueEmControle(e.event) || !e.data) return;
+        this.selecionarLinhaSaida(e.data.id);
+      }
+    }
+  );
+
+  /** Modal "Selecionar motorista do veículo". */
+  readonly motoristaPlacaColumnDefs: ColDef<EntradaSaidaMotoristaVinculoItem>[] = [
+    {
+      headerName: 'ID',
+      field: 'id',
+      width: 80,
+      minWidth: 70,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Nome',
+      field: 'nome',
+      flex: 1.5,
+      minWidth: 160,
+      cellClass: 'gts-grid__strong',
+      valueFormatter: (p) => (p.value as string | null | undefined) || 'Motorista',
+      tooltipField: 'nome'
+    },
+    {
+      headerName: 'CPF',
+      colId: 'cpf',
+      width: 140,
+      minWidth: 130,
+      cellClass: 'gts-grid__mono',
+      valueGetter: (p) => this.formatarCpfListaMotorista(p.data?.cpf)
+    },
+    {
+      headerName: 'Principal',
+      colId: 'principal',
+      width: 120,
+      minWidth: 110,
+      valueGetter: (p) => this.formatarPrincipalListaMotorista(p.data?.principal),
+      cellRenderer: (p: ICellRendererParams<EntradaSaidaMotoristaVinculoItem>) =>
+        p.data?.principal === true
+          ? '<span class="gts-pill" data-tone="info"><span class="gts-pill__dot" aria-hidden="true"></span>Principal</span>'
+          : gtsEscapeHtml(p.value)
+    },
+    gtsActionsColumn<EntradaSaidaMotoristaVinculoItem>({
+      rowLabel: (m) => 'do motorista ' + (m.nome || m.id || ''),
+      actions: [
+        {
+          id: 'selecionar',
+          icon: 'check',
+          label: 'Selecionar',
+          display: 'text',
+          variant: 'primary',
+          run: (m) => this.selecionarMotoristaVinculadoPlaca(m)
+        }
+      ]
+    })
+  ];
+
+  readonly motoristaPlacaGridOptions = gtsGridOptions<EntradaSaidaMotoristaVinculoItem>(
+    { emptyMessage: 'Nenhum motorista vinculado.' },
+    { pagination: false, domLayout: 'autoHeight' }
+  );
+
+  /** Seleção visual das linhas e rótulos/estados das ações acompanham os signals da página. */
+  private readonly gradesSyncEffect = effect(() => {
+    this.resumoMovimentoId();
+    this.saidaModalSelecionadoId();
+    this.reciboBaixandoId();
+    this.permanenciaProcessandoId();
+    untracked(() => {
+      this.sincronizarSelecaoGrades();
+      for (const api of [this.historicoGridApi, this.saidaGridApi]) {
+        if (api && !api.isDestroyed()) api.refreshCells({ columns: ['acoes'], force: true });
+      }
+    });
+  });
+
+  private colunaOrdenavelHistorico(colId: string): Partial<ColDef<HistoricoGridRow>> {
+    const ativa = this.sortCol() === HISTORICO_SORT_COLS[colId];
+    return {
+      colId,
+      sortable: true,
+      // A API já devolve a página ordenada; a grade só mantém a ordem recebida.
+      comparator: () => 0,
+      initialSort: ativa ? (this.sortDir() === 'Asc' ? 'asc' : 'desc') : undefined
+    };
   }
 
-  fecharMenuAcoes(): void {
-    if (this.menuAcoesId() == null) return;
-    this.menuAcoesId.set(null);
-    this.menuAcoesPos.set(null);
+  private sincronizarSelecaoGrades(): void {
+    const resumoId = this.resumoMovimentoId();
+    const saidaId = this.saidaModalSelecionadoId();
+    this.selecionarNaGrade(this.historicoGridApi, (r) => movimentoDaLinha(r)?.id === resumoId);
+    this.selecionarNaGrade(this.saidaGridApi, (r) => r.id === saidaId);
   }
 
-  @HostListener('document:click')
-  onDocumentClickFecharMenuAcoes(): void {
-    this.fecharMenuAcoes();
+  private selecionarNaGrade<T>(api: GridApi<T> | null, selecionada: (row: T) => boolean): void {
+    if (!api || api.isDestroyed()) return;
+    api.forEachNode((node) => {
+      const sel = !!node.data && selecionada(node.data);
+      if (!!node.isSelected() !== sel) node.setSelected(sel);
+    });
   }
 
-  @HostListener('window:scroll')
-  @HostListener('window:resize')
-  onViewportFecharMenuAcoes(): void {
-    this.fecharMenuAcoes();
+  /** Cliques em botões da célula de ações não devem disparar o clique da linha. */
+  private cliqueEmControle(evento: Event | null | undefined): boolean {
+    const alvo = evento?.target;
+    return alvo instanceof Element && !!alvo.closest('button, a, input, select');
+  }
+
+  private formatarDataGrade(raw: string | null | undefined, formato: string): string {
+    if (!raw) return '';
+    try {
+      return formatDate(raw, formato, this.locale);
+    } catch {
+      return '';
+    }
+  }
+
+  private coberturaRotulos(item: EntradaSaidaSearchOutput): string[] {
+    const rotulos: string[] = [];
+    if (item.ehExcedente) rotulos.push('Excedente');
+    else if (item.acordoCobrancaId) rotulos.push('Acordo');
+    if (item.tipoPagador === 2) rotulos.push(`Paga: ${item.pagadorNome || 'terceiro'}`);
+    return rotulos;
+  }
+
+  private coberturaTooltip(item: EntradaSaidaSearchOutput): string | null {
+    const dicas: string[] = [];
+    if (item.ehExcedente) dicas.push('Entrada acima das vagas do acordo');
+    else if (item.acordoCobrancaId) dicas.push('Dentro do acordo');
+    if (item.tipoPagador === 2) {
+      dicas.push(`Fatura para ${item.pagadorNome || 'terceiro'}; movimento da transportadora`);
+    }
+    return dicas.length ? dicas.join(' · ') : null;
+  }
+
+  /** Pills de cobertura (HTML em string: só classes globais de gts-grid.css). */
+  private coberturaHtml(item: EntradaSaidaSearchOutput): string {
+    const pill = (tone: GtsPill['tone'], label: string) =>
+      `<span class="gts-pill" data-tone="${tone}"><span class="gts-pill__dot" aria-hidden="true"></span>${gtsEscapeHtml(label)}</span>`;
+    const pills: string[] = [];
+    if (item.ehExcedente) pills.push(pill('warning', 'Excedente'));
+    else if (item.acordoCobrancaId) pills.push(pill('info', 'Acordo'));
+    if (item.tipoPagador === 2) pills.push(pill('info', `Paga: ${item.pagadorNome || 'terceiro'}`));
+    return pills.length ? `<span class="gts-grid__icon-list">${pills.join('')}</span>` : '—';
   }
 
   ehStatusSaida(item: EntradaSaidaSearchOutput): boolean {
@@ -1325,11 +1950,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   readonly saidasHoje = computed(() => {
     const value = this.dashboardTempoReal()?.['saidasHoje'];
-    return typeof value === 'number' ? value : 0;
-  });
-
-  readonly emAberto = computed(() => {
-    const value = this.dashboardTempoReal()?.['emAberto'];
     return typeof value === 'number' ? value : 0;
   });
 
@@ -1424,12 +2044,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       return 'Entrada registrada';
     }
     return label || 'Movimentação em andamento';
-  }
-
-  classeStatusMonitoramento(status: StatusMonitoramento): string {
-    if (status === 'saida') return 'status-dot status-dot--saida';
-    if (status === 'aberto') return 'status-dot status-dot--aberto';
-    return 'status-dot status-dot--entrada';
   }
 
   labelStatusMonitoramento(item: MonitoramentoItemVm | StatusMonitoramento): string {

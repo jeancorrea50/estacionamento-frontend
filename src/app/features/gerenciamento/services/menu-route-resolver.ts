@@ -126,6 +126,9 @@ const ALIAS_NOME_PARA_ROTA: Record<string, string> = {
   'custos gerenciais': '/app/gerenciamento/custos',
   custogerencial: '/app/gerenciamento/custos',
   'custo gerencial': '/app/gerenciamento/custos',
+  erros: '/app/gerenciamento/erros',
+  'monitor de erros': '/app/gerenciamento/erros',
+  'erros do sistema': '/app/gerenciamento/erros',
   /** Pátio → Agendamentos (pasta) / Painel / Janelas; menu raiz Agendar. */
   agendamento: '/app/patio/agendamentos',
   agendamentos: '/app/patio/agendamentos',

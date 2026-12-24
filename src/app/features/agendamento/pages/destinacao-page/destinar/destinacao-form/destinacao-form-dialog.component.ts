@@ -17,6 +17,8 @@ import {
   MatDialogConfig,
   MatDialogRef,
 } from '@angular/material/dialog';
+import { AgGridAngular } from 'ag-grid-angular';
+import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { Observable, Subject, firstValueFrom, forkJoin, from, of } from 'rxjs';
 import {
   catchError,
@@ -32,6 +34,12 @@ import {
 } from 'rxjs/operators';
 
 import { AuthService } from '../../../../../../core/services/auth.service';
+import {
+  GTS_GRID_DEFAULT_COL_DEF,
+  gtsEscapeHtml,
+  gtsGridOptions,
+  injectGtsGridTheme,
+} from '../../../../../../shared/grid';
 import {
   CadastroConfirmDialogComponent,
   type CadastroConfirmDialogData,
@@ -100,6 +108,17 @@ export const DESTINACAO_DIALOG_CONFIG: MatDialogConfig = {
   height: 'min(900px, calc(100dvh - 32px))',
 };
 
+/** Linha da grade "Vagas/dia por destino" do resumo (projeção para exibição). */
+interface ResumoDestinoLinha {
+  id: string;
+  nome: string;
+  terceiro: boolean;
+  /** Texto da coluna "Quem paga". */
+  pagador: string;
+  total: number;
+  saldoAcordo: number | undefined;
+}
+
 type Operacao =
   | { tipo: 'criar'; input: VagaReservaTransportadoraInput }
   | { tipo: 'alterar'; id: number; input: VagaReservaTransportadoraInput }
@@ -108,7 +127,7 @@ type Operacao =
 @Component({
   selector: 'app-destinacao-form-dialog',
   standalone: true,
-  imports: [FormsModule, DatePipe, QtyStepperComponent],
+  imports: [FormsModule, DatePipe, QtyStepperComponent, AgGridAngular],
   templateUrl: './destinacao-form-dialog.component.html',
   styleUrl: './destinacao-form-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -344,6 +363,84 @@ export class DestinacaoFormDialogComponent {
   );
 
   /** Transportadoras sem regra de cobrança ativa: não geram fatura automática. */
+  // ─── Resumo: grade "Vagas/dia por destino" (shared/grid) ─────────────
+  readonly gridTheme = injectGtsGridTheme();
+  readonly resumoDestinos = computed<ResumoDestinoLinha[]>(() => {
+    const totais = this.totalPorDestino();
+    return this.destinos().map((d) => {
+      const fat = this.faturamentoDe(d.id);
+      const terceiro = fat?.tipo === 'terceiro';
+      return {
+        id: d.id,
+        nome: d.nome,
+        terceiro,
+        pagador: terceiro
+          ? (fat?.pagador?.nome ?? 'Terceiro sem pagador')
+          : d.id === 'avulso'
+            ? 'Motorista'
+            : 'A própria',
+        total: totais[d.id] ?? 0,
+        saldoAcordo: d.saldoAcordo,
+      };
+    });
+  });
+  readonly resumoDefaultColDef: ColDef = {
+    ...GTS_GRID_DEFAULT_COL_DEF,
+    minWidth: 70,
+  };
+  readonly resumoGridOptions = gtsGridOptions<ResumoDestinoLinha>(
+    {},
+    {
+      pagination: false,
+      domLayout: 'autoHeight',
+      headerHeight: 36,
+      rowHeight: 40,
+      getRowId: (p) => p.data.id,
+    },
+  );
+  readonly resumoColumnDefs: ColDef<ResumoDestinoLinha>[] = [
+    {
+      headerName: 'Para',
+      field: 'nome',
+      flex: 1,
+      minWidth: 110,
+      cellClass: 'gts-grid__strong',
+      tooltipField: 'nome',
+    },
+    {
+      headerName: 'Quem paga',
+      field: 'pagador',
+      flex: 1,
+      minWidth: 110,
+      tooltipField: 'pagador',
+      cellRenderer: (p: ICellRendererParams<ResumoDestinoLinha, string>) =>
+        p.data?.terceiro
+          ? `<span class="gts-pill" data-tone="info">${gtsEscapeHtml(p.value)}</span>`
+          : `<span class="gts-grid__muted">${gtsEscapeHtml(p.value)}</span>`,
+    },
+    {
+      headerName: 'Vagas/dia',
+      field: 'total',
+      width: 150,
+      minWidth: 96,
+      cellClass: 'gts-grid__num',
+      headerClass: 'gts-grid__th-right',
+      cellRenderer: (p: ICellRendererParams<ResumoDestinoLinha, number>) => {
+        const r = p.data;
+        if (!r) return '';
+        const excedente =
+          r.saldoAcordo !== undefined && r.total > r.saldoAcordo
+            ? ` <span class="gts-pill" data-tone="warning">excedente +${r.total - r.saldoAcordo}</span>`
+            : '';
+        return `<span class="gts-grid__icon-list"><strong>${r.total}</strong>${excedente}</span>`;
+      },
+      tooltipValueGetter: (p) =>
+        p.data && p.data.saldoAcordo !== undefined && p.data.total > p.data.saldoAcordo
+          ? `Excedente +${p.data.total - p.data.saldoAcordo} (saldo do acordo: ${p.data.saldoAcordo}/dia)`
+          : null,
+    },
+  ];
+
   readonly semCobranca = computed(() =>
     this.selecionadas().filter((s) => s.transportadora.semCobranca),
   );

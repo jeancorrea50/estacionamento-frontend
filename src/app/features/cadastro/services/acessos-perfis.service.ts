@@ -18,6 +18,8 @@ export interface ApplicationRole {
   name?: string | null;
   nome?: string | null;
   normalizedName?: string | null;
+  /** Descrição livre do perfil (Role.Descricao). */
+  descricao?: string | null;
   concurrencyStamp?: string | null;
   rolePermissions?: unknown[] | null;
   menus?: unknown[] | null;
@@ -52,6 +54,8 @@ export interface PermissaoUpsertInput {
   permissaoId?: number;
   name?: string | null;
   nome?: string | null;
+  /** Role.Descricao (máx. 256). Ausente/nulo limpa a descrição. */
+  descricao?: string | null;
   menus?: PermissaoModuloInput[] | null;
 }
 

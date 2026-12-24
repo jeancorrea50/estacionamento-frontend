@@ -63,6 +63,13 @@ export const GERENCIAMENTO_ROUTES: Routes = [
           ),
       },
       {
+        path: 'erros',
+        loadComponent: () =>
+          import('./pages/erros-page/erros-page.component').then(
+            (m) => m.ErrosPageComponent
+          ),
+      },
+      {
         path: 'banco-dados',
         redirectTo: 'bancoDados',
         pathMatch: 'full',

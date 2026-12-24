@@ -11,6 +11,8 @@ import { VeiculoService } from '../../../cadastro/services/veiculo.service';
 import { EstacionamentoService } from '../../../cadastro/services/estacionamento.service';
 import { EstacionamentoConfiguracaoService } from '../../../configuracoes/services/estacionamento-configuracao.service';
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
+import { MovimentoService } from '../../entrada-saida/movimento.service';
+import { EntradaSaidaStatus } from '../../models/entrada-saida.models';
 import { MovimentosPageComponent } from './movimentos-page.component';
 
 describe('MovimentosPageComponent', () => {
@@ -93,6 +95,7 @@ describe('MovimentosPageComponent', () => {
       imports: [MovimentosPageComponent],
       providers: [
         { provide: EntradaSaidaService, useValue: entradaSaidaServiceMock },
+        { provide: MovimentoService, useValue: entradaSaidaServiceMock },
         { provide: ToastService, useValue: toastServiceMock },
         { provide: SessionAccessService, useValue: sessionAccessMock },
         { provide: AuthService, useValue: authServiceMock },
@@ -414,5 +417,60 @@ describe('MovimentosPageComponent', () => {
       'Perfil Transportadora não pode suspender ou retornar movimentos.'
     );
     expect(entradaSaidaServiceMock.suspenderPermanencia).not.toHaveBeenCalled();
+  });
+
+  describe('contagens dos chips em Movimentações', () => {
+    const pagina = (totalCount: number) =>
+      of({ items: [], totalCount, numeroPagina: 1, tamanhoPagina: 20 });
+
+    afterEach(() => entradaSaidaServiceMock.buscar.mockReset().mockReturnValue(pagina(0)));
+
+    function criarNaOperacao() {
+      TestBed.inject(ActivatedRoute).snapshot.data = { movimentosView: 'operacao' };
+      const component = TestBed.createComponent(MovimentosPageComponent).componentInstance;
+      component.ngOnInit();
+      return component;
+    }
+
+    it('conta pela API do pátio, sem depender do hub', () => {
+      entradaSaidaServiceMock.buscar.mockImplementation(
+        (f: { status?: EntradaSaidaStatus; dataInicial?: string }) => {
+          if (f.status === EntradaSaidaStatus.Entrada) return pagina(f.dataInicial ? 2 : 7);
+          if (f.status === EntradaSaidaStatus.Suspenso) return pagina(f.dataInicial ? 1 : 3);
+          if (f.status === EntradaSaidaStatus.Saida) return pagina(4);
+          if (f.status === EntradaSaidaStatus.Agendado) return pagina(5);
+          return pagina(30);
+        }
+      );
+      const component = criarNaOperacao();
+      expect(component.contagensChips()).toEqual({
+        noPatio: 7,
+        suspensos: 3,
+        entradasHoje: 7,
+        agendados: 5,
+        todos: 30
+      });
+    });
+
+    it('falha em uma contagem não vira zero nem derruba as demais', () => {
+      entradaSaidaServiceMock.buscar.mockImplementation((f: { status?: EntradaSaidaStatus }) =>
+        f.status === EntradaSaidaStatus.Entrada ? throwError(() => new Error('x')) : pagina(1)
+      );
+      const component = criarNaOperacao();
+      expect(component.contagensChips()).toEqual({
+        noPatio: null,
+        suspensos: 1,
+        entradasHoje: null,
+        agendados: 1,
+        todos: 1
+      });
+    });
+
+    it('ordenar recarrega só a lista', () => {
+      const component = criarNaOperacao();
+      entradaSaidaServiceMock.buscar.mockClear();
+      component.ordenarPor('placa');
+      expect(entradaSaidaServiceMock.buscar).toHaveBeenCalledTimes(1);
+    });
   });
 });

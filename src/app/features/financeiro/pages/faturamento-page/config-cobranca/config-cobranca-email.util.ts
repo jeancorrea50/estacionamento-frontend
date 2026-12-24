@@ -1,5 +1,7 @@
 /** Contrato API: `emailFinanceiro` é string; múltiplos destinatários vão separados por vírgula. */
 export const EMAIL_FINANCEIRO_MAX = 10;
+/** Limite da coluna `EmailFinanceiro` na API (lista serializada "a@x, b@y"). */
+export const EMAIL_FINANCEIRO_MAX_CARACTERES = 200;
 const EMAIL_FINANCEIRO_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
 
 export function isEmailFinanceiroValido(email: string): boolean {
@@ -56,6 +58,9 @@ export function mensagemEmailsFinanceirosInvalidos(
     return invalidos.length === 1
       ? `E-mail financeiro inválido: ${invalidos[0]}.`
       : 'Há e-mails financeiros inválidos.';
+  }
+  if (serializeEmailsFinanceiros(emails).length > EMAIL_FINANCEIRO_MAX_CARACTERES) {
+    return `Os e-mails financeiros somam mais de ${EMAIL_FINANCEIRO_MAX_CARACTERES} caracteres. Remova algum destinatário.`;
   }
   return null;
 }

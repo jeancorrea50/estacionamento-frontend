@@ -3,6 +3,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # Heap do build Angular (MB). O padrão do Dockerfile (4096) esgota a VPS de produção (3,6 GB).
+        NODE_MAX_OLD_SPACE: ${NODE_MAX_OLD_SPACE:-2048}
     container_name: estacionamento-frontend
     ports:
       - "4200:80"

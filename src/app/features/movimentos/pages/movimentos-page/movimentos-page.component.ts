@@ -70,7 +70,7 @@ import {
 import { TransportadoraService } from '../../../cadastro/services/transportadora.service';
 import { MotoristaService } from '../../../cadastro/services/motorista.service';
 import { formatPlacaDisplay, normalizePlaca, placaCompleta } from '../../../cadastro/utils/placa-br';
-import { Observable, Subject, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import { Observable, Subject, Subscription, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { catchError, finalize, takeUntil, tap } from 'rxjs/operators';
 import { EntradaSaidaPostInput } from '../../models/entrada-saida.models';
 import { SignalrDashboardService } from '../../../../core/services/signalr-dashboard.service';
@@ -141,6 +141,14 @@ type PermanenciaAcao = 'suspender' | 'retornar' | 'finalizar';
 type StatusMonitoramento = 'entrada' | 'saida' | 'aberto';
 type MovimentosViewMode = 'portaria' | 'operacao';
 type FiltroResumoChip = 'noPatio' | 'suspensos' | 'entradasHoje' | 'agendados' | 'todos';
+
+const CONTAGENS_CHIPS_VAZIAS: Readonly<Record<FiltroResumoChip, number | null>> = {
+  noPatio: null,
+  suspensos: null,
+  entradasHoje: null,
+  agendados: null,
+  todos: null
+};
 type MovimentosListaSortCol =
   | 'placa'
   | 'motorista'
@@ -354,16 +362,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return this.ordenarRegistros(filtered);
   });
 
-  readonly suspensosVisiveis = computed(
-    () => this.registros().filter((item) => this.estaSuspenso(item)).length
+  /** Totais dos chips (GET `/api/Movimento` do pátio); null = ainda sem resposta ou falha. */
+  readonly contagensChips = signal<Readonly<Record<FiltroResumoChip, number | null>>>(
+    CONTAGENS_CHIPS_VAZIAS
   );
-
-  readonly agendadosVisiveis = computed(
-    () =>
-      this.registros().filter(
-        (item) => parseEntradaSaidaStatus(item.status) === EntradaSaidaStatus.Agendado
-      ).length
-  );
+  private contagensChipsSub: Subscription | null = null;
 
   /** Limite para textos livres no registro rápido (nome, razão social, observação etc.). */
   readonly registroRapidoMaxTexto = 100;
@@ -710,6 +713,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.cancelarSaidaModalLista$.complete();
     this.cancelarMonitoramentoPortaria$.next();
     this.cancelarMonitoramentoPortaria$.complete();
+    this.contagensChipsSub?.unsubscribe();
     this.fecharReciboConfirm(false);
     this.fecharPreviewRecibo();
   }
@@ -727,7 +731,65 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Atualiza a lista e os totais dos chips. Paginação e ordenação só recarregam a lista. */
   buscar(): void {
+    this.carregarContagensChips();
+    this.carregarLista();
+  }
+
+  /**
+   * Conta no banco, no escopo do pátio da sessão. O hub não serve para isso: o resumo dele
+   * fica na memória do worker, zera a cada reinício e soma todos os pátios.
+   */
+  private carregarContagensChips(): void {
+    this.contagensChipsSub?.unsubscribe();
+    if (!this.isOperacaoView() || this.auth.needsEstacionamentoSelection()) {
+      this.contagensChips.set(CONTAGENS_CHIPS_VAZIAS);
+      return;
+    }
+
+    const transportadoraId = this.auth.isTransportadoraRole()
+      ? this.auth.resolveTransportadoraId()
+      : null;
+    const contar = (filtro: Partial<EntradaSaidaFiltro> = {}): Observable<number | null> =>
+      this.service
+        .buscar({
+          numeroPagina: 1,
+          tamanhoPagina: 1,
+          estacionamentoId: this.estacionamentoIdDaSessao() ?? undefined,
+          transportadoraId: transportadoraId || undefined,
+          ...filtro
+        })
+        .pipe(
+          map((paged) => paged.totalCount ?? 0),
+          catchError(() => of(null))
+        );
+
+    const hoje = criarDataHoje();
+    // Entrada real do dia: Agendado/Cancelado usam a data só como previsão.
+    const entradaHoje = (status: EntradaSaidaStatus) =>
+      contar({ status, dataInicial: toIsoDateTimeStart(hoje), dataFinal: toIsoDateTimeEnd(hoje) });
+
+    this.contagensChipsSub = forkJoin({
+      noPatio: contar({ status: EntradaSaidaStatus.Entrada, somenteEmAberto: true }),
+      suspensos: contar({ status: EntradaSaidaStatus.Suspenso, somenteEmAberto: true }),
+      agendados: contar({ status: EntradaSaidaStatus.Agendado }),
+      todos: contar(),
+      hojeEntrada: entradaHoje(EntradaSaidaStatus.Entrada),
+      hojeSuspenso: entradaHoje(EntradaSaidaStatus.Suspenso),
+      hojeSaida: entradaHoje(EntradaSaidaStatus.Saida)
+    }).subscribe(({ hojeEntrada, hojeSuspenso, hojeSaida, ...totais }) =>
+      this.contagensChips.set({
+        ...totais,
+        entradasHoje:
+          hojeEntrada == null || hojeSuspenso == null || hojeSaida == null
+            ? null
+            : hojeEntrada + hojeSuspenso + hojeSaida
+      })
+    );
+  }
+
+  private carregarLista(): void {
     if (this.auth.needsEstacionamentoSelection()) {
       this.loading.set(false);
       this.handleApiError(
@@ -806,7 +868,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.sortCol.set(col);
     this.sortDir.set(proxima);
     this.numeroPagina.set(1);
-    this.buscar();
+    this.carregarLista();
   }
 
   abrirNovo(): void {
@@ -1300,7 +1362,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     const p = Math.min(this.totalPaginas(), Math.max(1, pagina));
     if (p === this.numeroPagina()) return;
     this.numeroPagina.set(p);
-    this.buscar();
+    this.carregarLista();
   }
 
   statusLabel(item: EntradaSaidaSearchOutput): string {
@@ -1888,11 +1950,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   readonly saidasHoje = computed(() => {
     const value = this.dashboardTempoReal()?.['saidasHoje'];
-    return typeof value === 'number' ? value : 0;
-  });
-
-  readonly emAberto = computed(() => {
-    const value = this.dashboardTempoReal()?.['emAberto'];
     return typeof value === 'number' ? value : 0;
   });
 

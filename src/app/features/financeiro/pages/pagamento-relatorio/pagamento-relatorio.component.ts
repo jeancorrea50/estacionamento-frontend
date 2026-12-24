@@ -82,8 +82,12 @@ export class PagamentoRelatorioComponent implements OnInit {
       valueFormatter: (p) => gtsDash(p.value),
       tooltipField: 'transportadoraNome',
     },
-    gtsPillColumn<PagamentoRelatorioItem>('Status', (r) =>
-      r.statusDescricao ? { label: r.statusDescricao, tone: statusFaturaTone(r.status) } : null,
+    // Largura para o maior rótulo ("Aguardando envio") não ser cortado.
+    gtsPillColumn<PagamentoRelatorioItem>(
+      'Status',
+      (r) =>
+        r.statusDescricao ? { label: r.statusDescricao, tone: statusFaturaTone(r.status) } : null,
+      { width: 185, minWidth: 175 },
     ),
     {
       headerName: 'Forma',

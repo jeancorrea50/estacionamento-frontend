@@ -908,8 +908,35 @@
     box-shadow: none !important;
   }
 
+  // Sem recorte: a coluna Situação ficava fora da folha em retrato.
   .lista {
     border: 0;
+    overflow: visible !important;
+  }
+
+  .tbl {
+    font-size: 11px;
+  }
+
+  .tbl thead th {
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+
+  .tbl .placa,
+  .tbl__hora strong,
+  .tbl .pill {
+    font-size: 11px;
+  }
+
+  .tbl .placa {
+    padding: 1px 5px;
+    letter-spacing: 0.02em;
+  }
+
+  .tbl .pill {
+    height: 20px;
+    padding: 0 6px;
   }
 
   .tbl__row.is-cancel td {
@@ -922,7 +949,7 @@
 
   .tbl td {
     height: auto;
-    padding: 4px 8px;
+    padding: 4px 6px;
   }
 
   .tbl tbody {

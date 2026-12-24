@@ -277,7 +277,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('noPatio')"
                 (click)="aplicarFiltroResumo('noPatio')"
               >
-                <span class="resumo-chip__valor">{{ emAberto() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().noPatio ?? '—' }}</span>
                 <span class="resumo-chip__label">No pátio</span>
               </button>
               <button
@@ -286,7 +286,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('suspensos')"
                 (click)="aplicarFiltroResumo('suspensos')"
               >
-                <span class="resumo-chip__valor">{{ suspensosVisiveis() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().suspensos ?? '—' }}</span>
                 <span class="resumo-chip__label">Suspensos</span>
               </button>
               <button
@@ -295,7 +295,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('entradasHoje')"
                 (click)="aplicarFiltroResumo('entradasHoje')"
               >
-                <span class="resumo-chip__valor">{{ entradasHoje() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().entradasHoje ?? '—' }}</span>
                 <span class="resumo-chip__label">Entradas hoje</span>
               </button>
               <button
@@ -304,7 +304,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('agendados')"
                 (click)="aplicarFiltroResumo('agendados')"
               >
-                <span class="resumo-chip__valor">{{ agendadosVisiveis() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().agendados ?? '—' }}</span>
                 <span class="resumo-chip__label">Agendados</span>
               </button>
               <button
@@ -313,7 +313,7 @@
                 [class.resumo-chip--active]="isFiltroResumoAtivo('todos')"
                 (click)="aplicarFiltroResumo('todos')"
               >
-                <span class="resumo-chip__valor">{{ totalCount() }}</span>
+                <span class="resumo-chip__valor">{{ contagensChips().todos ?? '—' }}</span>
                 <span class="resumo-chip__label">Todos</span>
               </button>
             </div>

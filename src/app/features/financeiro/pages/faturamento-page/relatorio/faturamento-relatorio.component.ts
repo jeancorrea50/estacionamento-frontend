@@ -75,8 +75,12 @@ export class FaturamentoRelatorioComponent implements OnInit {
       valueFormatter: (p) => gtsDash(p.value),
       tooltipField: 'transportadoraNome',
     },
-    gtsPillColumn<FaturaRelatorioItem>('Status', (r) =>
-      r.statusDescricao ? { label: r.statusDescricao, tone: statusFaturaTone(r.status) } : null,
+    // Largura para o maior rótulo ("Aguardando envio") não ser cortado.
+    gtsPillColumn<FaturaRelatorioItem>(
+      'Status',
+      (r) =>
+        r.statusDescricao ? { label: r.statusDescricao, tone: statusFaturaTone(r.status) } : null,
+      { width: 185, minWidth: 175 },
     ),
     {
       headerName: 'Tipo',

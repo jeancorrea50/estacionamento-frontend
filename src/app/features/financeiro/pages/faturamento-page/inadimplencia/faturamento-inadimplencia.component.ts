@@ -29,6 +29,7 @@ import {
   injectGtsGridTheme,
   type GtsPill
 } from '../../../../../shared/grid';
+import { toBrDate } from '../../../mappers/fatura.mapper';
 import { FaturaService } from '../../../services/fatura.service';
 import { FaturamentoDataPickerPanelDirective } from '../shared/faturamento-data-picker-panel.directive';
 import { FaturamentoInadimplenciaAcordoDialogComponent } from './faturamento-inadimplencia-acordo-dialog.component';
@@ -203,6 +204,9 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
       cellClass: ['gts-grid__key', 'gts-grid__mono'],
       valueFormatter: (p) => gtsDash(p.value)
     },
+    gtsPillColumn<InadimplenciaListaItem>('Status da cobrança', (r) => this.statusCobrancaPill(r.statusCobranca), {
+      minWidth: 160
+    }),
     { headerName: 'Tipo', field: 'tipoFatura', minWidth: 110, valueFormatter: (p) => gtsDash(p.value) },
     {
       headerName: 'Transportadora',
@@ -220,7 +224,7 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
       headerClass: 'gts-grid__th-right',
       valueFormatter: (p) => this.formatCurrency(p.value ?? 0)
     },
-    { headerName: 'Vencimento', field: 'vencimento', minWidth: 115, valueFormatter: (p) => gtsDash(p.value) },
+    { headerName: 'Vencimento', field: 'vencimento', minWidth: 115, valueFormatter: (p) => gtsDash(toBrDate(p.value)) },
     gtsPillColumn<InadimplenciaListaItem>('Dias em atraso', (r) => this.diasAtrasoPill(r.diasAtraso), {
       minWidth: 120
     }),
@@ -228,11 +232,8 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
       headerName: 'Última cobrança',
       field: 'ultimaCobranca',
       minWidth: 130,
-      valueFormatter: (p) => gtsDash(p.value)
+      valueFormatter: (p) => gtsDash(toBrDate(p.value))
     },
-    gtsPillColumn<InadimplenciaListaItem>('Status da cobrança', (r) => this.statusCobrancaPill(r.statusCobranca), {
-      minWidth: 160
-    }),
     gtsActionsColumn<InadimplenciaListaItem>({
       rowLabel: (r) => 'da fatura ' + r.id,
       actions: [

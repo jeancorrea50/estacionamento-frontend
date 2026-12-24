@@ -9,7 +9,7 @@
 # Opcional:
 #   VPS_SSH_PORT   padrão 22
 #
-# Heap do Node no build: NODE_MAX_OLD_SPACE no .env da VPS (padrão 4096; dev usa menos).
+# Heap do Node no build: NODE_MAX_OLD_SPACE no .env da VPS (padrão 2048 no docker-compose.yml).
 
 name: _Deploy VPS (reutilizável)
 

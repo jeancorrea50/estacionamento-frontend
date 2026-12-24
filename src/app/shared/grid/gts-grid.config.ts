@@ -6,7 +6,9 @@ import {
   colorSchemeDark,
   colorSchemeLight,
   themeQuartz,
+  type AutoSizeStrategy,
   type ColDef,
+  type GridApi,
   type GridOptions,
   type IRowNode,
   type PostSortRowsParams,
@@ -234,6 +236,37 @@ export function gtsPostSortKeepDetails<T>(
   };
 }
 
+/** Teto de largura por coluna: só texto muito longo termina em "…" (tooltip/detalhe mostram o resto). */
+const GTS_GRID_LARGURA_MAX = 480;
+
+/**
+ * Dimensionamento padrão: cada coluna fica do tamanho do conteúdo (número da fatura, status, valores e
+ * documentos aparecem inteiros) e a sobra é distribuída. Se não couber, a grade rola na horizontal em vez de cortar.
+ * Reaplicado quando mudam dados, página, colunas ou largura; colunas redimensionadas pelo usuário são mantidas.
+ */
+export const GTS_GRID_AUTO_SIZE: AutoSizeStrategy = {
+  type: 'fitCellContents',
+  defaultMaxWidth: GTS_GRID_LARGURA_MAX,
+  scaleUpToFitGridWidth: true,
+  continuous: true,
+};
+
+/** O AG Grid só mede células renderizadas: mantém todas as colunas e a página inteira no DOM. */
+export const GTS_GRID_RENDER_PARA_MEDIR = {
+  suppressColumnVirtualisation: true,
+  rowBuffer: 100,
+} as const;
+
+/**
+ * Colunas com `flex` ignoram a medição do conteúdo e voltavam a cortar texto em telas menores.
+ * Remove o `flex` a cada (re)definição de colunas; a sobra continua distribuída pela estratégia acima.
+ */
+export function gtsMedirColunasFlex(e: { api: GridApi }): void {
+  const colunas = e.api.getColumnState().filter((c) => c.flex != null);
+  if (colunas.length === 0) return;
+  e.api.applyColumnState({ state: colunas.map((c) => ({ colId: c.colId, flex: null })) });
+}
+
 export interface GtsGridOptionsConfig {
   /** Texto exibido quando não há linhas. */
   emptyMessage?: string;
@@ -255,11 +288,9 @@ export function gtsGridOptions<T>(
     paginationPageSizeSelector: [10, 20, 50, 100],
     tooltipShowDelay: 300,
     enableCellTextSelection: true,
-    // Colunas cabem na largura da grade (respeitando minWidth); sem isso status/ações ficavam sob a coluna fixa.
-    autoSizeStrategy: { type: 'fitGridWidth' },
-    onGridSizeChanged: (e) => {
-      if (e.clientWidth > 0) e.api.sizeColumnsToFit();
-    },
+    autoSizeStrategy: GTS_GRID_AUTO_SIZE,
+    ...GTS_GRID_RENDER_PARA_MEDIR,
+    onGridColumnsChanged: gtsMedirColunasFlex,
     localeText: {
       ...GTS_GRID_LOCALE_PT,
       ...(config.emptyMessage ? { noRowsToShow: config.emptyMessage } : {}),

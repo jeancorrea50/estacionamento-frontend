@@ -378,6 +378,18 @@ describe('MovimentosPageComponent', () => {
     openSpy.mockRestore();
   });
 
+  it('só libera saída para movimento em aberto no pátio', () => {
+    const component = TestBed.createComponent(MovimentosPageComponent).componentInstance;
+    const aberto = (status: EntradaSaidaStatus, dataHoraSaida: string | null = null) =>
+      component.estaAbertoNoPatio({ id: 1, status, dataHoraSaida } as never);
+
+    expect(aberto(EntradaSaidaStatus.Entrada)).toBe(true);
+    expect(aberto(EntradaSaidaStatus.Suspenso)).toBe(true);
+    expect(aberto(EntradaSaidaStatus.Agendado)).toBe(false);
+    expect(aberto(EntradaSaidaStatus.Cancelado)).toBe(false);
+    expect(aberto(EntradaSaidaStatus.Saida, '2026-12-11T10:00:00')).toBe(false);
+  });
+
   it('perfil Transportadora só libera recibo (sem ações operacionais)', () => {
     authServiceMock.isTransportadoraRole.mockReturnValue(true);
     entradaSaidaServiceMock.getById.mockClear();

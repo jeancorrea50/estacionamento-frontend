@@ -150,6 +150,7 @@ export class FaturamentoFechamentosComponent implements OnInit {
       tooltipField: 'transportadora',
       valueFormatter: (p) => gtsDash(p.value)
     },
+    gtsPillColumn<FechamentoListaItem>('Situação', (r) => this.situacaoPill(r.situacao), { minWidth: 160 }),
     {
       headerName: 'Estacionamento',
       field: 'estacionamento',
@@ -191,7 +192,6 @@ export class FaturamentoFechamentosComponent implements OnInit {
       headerClass: 'gts-grid__th-right',
       cellClassRules: { 'fat-val--danger': (p) => (p.value ?? 0) > 0 }
     },
-    gtsPillColumn<FechamentoListaItem>('Situação', (r) => this.situacaoPill(r.situacao), { minWidth: 160 }),
     gtsActionsColumn<FechamentoListaItem>({
       rowLabel: (r) => 'do fechamento ' + r.id,
       actions: [

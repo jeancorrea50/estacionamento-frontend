@@ -29,7 +29,7 @@ import {
   type GtsPill
 } from '../../../../../shared/grid';
 import { ModalidadeRecebimento } from '../../../models/fatura.models';
-import { toApiDateTime } from '../../../mappers/fatura.mapper';
+import { toApiDateTime, toBrDate } from '../../../mappers/fatura.mapper';
 import { PagamentoService } from '../../../services/pagamento.service';
 import { FaturaConfirmDialogComponent } from '../faturas/dialogs/fatura-confirm-dialog.component';
 import { FaturamentoDataPickerPanelDirective } from '../shared/faturamento-data-picker-panel.directive';
@@ -183,6 +183,7 @@ export class FaturamentoRecebimentosComponent implements OnInit {
       cellClass: ['gts-grid__key', 'gts-grid__mono'],
       valueFormatter: (p) => gtsDash(p.value)
     },
+    gtsPillColumn<RecebimentoListaItem>('Status', (r) => this.statusPill(r.status), { minWidth: 120 }),
     { headerName: 'Tipo', field: 'tipoFatura', minWidth: 110, valueFormatter: (p) => gtsDash(p.value) },
     {
       headerName: 'Transportadora',
@@ -230,10 +231,9 @@ export class FaturamentoRecebimentosComponent implements OnInit {
       headerName: 'Data do pagamento',
       field: 'dataPagamento',
       minWidth: 130,
-      valueFormatter: (p) => gtsDash(p.value)
+      valueFormatter: (p) => gtsDash(toBrDate(p.value))
     },
     { headerName: 'Forma', field: 'formaPagamento', minWidth: 110, valueFormatter: (p) => gtsDash(p.value) },
-    gtsPillColumn<RecebimentoListaItem>('Status', (r) => this.statusPill(r.status), { minWidth: 120 }),
     gtsActionsColumn<RecebimentoListaItem>({
       rowLabel: (r) => 'da fatura ' + r.id,
       actions: [

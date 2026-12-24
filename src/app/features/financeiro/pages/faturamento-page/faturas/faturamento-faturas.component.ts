@@ -155,6 +155,7 @@ export class FaturamentoFaturasComponent implements OnInit {
       cellClass: 'gts-grid__key',
       valueGetter: (p) => (p.data ? p.data.numero || String(p.data.id) : '')
     },
+    gtsPillColumn<FaturaListaItem>('Status', (r) => this.statusPill(r.status), { width: 150, minWidth: 130 }),
     {
       headerName: 'Tipo',
       field: 'tipoFatura',
@@ -200,7 +201,6 @@ export class FaturamentoFaturasComponent implements OnInit {
       minWidth: 110,
       valueFormatter: (p) => this.formatData(p.value ?? '')
     },
-    gtsPillColumn<FaturaListaItem>('Status', (r) => this.statusPill(r.status), { width: 150, minWidth: 130 }),
     gtsActionsColumn<FaturaListaItem>({
       rowLabel: (r) => 'da fatura ' + (r.numero || r.id),
       actions: [

@@ -1460,6 +1460,14 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       },
       tooltipValueGetter: (p) => p.value || null
     },
+    gtsPillColumn<HistoricoGridRow>(
+      'Status',
+      (r) => {
+        const m = movimentoDaLinha(r);
+        return m ? this.statusTabelaPill(m) : null;
+      },
+      { ...this.colunaOrdenavelHistorico('status'), width: 120, minWidth: 110 }
+    ),
     {
       ...this.colunaOrdenavelHistorico('motorista'),
       headerName: 'Motorista',
@@ -1529,14 +1537,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
         this.minutosNoPatio(movimentoDaLinha(nodeA.data)) -
         this.minutosNoPatio(movimentoDaLinha(nodeB.data))
     },
-    gtsPillColumn<HistoricoGridRow>(
-      'Status',
-      (r) => {
-        const m = movimentoDaLinha(r);
-        return m ? this.statusTabelaPill(m) : null;
-      },
-      { ...this.colunaOrdenavelHistorico('status'), width: 120, minWidth: 110 }
-    ),
     {
       ...this.colunaOrdenavelHistorico('acordo'),
       headerName: 'Cobertura',
@@ -1566,7 +1566,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           variant: 'primary',
           // Perfil Transportadora: só recibo (regra existente).
           hidden: () => !this.podeAcoesOperacionaisPatio,
-          disabled: (r) => !!movimentoDaLinha(r)?.dataHoraSaida,
+          disabled: (r) => !this.estaAbertoNoPatio(movimentoDaLinha(r)),
           run: (r) => {
             const m = movimentoDaLinha(r);
             if (m) this.abrirPermanencia(m, 'finalizar');
@@ -1603,7 +1603,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           hidden: () => !this.podeAcoesOperacionaisPatio,
           disabled: (r) => {
             const m = movimentoDaLinha(r);
-            return !m || !!m.dataHoraSaida || this.permanenciaProcessandoId() === m.id;
+            return !m || !this.estaAbertoNoPatio(m) || this.permanenciaProcessandoId() === m.id;
           },
           run: (r) => {
             const m = movimentoDaLinha(r);
@@ -2734,6 +2734,13 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       return item.permanenciaSuspensa;
     }
     return parseEntradaSaidaStatus((item as EntradaSaidaSearchOutput).status) === EntradaSaidaStatus.Suspenso;
+  }
+
+  /** Em aberto no pátio (Entrada/Suspenso): único caso em que a API aceita registrar a saída. */
+  estaAbertoNoPatio(item: EntradaSaidaSearchOutput | null | undefined): boolean {
+    if (!item || item.dataHoraSaida) return false;
+    const situacao = this.statusTabelaLabel(item);
+    return situacao === 'No pátio' || situacao === 'Suspenso';
   }
 
   placaSelecionada(): string {

@@ -1,4 +1,5 @@
 import {
+  toBrDate,
   mapFechamentoItemToLista,
   mapInadimplenteItemToLista,
   mapRawFechamentosOutput,
@@ -20,6 +21,12 @@ import {
 import { ModalidadeCobranca } from '../models/configuracao-cobranca.models';
 
 describe('fatura.mapper', () => {
+  it('formata data de exibição em dd/MM/yyyy sem mudar o dia por fuso', () => {
+    expect(toBrDate('2026-12-11')).toBe('11/12/2026');
+    expect(toBrDate('2026-12-11T00:00:00Z')).toBe('11/12/2026');
+    expect(toBrDate(null)).toBeNull();
+  });
+
   it('mapeia status e modalidade para labels', () => {
     expect(statusFaturaLabel(StatusFatura.Pago)).toBe('Pago');
     expect(statusFaturaFromLabel('Vencido')).toBe(StatusFatura.Vencido);

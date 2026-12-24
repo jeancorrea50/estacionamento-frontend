@@ -235,6 +235,7 @@ export const MENU_STRUCTURE: MenuNode[] = [
     icon: 'settings',
     children: [
       { id: 'sub-parametros', label: 'Parâmetros', route: '/app/configuracoes/parametros' },
+      { id: 'sub-cameras', label: 'Câmeras', route: '/app/configuracoes/cameras' },
     ],
   },
 ];

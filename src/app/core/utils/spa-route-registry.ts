@@ -105,6 +105,7 @@ function collectStaticRoutes(): void {
     '/app/configuracoes/usuarios',
     '/app/configuracoes/horario',
     '/app/configuracoes/parametros',
+    '/app/configuracoes/cameras',
     '/app/gerenciamento',
     '/app/gerenciamento/menu',
     '/app/gerenciamento/perfil',

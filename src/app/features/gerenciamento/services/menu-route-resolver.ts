@@ -102,6 +102,8 @@ const ALIAS_NOME_PARA_ROTA: Record<string, string> = {
   fusohorario: '/app/gerenciamento/horario',
   parametros: '/app/configuracoes/parametros',
   parametro: '/app/configuracoes/parametros',
+  cameras: '/app/configuracoes/cameras',
+  camera: '/app/configuracoes/cameras',
   /** Submódulo "menu" na API ≈ tela Menu em Gerenciamento */
   menu: '/app/gerenciamento/menu',
   /** Submódulo "permissao" ≈ CRUD de roles em Administração */
@@ -184,6 +186,7 @@ const ALIAS_PATH_PARA_ROTA: Record<string, string> = {
   '/app/configuracoes/horario': '/app/gerenciamento/horario',
   '/app/gerenciamento/horario': '/app/gerenciamento/horario',
   '/app/configuracoes/parametros': '/app/configuracoes/parametros',
+  '/app/configuracoes/cameras': '/app/configuracoes/cameras',
   '/app/relatorio': '/app/relatorios',
   '/app/financeiro/pagamento/relatorio': PAGAMENTOS_RELATORIO_ROUTE,
   '/app/financeiro/pagamentos/relatorio': PAGAMENTOS_RELATORIO_ROUTE,

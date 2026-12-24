@@ -331,6 +331,13 @@ export const NAV: NavGroup[] = [
             icon: 'tune',
             route: '/app/configuracoes/parametros',
           },
+          {
+            id: 'cameras',
+            label: 'Câmeras',
+            icon: 'videocam',
+            route: '/app/configuracoes/cameras',
+            exigePatio: true,
+          },
         ],
       },
     ],

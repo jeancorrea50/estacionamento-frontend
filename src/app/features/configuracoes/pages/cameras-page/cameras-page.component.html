@@ -1,0 +1,202 @@
+@if (carregando()) {
+  <p class="cam-status" role="status">Carregando câmeras...</p>
+} @else {
+  @if (erro()) {
+    <p class="cam-aviso" role="alert">{{ erro() }}</p>
+  }
+
+  <section class="cam-card" aria-labelledby="camAgentes">
+    <h2 id="camAgentes" class="cam-card__title">Computadores que leem as placas</h2>
+    <p class="cam-card__sub">
+      A leitura roda em um computador do estacionamento, na mesma rede das câmeras. Adicione o computador e use a
+      chave para instalar.
+    </p>
+
+    @if (chaveNova(); as a) {
+      <div class="cam-chave">
+        <strong>Chave de "{{ a.descricao }}"</strong>
+        <p>Copie agora: ela não aparece de novo.</p>
+        <div class="cam-chave__linha">
+          <code>{{ a.chave }}</code>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(a.chave ?? '')">Copiar chave</button>
+        </div>
+        <p>No computador, abra o PowerShell como administrador na pasta <code>gtvision-agente</code> e rode:</p>
+        <div class="cam-chave__linha">
+          <code>{{ comandoInstalacao(a) }}</code>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(comandoInstalacao(a))">
+            Copiar comando
+          </button>
+        </div>
+        <button type="button" class="btn btn--primary btn--sm" (click)="chaveNova.set(null)">Já copiei</button>
+      </div>
+    }
+
+    <ul class="cam-lista">
+      @for (a of agentes(); track a.id) {
+        <li>
+          <div class="cam-lista__dados">
+            <strong>{{ a.descricao }}</strong>
+            <span [class.cam-ok]="a.online">
+              {{ a.online ? 'Online' : a.ultimoContatoUtc ? 'Offline' : 'Aguardando instalação' }}
+            </span>
+            @if (a.filaPendente) {
+              <span>{{ a.filaPendente }} leituras aguardando envio</span>
+            }
+          </div>
+          <div class="cam-lista__acoes">
+            <button type="button" class="btn btn--secondary btn--sm" (click)="gerarChave(a)">Gerar chave nova</button>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="removerAgente(a)">Remover</button>
+          </div>
+        </li>
+      } @empty {
+        <li class="cam-status">Nenhum computador adicionado.</li>
+      }
+    </ul>
+
+    <form class="cam-novo" [formGroup]="agenteForm" (ngSubmit)="adicionarAgente()">
+      <label class="cam-campo">
+        <span>Nome do computador</span>
+        <input class="input-control" formControlName="descricao" maxlength="100" placeholder="Ex.: PC da portaria" />
+      </label>
+      <button type="submit" class="btn btn--primary" [disabled]="agenteForm.invalid || salvando()">
+        Adicionar computador
+      </button>
+    </form>
+  </section>
+
+  <section class="cam-card" aria-labelledby="camCameras">
+    <div class="cam-card__head">
+      <h2 id="camCameras" class="cam-card__title">Câmeras</h2>
+      @if (agentes().length && editandoId() === null) {
+        <button type="button" class="btn btn--primary" (click)="novaCamera()">Adicionar câmera</button>
+      }
+    </div>
+
+    @if (editandoId() !== null) {
+      <form class="cam-form" [formGroup]="form" (ngSubmit)="salvar()">
+        <label class="cam-campo">
+          <span>Nome</span>
+          <input class="input-control" formControlName="descricao" maxlength="100" placeholder="Ex.: Entrada principal" />
+          @if (form.controls.descricao.touched && form.controls.descricao.invalid) {
+            <small class="cam-erro">Informe o nome.</small>
+          }
+        </label>
+        <label class="cam-campo">
+          <span>Computador</span>
+          <select class="input-control" formControlName="agenteId">
+            @for (a of agentes(); track a.id) {
+              <option [ngValue]="a.id">{{ a.descricao }}</option>
+            }
+          </select>
+        </label>
+        <label class="cam-campo">
+          <span>Sentido</span>
+          <select class="input-control" formControlName="sentido">
+            <option [ngValue]="Sentido.Entrada">Entrada</option>
+            <option [ngValue]="Sentido.Saida">Saída</option>
+          </select>
+        </label>
+        <label class="cam-campo">
+          <span>Tipo</span>
+          <select class="input-control" formControlName="tipoFonte">
+            <option [ngValue]="TipoFonte.Rtsp">Rede (IP, DVR ou NVR)</option>
+            <option [ngValue]="TipoFonte.Usb">USB</option>
+          </select>
+        </label>
+
+        @if (fontes().length) {
+          <div class="cam-campo cam-campo--larga">
+            <span>Câmeras encontradas neste computador e na rede</span>
+            <div class="cam-fontes">
+              @for (f of fontes(); track f.tipo + f.endereco) {
+                <button type="button" class="btn btn--secondary btn--sm" (click)="usarFonte(f)">
+                  {{ f.nome }}{{ f.tipo === TipoFonte.Rtsp ? ' (' + f.endereco + ')' : '' }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <label class="cam-campo cam-campo--larga">
+          <span>{{ form.controls.tipoFonte.value === TipoFonte.Usb ? 'Número da câmera USB' : 'Endereço RTSP' }}</span>
+          <input
+            class="input-control"
+            formControlName="enderecoFonte"
+            autocomplete="off"
+            spellcheck="false"
+            [placeholder]="
+              form.controls.tipoFonte.value === TipoFonte.Usb ? '0' : 'rtsp://usuario:senha@192.168.0.10:554/caminho'
+            "
+          />
+          @if (editando(); as c) {
+            @if (c.tipoFonte === TipoFonte.Rtsp) {
+              <small>Atual: {{ c.enderecoExibicao }}. Deixe vazio para manter.</small>
+            }
+          } @else if (form.controls.tipoFonte.value === TipoFonte.Rtsp) {
+            <small>O caminho depende da marca da câmera; consulte o manual. O endereço é gravado criptografado.</small>
+          }
+        </label>
+
+        <label class="cam-campo">
+          <span>Confiança mínima (%)</span>
+          <input class="input-control" type="number" min="50" max="100" formControlName="confiancaMinima" />
+          @if (form.controls.confiancaMinima.invalid) {
+            <small class="cam-erro">Use de 50 a 100.</small>
+          }
+        </label>
+        <label class="cam-marcar">
+          <input type="checkbox" formControlName="ocrAtivo" />
+          Ler placas nesta câmera
+        </label>
+
+        <fieldset class="cam-area cam-campo--larga">
+          <legend>Área da pista (% da imagem, opcional)</legend>
+          <p>Limita a leitura a uma parte da imagem, para ignorar a rua ou carros estacionados.</p>
+          <div class="cam-area__campos">
+            <label class="cam-campo"
+              ><span>Esquerda</span><input class="input-control" type="number" min="0" max="99" formControlName="areaX"
+            /></label>
+            <label class="cam-campo"
+              ><span>Topo</span><input class="input-control" type="number" min="0" max="99" formControlName="areaY"
+            /></label>
+            <label class="cam-campo"
+              ><span>Largura</span
+              ><input class="input-control" type="number" min="1" max="100" formControlName="areaLargura"
+            /></label>
+            <label class="cam-campo"
+              ><span>Altura</span
+              ><input class="input-control" type="number" min="1" max="100" formControlName="areaAltura"
+            /></label>
+          </div>
+        </fieldset>
+
+        <div class="cam-form__acoes cam-campo--larga">
+          <button type="button" class="btn btn--secondary" (click)="editandoId.set(null)">Cancelar</button>
+          <button type="submit" class="btn btn--primary" [disabled]="salvando()">
+            {{ salvando() ? 'Salvando...' : 'Salvar câmera' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <ul class="cam-lista">
+      @for (c of cameras(); track c.id) {
+        <li>
+          <div class="cam-lista__dados">
+            <strong>{{ c.descricao }}</strong>
+            <span>{{ c.sentido === Sentido.Entrada ? 'Entrada' : 'Saída' }} · {{ c.agenteDescricao }}</span>
+            <span [class.cam-ok]="c.agenteOnline && c.conectada">{{ estadoCamera(c) }}</span>
+          </div>
+          <div class="cam-lista__acoes">
+            <button type="button" class="btn btn--secondary btn--sm" (click)="editar(c)">Editar</button>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="removerCamera(c)">Remover</button>
+          </div>
+        </li>
+      } @empty {
+        <li class="cam-status">
+          {{ agentes().length ? 'Nenhuma câmera cadastrada.' : 'Adicione um computador para cadastrar câmeras.' }}
+        </li>
+      }
+    </ul>
+  </section>
+}

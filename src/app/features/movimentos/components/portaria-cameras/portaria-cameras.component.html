@@ -1,0 +1,157 @@
+@if (cameras().length) {
+  <section class="ocr" aria-labelledby="ocrTitulo">
+    <header class="ocr__head">
+      <h2 id="ocrTitulo" class="ocr__title">Leitura de placas</h2>
+      @if (podeConfigurar) {
+        <a class="btn btn--secondary btn--sm" [routerLink]="rotaConfiguracao">Configurar</a>
+      }
+    </header>
+    <p class="ocr__nota">Modo observação: a leitura não registra entrada ou saída nem abre a cancela.</p>
+    @if (semComunicacao()) {
+      <p class="ocr__alerta" role="status">Sem comunicação com o servidor. Os dados podem estar desatualizados.</p>
+    }
+
+    @for (c of cameras(); track c.id) {
+      @let st = estado(c);
+      <article class="ocr-camera">
+        <header class="ocr-camera__head">
+          <div class="ocr-camera__nome">
+            <strong>{{ c.descricao }}</strong>
+            <span>{{ sentido(c.sentido) }}</span>
+          </div>
+          <span class="ocr-estado" [class]="'ocr-estado--' + st.tom">{{ st.texto }}</span>
+        </header>
+
+        <div class="ocr-camera__video">
+          @if (c.agenteOnline && c.conectada && c.videoUrl && !videosComFalha().has(c.videoUrl)) {
+            <img #video [src]="c.videoUrl" [alt]="'Vídeo ao vivo: ' + c.descricao" (error)="videoFalhou(c.videoUrl)" />
+          } @else if (c.agenteOnline && c.conectada && c.videoUrl) {
+            <p>O vídeo ao vivo abre só no computador da portaria onde a leitura está instalada.</p>
+            <button type="button" class="btn btn--secondary btn--sm" (click)="tentarVideo(c.videoUrl)">
+              Tentar de novo
+            </button>
+          } @else {
+            <p>{{ (c.agenteOnline && c.ultimoErro) || st.texto }}</p>
+          }
+        </div>
+
+        <div class="ocr-camera__rodape">
+          @if (c.ultimaLeitura; as l) {
+            <div class="ocr-ultima">
+              <span class="ocr-placa">{{ l.placa }}</span>
+              <span class="ocr-ultima__info">{{ situacao(l) }} · {{ hora(l.dataHoraUtc) }}</span>
+            </div>
+          } @else {
+            <span class="ocr-ultima__info">Nenhuma placa lida ainda.</span>
+          }
+          <label class="ocr-chave">
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="c.ocrAtivo"
+              [disabled]="alternando().has(c.id)"
+              (click)="$event.preventDefault(); alternarOcr(c)"
+            />
+            Ler placas
+          </label>
+        </div>
+      </article>
+    }
+
+    <section class="ocr-hist" aria-labelledby="ocrHistTitulo">
+      <h3 id="ocrHistTitulo" class="ocr-hist__title">Últimas leituras</h3>
+      <form class="ocr-hist__filtros" (ngSubmit)="filtrar()">
+        <input
+          class="input-control"
+          name="placa"
+          placeholder="Placa"
+          aria-label="Filtrar por placa"
+          maxlength="8"
+          autocomplete="off"
+          [ngModel]="filtroPlaca()"
+          (ngModelChange)="filtroPlaca.set($event)"
+        />
+        <select
+          class="input-control"
+          name="sentido"
+          aria-label="Filtrar por sentido"
+          [ngModel]="filtroSentido()"
+          (ngModelChange)="filtroSentido.set($event); filtrar()"
+        >
+          <option [ngValue]="null">Entrada e saída</option>
+          <option [ngValue]="1">Entrada</option>
+          <option [ngValue]="2">Saída</option>
+        </select>
+        <button type="submit" class="btn btn--secondary">Buscar</button>
+      </form>
+
+      @if (foto(); as f) {
+        <figure class="ocr-foto">
+          <img [src]="f.url" [alt]="'Foto da placa ' + f.leitura.placa" />
+          <figcaption>
+            {{ f.leitura.placa }} · {{ hora(f.leitura.dataHoraUtc) }}
+            <button type="button" class="btn btn--secondary btn--sm" (click)="foto.set(null)">Fechar foto</button>
+          </figcaption>
+        </figure>
+      }
+
+      <ul class="ocr-hist__lista">
+        @for (l of leituras(); track l.id) {
+          <li>
+            <span class="ocr-placa ocr-placa--sm">{{ l.placa }}</span>
+            <div class="ocr-hist__dados">
+              <span>{{ sentido(l.sentido) }} · {{ situacao(l) }}</span>
+              <small>
+                {{ hora(l.dataHoraUtc) }} · confiança {{ confianca(l) }}
+                @if (l.placaCadastro) {
+                  · cadastro {{ l.placaCadastro }}
+                }
+              </small>
+            </div>
+            @if (l.temFoto) {
+              <button
+                type="button"
+                class="btn btn--secondary btn--sm"
+                [attr.aria-label]="'Ver foto da placa ' + l.placa"
+                (click)="verFoto(l)"
+              >
+                Foto
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="ocr-hist__vazio">Nenhuma leitura encontrada.</li>
+        }
+      </ul>
+
+      @if (totalPaginas() > 1) {
+        <nav class="ocr-hist__pag" aria-label="Páginas das leituras">
+          <button type="button" class="btn btn--secondary btn--sm" [disabled]="pagina() <= 1" (click)="irPara(pagina() - 1)">
+            Anterior
+          </button>
+          <span>{{ pagina() }} de {{ totalPaginas() }}</span>
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            [disabled]="pagina() >= totalPaginas()"
+            (click)="irPara(pagina() + 1)"
+          >
+            Próxima
+          </button>
+        </nav>
+      }
+    </section>
+
+    <!-- Não liga sozinha: uma webcam aberta no navegador fica indisponível para a leitura de placas. -->
+    <button type="button" class="btn btn--secondary" (click)="mostrarWebcam.set(!mostrarWebcam())">
+      {{ mostrarWebcam() ? 'Ocultar webcams deste computador' : 'Mostrar webcams deste computador' }}
+    </button>
+  </section>
+}
+
+@if (carregado() && (!cameras().length || mostrarWebcam())) {
+  <app-camera-preview />
+  @if (!cameras().length && podeConfigurar) {
+    <a class="ocr-convite" [routerLink]="rotaConfiguracao">Configurar leitura automática de placas</a>
+  }
+}

@@ -15,6 +15,11 @@ export const CONFIGURACOES_ROUTES: Routes = [
           ),
       },
       {
+        path: 'cameras',
+        loadComponent: () =>
+          import('./pages/cameras-page/cameras-page.component').then((m) => m.CamerasPageComponent),
+      },
+      {
         path: 'horario',
         redirectTo: '/app/gerenciamento/horario',
         pathMatch: 'full',

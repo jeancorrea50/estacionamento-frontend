@@ -441,8 +441,8 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   saidaValorBloqueado = signal(false);
   saidaValorLoading = signal(false);
   saidaProcessando = signal(false);
-  /** Quando true, total veio de FaturaItem e não deve ser recalculado pela data. */
-  private saidaValorFixoDaFatura = false;
+  /** Quando true, o total veio da API e não é recalculado na tela. */
+  private saidaValorDefinidoPelaApi = false;
 
   readonly saidaLabelValorUnitario = computed(() =>
     this.saidaTipoTarifa() === 1 ? 'Valor da hora' : 'Valor da diária'
@@ -2845,6 +2845,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     valor: number | null,
     modalidadeRecebimento: ModalidadeRecebimento | null
   ): void {
+    let valorCobrado = valor;
     this.saidaProcessando.set(true);
     this.service
       .saida(placa, item.id)
@@ -2860,6 +2861,14 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
               modalidadeRecebimento
             })
             .pipe(
+              tap((fatura) => {
+                if (!fatura || fatura.valorTotal === valor) return;
+                // Virou a hora/diária entre abrir a janela e confirmar: vale o valor do servidor.
+                valorCobrado = fatura.valorTotal;
+                this.toast.warning(
+                  `Valor atualizado na saída: R$ ${this.formatarMoeda(fatura.valorTotal)} (a janela mostrava R$ ${this.formatarMoeda(valor)}).`
+                );
+              }),
               catchError((err: ApiError) => {
                 this.handleApiError(
                   err,
@@ -2876,7 +2885,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           void this.ofertarReciboAposOperacao({
             id: item.id,
             modo: ModoRecibo.Saida,
-            valor: faturamento ? null : valor,
+            valor: faturamento ? null : valorCobrado,
             placa,
             tipoCobranca,
             tipoTarifa: this.saidaTipoTarifa(),
@@ -2941,7 +2950,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     tipoCobranca?: string;
     origem: string;
   }): void {
-    this.saidaValorFixoDaFatura = false;
+    this.saidaValorDefinidoPelaApi = false;
     this.saidaTipoTarifa.set(res.tipoTarifa === 1 || res.tipoTarifa === 2 ? res.tipoTarifa : 2);
     this.saidaTipoCobranca.set(res.tipoCobranca?.trim() || 'Avulso');
 
@@ -2959,45 +2968,18 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       Number(res.quantidadeUnidades) >= 0
         ? Math.trunc(Number(res.quantidadeUnidades))
         : null;
-    const origemFaturaItem = String(res.origem ?? '').toLowerCase() === 'faturaitem';
 
-    if (unitario != null) {
-      // Unitário da config; quantidade SEMPRE pelo relógio do formulário no fuso do pátio.
-      // Ignora quantidadeUnidades/valor total da API na abertura (costuma vir com UTC errado).
-      this.saidaValorFixoDaFatura = false;
-      this.aplicarValorEstacionamento(unitario, true);
-      this.recalcularCobrancaSaida();
-      return;
-    }
-
+    // Quem decide o valor é o servidor (relógio do pátio e tolerância); a tela só exibe.
     if (valorTotal != null) {
-      this.saidaValorFixoDaFatura = origemFaturaItem;
+      const qtd = qtdApi ?? 1;
+      const unitarioExibido =
+        unitario ?? (qtd > 0 ? Math.round((valorTotal / qtd) * 100) / 100 : valorTotal);
+      this.saidaValorDefinidoPelaApi = true;
       this.saidaValorBloqueado.set(true);
-      if (origemFaturaItem && qtdApi != null) {
-        // Total já faturado: mantém valor da API.
-        const qtd = Math.max(qtdApi, 1);
-        const unitarioDerivado =
-          qtd > 0 ? Math.round((valorTotal / qtd) * 100) / 100 : valorTotal;
-        this.saidaQuantidadeDiarias.set(qtd);
-        this.saidaValorDiaria.set(unitarioDerivado);
-        this.saidaValorDiariaTexto.set(formatarBrl(unitarioDerivado));
-        this.saidaValor.set(valorTotal);
-        return;
-      }
-      // Sem unitário: deriva unitário do total ÷ horas reais do formulário.
-      const qtdCalc = calcularQuantidadeUnidades(
-        this.registroSelecionado()?.dataHoraEntrada,
-        this.permanenciaDataHora,
-        this.saidaTipoTarifa(),
-        this.timeZoneId(),
-        this.minutosToleranciaPermanencia()
-      );
-      const qtd = Math.max(qtdCalc, 1);
-      const unitarioDerivado = Math.round((valorTotal / qtd) * 100) / 100;
-      this.saidaQuantidadeDiarias.set(qtdCalc);
-      this.saidaValorDiaria.set(unitarioDerivado);
-      this.saidaValorDiariaTexto.set(formatarBrl(unitarioDerivado));
-      this.saidaValor.set(calcularTotalDiarias(unitarioDerivado, qtdCalc));
+      this.saidaQuantidadeDiarias.set(qtd);
+      this.saidaValorDiaria.set(unitarioExibido);
+      this.saidaValorDiariaTexto.set(formatarBrl(unitarioExibido));
+      this.saidaValor.set(valorTotal);
       return;
     }
 
@@ -3012,7 +2994,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   }
 
   private recalcularCobrancaSaida(): void {
-    if (this.saidaValorFixoDaFatura) return;
+    if (this.saidaValorDefinidoPelaApi) return;
     const entrada = this.registroSelecionado()?.dataHoraEntrada;
     const qtd = calcularQuantidadeUnidades(
       entrada,
@@ -3027,7 +3009,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   private resetSaidaValorState(): void {
     this.cancelarValorEstacionamento$.next();
-    this.saidaValorFixoDaFatura = false;
+    this.saidaValorDefinidoPelaApi = false;
     this.saidaValorDiaria.set(null);
     this.saidaValorDiariaTexto.set('');
     this.saidaQuantidadeDiarias.set(1);

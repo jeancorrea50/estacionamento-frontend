@@ -33,7 +33,7 @@ import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import { ApiError } from '../../../../core/api/models';
-import { CameraPreviewComponent } from '../../components/camera-preview/camera-preview.component';
+import { PortariaCamerasComponent } from '../../components/portaria-cameras/portaria-cameras.component';
 import {
   SaidaPagamentoDialogComponent,
   type SaidaPagamentoDialogResult
@@ -233,7 +233,7 @@ const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>
   imports: [
     CommonModule,
     FormsModule,
-    CameraPreviewComponent,
+    PortariaCamerasComponent,
     TelefoneFormatDirective,
     MovimentosFiltrosPanelComponent,
     AgGridAngular,

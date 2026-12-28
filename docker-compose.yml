@@ -1,10 +1,12 @@
 services:
   frontend:
+    # Compilada no GitHub Actions e enviada pronta à VPS (.github/workflows/_deploy-vps.yml).
+    image: estacionamento-frontend:latest
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        # Heap do build Angular (MB). O padrão do Dockerfile (4096) esgota a VPS de produção (3,6 GB).
+        # Heap do build Angular (MB).
         NODE_MAX_OLD_SPACE: ${NODE_MAX_OLD_SPACE:-2048}
     container_name: estacionamento-frontend
     ports:

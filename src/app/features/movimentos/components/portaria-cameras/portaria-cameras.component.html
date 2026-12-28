@@ -22,18 +22,38 @@
           <span class="ocr-estado" [class]="'ocr-estado--' + st.tom">{{ st.texto }}</span>
         </header>
 
-        <div class="ocr-camera__video">
-          @if (c.agenteOnline && c.conectada && c.videoUrl && !videosComFalha().has(c.videoUrl)) {
-            <img #video [src]="c.videoUrl" [alt]="'Vídeo ao vivo: ' + c.descricao" (error)="videoFalhou(c.videoUrl)" />
-          } @else if (c.agenteOnline && c.conectada && c.videoUrl) {
-            <p>O vídeo ao vivo abre só no computador da portaria onde a leitura está instalada.</p>
-            <button type="button" class="btn btn--secondary btn--sm" (click)="tentarVideo(c.videoUrl)">
-              Tentar de novo
-            </button>
-          } @else {
-            <p>{{ (c.agenteOnline && c.ultimoErro) || st.texto }}</p>
-          }
-        </div>
+        @if (vinculandoId() === c.id) {
+          <app-nova-camera-aparelho [camera]="c" (pronta)="vinculada()" (cancelada)="vinculandoId.set(null)" />
+        } @else {
+          <div class="ocr-camera__video">
+            @if (nesteAparelho(c)) {
+              <app-leitor-aparelho [camera]="c" />
+            } @else if (noNavegador(c)) {
+              <p>
+                {{ c.agenteOnline ? 'Lendo em outro aparelho.' : 'Nenhum aparelho está lendo por esta câmera.' }}
+              </p>
+              @if (podeConfigurar) {
+                <button type="button" class="btn btn--secondary btn--sm" (click)="vinculandoId.set(c.id)">
+                  Ler com a câmera deste aparelho
+                </button>
+              }
+            } @else if (c.agenteOnline && c.conectada && c.videoUrl && !videosComFalha().has(c.videoUrl)) {
+              <img
+                #video
+                [src]="c.videoUrl"
+                [alt]="'Vídeo ao vivo: ' + c.descricao"
+                (error)="videoFalhou(c.videoUrl)"
+              />
+            } @else if (c.agenteOnline && c.conectada && c.videoUrl) {
+              <p>O vídeo ao vivo abre só no computador da portaria onde a leitura está instalada.</p>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="tentarVideo(c.videoUrl)">
+                Tentar de novo
+              </button>
+            } @else {
+              <p>{{ (c.agenteOnline && c.ultimoErro) || st.texto }}</p>
+            }
+          </div>
+        }
 
         <div class="ocr-camera__rodape">
           @if (c.ultimaLeitura; as l) {
@@ -126,7 +146,12 @@
 
       @if (totalPaginas() > 1) {
         <nav class="ocr-hist__pag" aria-label="Páginas das leituras">
-          <button type="button" class="btn btn--secondary btn--sm" [disabled]="pagina() <= 1" (click)="irPara(pagina() - 1)">
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            [disabled]="pagina() <= 1"
+            (click)="irPara(pagina() - 1)"
+          >
             Anterior
           </button>
           <span>{{ pagina() }} de {{ totalPaginas() }}</span>

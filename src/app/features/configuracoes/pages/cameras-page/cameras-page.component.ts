@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { catchError, exhaustMap, filter, finalize, forkJoin, map, of, switchMap, timer } from 'rxjs';
 
 import { environment } from '../../../../../environments/environment';
@@ -16,6 +17,7 @@ import {
   type VisionCameraInput,
   type VisionFonteDetectada,
 } from '../../models/vision.models';
+import { NovaCameraAparelhoComponent } from '../../../leitura-placas/nova-camera-aparelho.component';
 import { VisionService } from '../../services/vision.service';
 
 const INTERVALO_MS = 10_000;
@@ -24,7 +26,7 @@ const INTERVALO_MS = 10_000;
 @Component({
   selector: 'app-cameras-page',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [NovaCameraAparelhoComponent, ReactiveFormsModule],
   templateUrl: './cameras-page.component.html',
   styleUrls: ['./cameras-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +36,7 @@ export class CamerasPageComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
   private readonly fb = inject(FormBuilder);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly Sentido = SentidoCamera;
@@ -46,9 +49,11 @@ export class CamerasPageComponent implements OnInit {
   readonly salvando = signal(false);
   /** Agente recém-criado ou com chave nova: única vez em que a chave aparece. */
   readonly chaveNova = signal<VisionAgente | null>(null);
+  readonly usandoAparelho = signal(false);
   /** `null` = formulário fechado; id 0 = câmera nova. */
   readonly editandoId = signal<number | null>(null);
   readonly editando = computed(() => this.cameras().find((c) => c.id === this.editandoId()) ?? null);
+  readonly editandoNavegador = computed(() => this.editando()?.tipoFonte === TipoFonteCamera.Navegador);
   readonly agenteSelecionado = signal(0);
   readonly fontes = computed(
     () => this.agentes().find((a) => a.id === this.agenteSelecionado())?.fontesDetectadas ?? []
@@ -152,14 +157,24 @@ export class CamerasPageComponent implements OnInit {
     );
   }
 
+  /** A leitura acontece na tela da portaria, que fica aberta durante o trabalho. */
+  abrirPortaria(): void {
+    void this.router.navigateByUrl('/app/patio/entrada-saida');
+  }
+
   novaCamera(): void {
+    this.form.controls.agenteId.enable();
     this.form.reset({ agenteId: this.agentes()[0]?.id ?? 0 });
     this.editandoId.set(0);
   }
 
   editar(c: VisionCamera): void {
+    // Câmera do navegador não tem computador: campo desligado não trava o formulário.
+    if (c.tipoFonte === TipoFonteCamera.Navegador) this.form.controls.agenteId.disable();
+    else this.form.controls.agenteId.enable();
     this.form.reset({
       ...c,
+      agenteId: c.agenteId ?? 0,
       // USB mostra o índice. Na rede o endereço tem senha: não volta do servidor, e vazio mantém o atual.
       enderecoFonte: c.tipoFonte === TipoFonteCamera.Usb ? c.enderecoExibicao : '',
       confiancaMinima: Math.round(c.confiancaMinima * 100),
@@ -239,7 +254,7 @@ export class CamerasPageComponent implements OnInit {
   }
 
   estadoCamera(c: VisionCamera): string {
-    if (!c.agenteOnline) return 'Computador offline';
+    if (!c.agenteOnline) return c.tipoFonte === TipoFonteCamera.Navegador ? 'Leitura parada' : 'Computador offline';
     if (!c.conectada) return c.ultimoErro || 'Desconectada';
     return c.ocrAtivo ? 'Lendo placas' : 'Leitura desligada';
   }

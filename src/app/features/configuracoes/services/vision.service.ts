@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { throwIfServiceFailure, unwrapServiceResult } from '../../../core/api/utils/service-result.util';
 import type {
   LeituraPlacaFiltro,
+  LeituraPlacaInput,
   LeituraPlacaPagina,
   VisionAgente,
   VisionCamera,
@@ -51,6 +52,26 @@ export class VisionService {
 
   removerCamera(id: number): Observable<void> {
     return this.http.delete<unknown>(`${API}/cameras/${id}`).pipe(map((b) => throwIfServiceFailure(b)));
+  }
+
+  // Câmera deste navegador. Falhas aqui não geram toast (ver error.interceptor): o leitor tenta de novo sozinho.
+
+  registrarStatus(cameraId: number, conectada: boolean, erro: string | null): Observable<void> {
+    return this.http
+      .post<unknown>(`${API}/cameras/${cameraId}/status`, { conectada, erro })
+      .pipe(map((b) => throwIfServiceFailure(b)));
+  }
+
+  registrarLeitura(cameraId: number, input: LeituraPlacaInput): Observable<{ uploadUrl: string | null }> {
+    return this.http
+      .post<unknown>(`${API}/cameras/${cameraId}/leituras`, input)
+      .pipe(map((b) => unwrapServiceResult<{ uploadUrl: string | null }>(b)));
+  }
+
+  confirmarFoto(cameraId: number, eventoId: string): Observable<void> {
+    return this.http
+      .post<unknown>(`${API}/cameras/${cameraId}/leituras/${eventoId}/foto-enviada`, {})
+      .pipe(map((b) => throwIfServiceFailure(b)));
   }
 
   listarLeituras(filtro: LeituraPlacaFiltro): Observable<LeituraPlacaPagina> {

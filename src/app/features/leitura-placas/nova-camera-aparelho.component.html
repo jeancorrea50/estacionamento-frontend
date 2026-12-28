@@ -1,0 +1,54 @@
+<div class="nova__video">
+  <video #video autoplay muted playsinline aria-label="Imagem da câmera"></video>
+  @if (!aberta()) {
+    <div class="nova__aviso">
+      <p role="status">{{ erro() || 'O navegador vai pedir permissão para usar a câmera.' }}</p>
+      <button type="button" class="btn btn--primary" [disabled]="abrindo()" (click)="abrir()">
+        {{ abrindo() ? 'Abrindo...' : erro() ? 'Tentar de novo' : 'Permitir câmera' }}
+      </button>
+    </div>
+  }
+</div>
+
+<form class="nova__form" [formGroup]="form" (ngSubmit)="salvar()">
+  @if (aberta()) {
+    @if (erro()) {
+      <p class="nova__erro" role="alert">{{ erro() }}</p>
+    }
+    @if (dispositivos().length > 1) {
+      <label>
+        <span>Câmera</span>
+        <select class="input-control" formControlName="dispositivo" (change)="abrir()">
+          <option value="">Principal</option>
+          @for (d of dispositivos(); track d.deviceId; let i = $index) {
+            <option [value]="d.deviceId">{{ d.label || 'Câmera ' + (i + 1) }}</option>
+          }
+        </select>
+      </label>
+    }
+    @if (!camera()) {
+      <label>
+        <span>Nome</span>
+        <input class="input-control" formControlName="descricao" maxlength="100" />
+        @if (form.controls.descricao.touched && form.controls.descricao.invalid) {
+          <small class="nova__erro">Informe o nome.</small>
+        }
+      </label>
+      <label>
+        <span>Sentido</span>
+        <select class="input-control" formControlName="sentido">
+          <option [ngValue]="Sentido.Entrada">Entrada</option>
+          <option [ngValue]="Sentido.Saida">Saída</option>
+        </select>
+      </label>
+    }
+  }
+  <div class="nova__acoes">
+    <button type="button" class="btn btn--secondary" (click)="cancelada.emit()">Cancelar</button>
+    @if (aberta()) {
+      <button type="submit" class="btn btn--primary" [disabled]="salvando() || abrindo()">
+        {{ salvando() ? 'Salvando...' : 'Começar a ler placas' }}
+      </button>
+    }
+  </div>
+</form>

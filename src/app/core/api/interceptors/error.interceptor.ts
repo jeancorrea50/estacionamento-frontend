@@ -210,6 +210,11 @@ function isSugerirNomeBancoGet(req: HttpRequest<unknown>): boolean {
   return req.url.toLowerCase().includes('/bancodadosconexao/sugerir-nome');
 }
 
+/** Leitura de placas pela câmera do navegador: roda sozinha e tenta de novo; toast repetido atrapalharia a portaria. */
+function isLeituraPlacaAutomatica(req: HttpRequest<unknown>): boolean {
+  return req.method === 'POST' && /\/vision\/cameras\/\d+\/(status|leituras)/i.test(req.url);
+}
+
 /** Escrita de Motorista: toast fica na tela (notifications). Evita sobrescrever com genérico. */
 function isMotoristaWriteRequest(req: HttpRequest<unknown>): boolean {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return false;
@@ -257,6 +262,7 @@ export function errorInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn)
         isConviteTransportadoraRequest(req) ||
         isSugerirNomeBancoGet(req) ||
         isMotoristaWriteRequest(req) ||
+        isLeituraPlacaAutomatica(req) ||
         (isEstacionamentoConfiguracaoAtualGet(req) &&
           (apiError.status === 404 ||
             apiError.status === 204 ||

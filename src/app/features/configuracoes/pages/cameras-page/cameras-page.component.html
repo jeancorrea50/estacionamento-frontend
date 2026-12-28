@@ -5,11 +5,27 @@
     <p class="cam-aviso" role="alert">{{ erro() }}</p>
   }
 
+  <section class="cam-card" aria-labelledby="camAparelho">
+    <div class="cam-card__head">
+      <h2 id="camAparelho" class="cam-card__title">Usar a câmera deste aparelho</h2>
+      @if (!usandoAparelho()) {
+        <button type="button" class="btn btn--primary" (click)="usandoAparelho.set(true)">Usar esta câmera</button>
+      }
+    </div>
+    <p class="cam-card__sub">
+      Serve para a câmera do celular ou a webcam do computador, sem instalar nada. A leitura funciona enquanto a tela
+      Entrada e saída estiver aberta neste aparelho.
+    </p>
+    @if (usandoAparelho()) {
+      <app-nova-camera-aparelho (pronta)="abrirPortaria()" (cancelada)="usandoAparelho.set(false)" />
+    }
+  </section>
+
   <section class="cam-card" aria-labelledby="camAgentes">
     <h2 id="camAgentes" class="cam-card__title">Computadores que leem as placas</h2>
     <p class="cam-card__sub">
-      A leitura roda em um computador do estacionamento, na mesma rede das câmeras. Adicione o computador e copie o
-      comando de instalação.
+      Para câmeras IP e leitura o dia todo. Roda em um computador do estacionamento, na mesma rede das câmeras. Adicione
+      o computador e copie o comando de instalação.
     </p>
 
     @if (chaveNova(); as a) {
@@ -74,19 +90,26 @@
       <form class="cam-form" [formGroup]="form" (ngSubmit)="salvar()">
         <label class="cam-campo">
           <span>Nome</span>
-          <input class="input-control" formControlName="descricao" maxlength="100" placeholder="Ex.: Entrada principal" />
+          <input
+            class="input-control"
+            formControlName="descricao"
+            maxlength="100"
+            placeholder="Ex.: Entrada principal"
+          />
           @if (form.controls.descricao.touched && form.controls.descricao.invalid) {
             <small class="cam-erro">Informe o nome.</small>
           }
         </label>
-        <label class="cam-campo">
-          <span>Computador</span>
-          <select class="input-control" formControlName="agenteId">
-            @for (a of agentes(); track a.id) {
-              <option [ngValue]="a.id">{{ a.descricao }}</option>
-            }
-          </select>
-        </label>
+        @if (!editandoNavegador()) {
+          <label class="cam-campo">
+            <span>Computador</span>
+            <select class="input-control" formControlName="agenteId">
+              @for (a of agentes(); track a.id) {
+                <option [ngValue]="a.id">{{ a.descricao }}</option>
+              }
+            </select>
+          </label>
+        }
         <label class="cam-campo">
           <span>Sentido</span>
           <select class="input-control" formControlName="sentido">
@@ -94,46 +117,52 @@
             <option [ngValue]="Sentido.Saida">Saída</option>
           </select>
         </label>
-        <label class="cam-campo">
-          <span>Tipo</span>
-          <select class="input-control" formControlName="tipoFonte">
-            <option [ngValue]="TipoFonte.Rtsp">Rede (IP, DVR ou NVR)</option>
-            <option [ngValue]="TipoFonte.Usb">USB</option>
-          </select>
-        </label>
+        @if (!editandoNavegador()) {
+          <label class="cam-campo">
+            <span>Tipo</span>
+            <select class="input-control" formControlName="tipoFonte">
+              <option [ngValue]="TipoFonte.Rtsp">Rede (IP, DVR ou NVR)</option>
+              <option [ngValue]="TipoFonte.Usb">USB</option>
+            </select>
+          </label>
 
-        @if (fontes().length) {
-          <div class="cam-campo cam-campo--larga">
-            <span>Câmeras encontradas neste computador e na rede</span>
-            <div class="cam-fontes">
-              @for (f of fontes(); track f.tipo + f.endereco) {
-                <button type="button" class="btn btn--secondary btn--sm" (click)="usarFonte(f)">
-                  {{ f.nome }}{{ f.tipo === TipoFonte.Rtsp ? ' (' + f.endereco + ')' : '' }}
-                </button>
-              }
+          @if (fontes().length) {
+            <div class="cam-campo cam-campo--larga">
+              <span>Câmeras encontradas neste computador e na rede</span>
+              <div class="cam-fontes">
+                @for (f of fontes(); track f.tipo + f.endereco) {
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="usarFonte(f)">
+                    {{ f.nome }}{{ f.tipo === TipoFonte.Rtsp ? ' (' + f.endereco + ')' : '' }}
+                  </button>
+                }
+              </div>
             </div>
-          </div>
-        }
-
-        <label class="cam-campo cam-campo--larga">
-          <span>{{ form.controls.tipoFonte.value === TipoFonte.Usb ? 'Número da câmera USB' : 'Endereço RTSP' }}</span>
-          <input
-            class="input-control"
-            formControlName="enderecoFonte"
-            autocomplete="off"
-            spellcheck="false"
-            [placeholder]="
-              form.controls.tipoFonte.value === TipoFonte.Usb ? '0' : 'rtsp://usuario:senha@192.168.0.10:554/caminho'
-            "
-          />
-          @if (editando(); as c) {
-            @if (c.tipoFonte === TipoFonte.Rtsp) {
-              <small>Atual: {{ c.enderecoExibicao }}. Deixe vazio para manter.</small>
-            }
-          } @else if (form.controls.tipoFonte.value === TipoFonte.Rtsp) {
-            <small>O caminho depende da marca da câmera; consulte o manual. O endereço é gravado criptografado.</small>
           }
-        </label>
+
+          <label class="cam-campo cam-campo--larga">
+            <span>{{
+              form.controls.tipoFonte.value === TipoFonte.Usb ? 'Número da câmera USB' : 'Endereço RTSP'
+            }}</span>
+            <input
+              class="input-control"
+              formControlName="enderecoFonte"
+              autocomplete="off"
+              spellcheck="false"
+              [placeholder]="
+                form.controls.tipoFonte.value === TipoFonte.Usb ? '0' : 'rtsp://usuario:senha@192.168.0.10:554/caminho'
+              "
+            />
+            @if (editando(); as c) {
+              @if (c.tipoFonte === TipoFonte.Rtsp) {
+                <small>Atual: {{ c.enderecoExibicao }}. Deixe vazio para manter.</small>
+              }
+            } @else if (form.controls.tipoFonte.value === TipoFonte.Rtsp) {
+              <small
+                >O caminho depende da marca da câmera; consulte o manual. O endereço é gravado criptografado.</small
+              >
+            }
+          </label>
+        }
 
         <label class="cam-campo">
           <span>Confiança mínima (%)</span>
@@ -192,7 +221,11 @@
         </li>
       } @empty {
         <li class="cam-status">
-          {{ agentes().length ? 'Nenhuma câmera cadastrada.' : 'Adicione um computador para cadastrar câmeras.' }}
+          {{
+            agentes().length
+              ? 'Nenhuma câmera cadastrada.'
+              : 'Use a câmera deste aparelho ou adicione um computador para cadastrar câmeras.'
+          }}
         </li>
       }
     </ul>

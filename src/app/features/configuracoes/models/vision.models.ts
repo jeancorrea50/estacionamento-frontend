@@ -1,6 +1,6 @@
 /** Contratos de `/api/vision` (leitura de placas). */
 export const SentidoCamera = { Entrada: 1, Saida: 2 } as const;
-export const TipoFonteCamera = { Usb: 1, Rtsp: 2 } as const;
+export const TipoFonteCamera = { Usb: 1, Rtsp: 2, Navegador: 3 } as const;
 export const SituacaoLeitura = {
   SemCadastro: 1,
   VeiculoCadastrado: 2,
@@ -54,11 +54,13 @@ export interface VisionAreaPista {
 export interface VisionCamera extends VisionAreaPista {
   id: number;
   descricao: string;
-  agenteId: number;
+  /** `null` = câmera do navegador; aí `agenteOnline` diz se algum aparelho está lendo. */
+  agenteId: number | null;
   agenteDescricao: string;
   agenteOnline: boolean;
   sentido: number;
   tipoFonte: number;
+  /** Câmera do navegador: identificador do aparelho que lê por ela. */
   enderecoExibicao: string;
   ocrAtivo: boolean;
   confiancaMinima: number;
@@ -71,6 +73,7 @@ export interface VisionCamera extends VisionAreaPista {
 
 export interface VisionCameraInput extends VisionAreaPista {
   descricao: string;
+  /** Ignorado para câmera do navegador. */
   agenteId: number;
   sentido: number;
   tipoFonte: number;
@@ -78,6 +81,15 @@ export interface VisionCameraInput extends VisionAreaPista {
   enderecoFonte: string;
   ocrAtivo: boolean;
   confiancaMinima: number;
+}
+
+/** Leitura feita neste navegador. */
+export interface LeituraPlacaInput {
+  /** Gerado aqui; reenviar a mesma leitura não duplica. */
+  eventoId: string;
+  placa: string;
+  confianca: number;
+  dataHora: string;
 }
 
 export interface LeituraPlacaFiltro {

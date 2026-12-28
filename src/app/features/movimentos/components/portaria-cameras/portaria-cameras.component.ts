@@ -22,10 +22,14 @@ import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import {
   SentidoCamera,
   SituacaoLeitura,
+  TipoFonteCamera,
   type LeituraPlaca,
   type VisionCamera,
 } from '../../../configuracoes/models/vision.models';
 import { VisionService } from '../../../configuracoes/services/vision.service';
+import { camerasDoAparelho } from '../../../leitura-placas/aparelho';
+import { LeitorAparelhoComponent } from '../../../leitura-placas/leitor-aparelho.component';
+import { NovaCameraAparelhoComponent } from '../../../leitura-placas/nova-camera-aparelho.component';
 import { CameraPreviewComponent } from '../camera-preview/camera-preview.component';
 
 const INTERVALO_MS = 5000;
@@ -36,7 +40,7 @@ const ROTA_CONFIGURACAO = '/app/configuracoes/cameras';
 @Component({
   selector: 'app-portaria-cameras',
   standalone: true,
-  imports: [CameraPreviewComponent, FormsModule, RouterLink],
+  imports: [CameraPreviewComponent, FormsModule, LeitorAparelhoComponent, NovaCameraAparelhoComponent, RouterLink],
   templateUrl: './portaria-cameras.component.html',
   styleUrls: ['./portaria-cameras.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +64,10 @@ export class PortariaCamerasComponent implements OnInit {
   /** `videoUrl` que não abriu: o token muda quando o agente reinicia, e aí a tela tenta de novo sozinha. */
   readonly videosComFalha = signal<ReadonlySet<string>>(new Set());
   readonly alternando = signal<ReadonlySet<number>>(new Set());
+
+  /** Câmeras lidas por este navegador. */
+  private readonly doAparelho = signal(camerasDoAparelho());
+  readonly vinculandoId = signal<number | null>(null);
 
   readonly leituras = signal<LeituraPlaca[]>([]);
   readonly totalLeituras = signal(0);
@@ -126,6 +134,25 @@ export class PortariaCamerasComponent implements OnInit {
     this.buscarLeituras$.next();
   }
 
+  noNavegador(c: VisionCamera): boolean {
+    return c.tipoFonte === TipoFonteCamera.Navegador;
+  }
+
+  nesteAparelho(c: VisionCamera): boolean {
+    return this.noNavegador(c) && c.enderecoExibicao in this.doAparelho();
+  }
+
+  vinculada(): void {
+    this.api
+      .listarCameras()
+      .pipe(catchError(() => of(null)))
+      .subscribe((cameras) => {
+        this.doAparelho.set(camerasDoAparelho());
+        if (cameras) this.aplicar(cameras);
+        this.vinculandoId.set(null);
+      });
+  }
+
   alternarOcr(camera: VisionCamera): void {
     if (this.alternando().has(camera.id)) return;
     const ativo = !camera.ocrAtivo;
@@ -169,7 +196,7 @@ export class PortariaCamerasComponent implements OnInit {
   }
 
   estado(c: VisionCamera): { texto: string; tom: 'ok' | 'alerta' | 'off' } {
-    if (!c.agenteOnline) return { texto: 'Computador offline', tom: 'alerta' };
+    if (!c.agenteOnline) return { texto: this.noNavegador(c) ? 'Leitura parada' : 'Computador offline', tom: 'alerta' };
     if (!c.conectada) return { texto: 'Câmera desconectada', tom: 'alerta' };
     return c.ocrAtivo ? { texto: 'Lendo placas', tom: 'ok' } : { texto: 'Leitura desligada', tom: 'off' };
   }

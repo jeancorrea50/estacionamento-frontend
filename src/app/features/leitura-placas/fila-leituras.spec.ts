@@ -1,0 +1,63 @@
+import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
+import type { VisionService } from '../configuracoes/services/vision.service';
+import { FilaLeituras } from './fila-leituras';
+
+describe('FilaLeituras', () => {
+  const passagem = (placa: string) => ({
+    placa,
+    confianca: 0.9,
+    imagem: new Blob(['x']),
+    instante: 0,
+  });
+  const api = { registrarLeitura: vi.fn(), confirmarFoto: vi.fn() };
+  const placas = () => api.registrarLeitura.mock.calls.map((c) => c[1].placa);
+  let fila: FilaLeituras;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.clearAllMocks();
+    api.confirmarFoto.mockReturnValue(of(undefined));
+    fila = new FilaLeituras(api as unknown as VisionService);
+  });
+
+  afterEach(() => {
+    fila.encerrar();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('sem internet guarda e reenvia com o mesmo identificador', async () => {
+    api.registrarLeitura.mockReturnValueOnce(throwError(() => ({ status: 0 })));
+    api.registrarLeitura.mockReturnValue(of({ uploadUrl: null }));
+    fila.adicionar(1, passagem('ABC1D23'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fila.pendentes()).toBe(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fila.pendentes()).toBe(0);
+    const [a, b] = api.registrarLeitura.mock.calls.map((c) => c[1].eventoId);
+    expect(a).toBe(b);
+  });
+
+  it('foto que não sobe não segura a próxima placa e é abandonada após três tentativas', async () => {
+    const envio = vi.fn().mockRejectedValue(new TypeError('CORS'));
+    vi.stubGlobal('fetch', envio);
+    api.registrarLeitura.mockReturnValue(of({ uploadUrl: 'https://foto' }));
+    fila.adicionar(1, passagem('ABC1D23'));
+    await vi.advanceTimersByTimeAsync(100);
+    fila.adicionar(1, passagem('XYZ9999'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(placas()).toContain('XYZ9999');
+
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(fila.pendentes()).toBe(0);
+    expect(envio).toHaveBeenCalledTimes(6);
+  });
+
+  it('leitura recusada pelo servidor sai da fila', async () => {
+    api.registrarLeitura.mockReturnValue(throwError(() => ({ status: 400 })));
+    fila.adicionar(1, passagem('ABC1D23'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fila.pendentes()).toBe(0);
+  });
+});

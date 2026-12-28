@@ -1,4 +1,5 @@
-# Passos do deploy na VPS (git pull + docker compose build/up + restart do gateway). Não roda sozinho:
+# Compila a imagem no GitHub e entrega pronta à VPS. O ng build usa ~3,5 GB e derrubava a VPS de produção (4 GB):
+# nada é compilado nela. Se o build falhar, a VPS nem é tocada. Não roda sozinho:
 # é chamado por deploy-dev.yml (developer → gtsistema.cloud) e deploy-prod.yml (master → gtsistema.com).
 #
 # Secrets do environment (development | production):
@@ -8,8 +9,6 @@
 #   VPS_APP_PATH   pasta na VPS, ex.: /opt/apps/estacionamento-frontend
 # Opcional:
 #   VPS_SSH_PORT   padrão 22
-#
-# Heap do Node no build: NODE_MAX_OLD_SPACE no .env da VPS (padrão 2048 no docker-compose.yml).
 
 name: _Deploy VPS (reutilizável)
 
@@ -22,10 +21,33 @@ on:
         type: string
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar a imagem
+        run: docker compose -f docker-compose.yml build --progress=plain frontend
+
+      - name: Empacotar
+        run: |
+          set -euo pipefail
+          docker save estacionamento-frontend:latest | gzip > imagem.tar.gz
+          ls -lh imagem.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagem
+          path: imagem.tar.gz
+          compression-level: 0
+          retention-days: 7
+
   deploy:
+    needs: build
     environment: ${{ inputs.environment }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     env:
       VPS_HOST: ${{ secrets.VPS_HOST }}
       VPS_USER: ${{ secrets.VPS_USER }}
@@ -33,6 +55,10 @@ jobs:
       VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
       BRANCH: ${{ github.ref_name }}
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: imagem
+
       - name: Validar secrets
         shell: bash
         run: |
@@ -84,71 +110,14 @@ jobs:
              docker ps --format 'table {{.Names}}\t{{.Status}}' | head -20
             "
 
-      - name: 2) docker compose build
+      - name: 2) Enviar a imagem e trocar a versão
         shell: bash
-        timeout-minutes: 50
+        timeout-minutes: 20
         run: |
           set -euo pipefail
-          PORT="${VPS_SSH_PORT:-22}"
-          echo "==> Início build $(date -u +%H:%M:%SZ) — progresso plain (pode levar 10–20 min)"
-          # stdbuf + tee: Action deixa de parecer “vazia” durante o build.
-          ssh -p "$PORT" \
+          ssh -p "${VPS_SSH_PORT:-22}" \
             -o StrictHostKeyChecking=accept-new \
             -o ServerAliveInterval=20 \
             -o ServerAliveCountMax=30 \
             "${VPS_USER}@${VPS_HOST}" \
-            "set -euo pipefail
-             cd '${VPS_APP_PATH}'
-             # Trava da VPS: um deploy por vez entre TODOS os repositórios (o concurrency do GitHub é só por repo).
-             if command -v flock >/dev/null 2>&1; then
-               [ -e /tmp/gts-deploy-vps.lock ] || { touch /tmp/gts-deploy-vps.lock && chmod 666 /tmp/gts-deploy-vps.lock; } 2>/dev/null || true
-               exec 9</tmp/gts-deploy-vps.lock
-               echo \"==> Aguardando trava de deploy da VPS (\$(date -u +%H:%M:%SZ))\"
-               flock -w 1500 9 || { echo '==> ERRO: outro deploy ocupa a VPS há mais de 25 min. Verifique os Actions dos outros repositórios.'; exit 1; }
-               echo \"==> Trava obtida (\$(date -u +%H:%M:%SZ))\"
-             else
-               echo '==> AVISO: flock indisponível na VPS; deploy segue sem trava'
-             fi
-             export DOCKER_BUILDKIT=1
-             export COMPOSE_DOCKER_CLI_BUILD=1
-             export BUILDKIT_PROGRESS=plain
-             docker builder prune -f --filter until=1h >/dev/null 2>&1 || true
-             stdbuf -oL -eL docker compose build --progress=plain 2>&1 | stdbuf -oL -eL tee /tmp/gts-frontend-build.log
-             echo '==> docker compose build exit OK'
-            "
-          echo "==> Build OK $(date -u +%H:%M:%SZ)"
-
-      - name: 3) docker up + restart gateway
-        shell: bash
-        timeout-minutes: 30
-        run: |
-          set -euo pipefail
-          PORT="${VPS_SSH_PORT:-22}"
-          ssh -p "$PORT" \
-            -o StrictHostKeyChecking=accept-new \
-            -o ServerAliveInterval=20 \
-            -o ServerAliveCountMax=30 \
-            "${VPS_USER}@${VPS_HOST}" \
-            "set -euo pipefail
-             cd '${VPS_APP_PATH}'
-             # Trava da VPS: um deploy por vez entre TODOS os repositórios (o concurrency do GitHub é só por repo).
-             if command -v flock >/dev/null 2>&1; then
-               [ -e /tmp/gts-deploy-vps.lock ] || { touch /tmp/gts-deploy-vps.lock && chmod 666 /tmp/gts-deploy-vps.lock; } 2>/dev/null || true
-               exec 9</tmp/gts-deploy-vps.lock
-               echo \"==> Aguardando trava de deploy da VPS (\$(date -u +%H:%M:%SZ))\"
-               flock -w 1500 9 || { echo '==> ERRO: outro deploy ocupa a VPS há mais de 25 min. Verifique os Actions dos outros repositórios.'; exit 1; }
-               echo \"==> Trava obtida (\$(date -u +%H:%M:%SZ))\"
-             else
-               echo '==> AVISO: flock indisponível na VPS; deploy segue sem trava'
-             fi
-             echo '==> docker compose up -d'
-             docker compose up -d --remove-orphans
-             docker compose ps
-             if docker ps -a --format '{{.Names}}' | grep -qx 'estacionamento-gateway'; then
-               echo '==> Restart estacionamento-gateway (re-resolve IP do front)'
-               docker restart estacionamento-gateway
-               sleep 3
-               docker ps --filter name=estacionamento-gateway --filter name=estacionamento-frontend --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
-             fi
-             echo '==> Deploy OK'
-            "
+            "cd '${VPS_APP_PATH}' && bash scripts/trocar-versao.sh" < imagem.tar.gz

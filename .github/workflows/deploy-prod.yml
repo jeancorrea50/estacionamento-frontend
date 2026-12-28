@@ -1,6 +1,6 @@
 # PRODUÇÃO: push na master (merge do PR developer → master) → VPS de produção (https://gtsistema.com),
 # environment "production". O environment production deste repo exige aprovação (required reviewers):
-# depois do merge, aprove em Actions. Também dá para rodar à mão: Actions → Run workflow → master.
+# depois do merge, espere o build terminar e aprove em Actions. Também dá para rodar à mão: Actions → Run workflow → master.
 name: Prod · Deploy VPS (gtsistema.com)
 
 on:

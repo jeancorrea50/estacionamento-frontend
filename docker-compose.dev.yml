@@ -3,8 +3,4 @@
 # Produção não usa este arquivo.
 services:
   frontend:
-    build:
-      args:
-        # Build Angular com heap menor (o swap cobre o pico). Padrão do Dockerfile: 4096.
-        NODE_MAX_OLD_SPACE: ${NODE_MAX_OLD_SPACE:-2048}
     mem_limit: 64m

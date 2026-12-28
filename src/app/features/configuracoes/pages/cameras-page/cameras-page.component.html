@@ -224,9 +224,33 @@
             <span [class.cam-ok]="c.agenteOnline && c.conectada">{{ estadoCamera(c) }}</span>
           </div>
           <div class="cam-lista__acoes">
+            <label class="cam-marcar cam-marcar--lista">
+              <input
+                type="checkbox"
+                role="switch"
+                [attr.aria-label]="'Ler placas: ' + c.descricao"
+                [checked]="c.ocrAtivo"
+                [disabled]="alternando() === c.id"
+                (click)="$event.preventDefault(); alternarOcr(c)"
+              />
+              Ler placas
+            </label>
+            @if (emOutroAparelho(c)) {
+              <button type="button" class="btn btn--secondary btn--sm" (click)="vinculandoId.set(c.id)">
+                Ler neste aparelho
+              </button>
+            }
             <button type="button" class="btn btn--secondary btn--sm" (click)="editar(c)">Editar</button>
             <button type="button" class="btn btn--secondary btn--sm" (click)="removerCamera(c)">Remover</button>
           </div>
+          @if (vinculandoId() === c.id) {
+            <app-nova-camera-aparelho
+              class="cam-lista__vinculo"
+              [camera]="c"
+              (pronta)="abrirPortaria()"
+              (cancelada)="vinculandoId.set(null)"
+            />
+          }
         </li>
       } @empty {
         <li class="cam-status">

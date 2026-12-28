@@ -401,7 +401,7 @@ export const ECOSSISTEMA_NOS: EcossistemaNo[] = [
     resultados: ['Apoio visual à identificação'],
     regras: ['Sem módulo/menu dedicado de câmeras no SPA'],
     evidencia: 'parcial',
-    evidenciaDetalhe: 'camera-preview + camera.service nas telas de movimentos/entrada; sem API Camera no Swagger.',
+    evidenciaDetalhe: 'portaria-cameras na tela Entrada e saída; cadastro em Configurações → Câmeras.',
     pendencias: ['Integração OCR/cancela automática não evidenciada como fluxo completo.'],
     childrenIds: [],
     x: X.right + 28,

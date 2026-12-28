@@ -5,7 +5,7 @@ WORKDIR /app
 ENV NG_CLI_ANALYTICS=false
 ENV CI=true
 # AG Grid + Angular 21: build de produção precisa de mais heap.
-# VPS de dev (2 GB RAM + swap) passa um valor menor via NODE_MAX_OLD_SPACE (docker-compose.dev.yml).
+# O docker-compose.yml passa o valor usado no deploy.
 ARG NODE_MAX_OLD_SPACE=4096
 ENV NODE_OPTIONS=--max-old-space-size=${NODE_MAX_OLD_SPACE}
 

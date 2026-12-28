@@ -17,6 +17,7 @@ import {
   type VisionCameraInput,
   type VisionFonteDetectada,
 } from '../../models/vision.models';
+import { camerasDoAparelho } from '../../../leitura-placas/aparelho';
 import { NovaCameraAparelhoComponent } from '../../../leitura-placas/nova-camera-aparelho.component';
 import { VisionService } from '../../services/vision.service';
 
@@ -50,6 +51,10 @@ export class CamerasPageComponent implements OnInit {
   /** Agente recém-criado ou com chave nova: única vez em que a chave aparece. */
   readonly chaveNova = signal<VisionAgente | null>(null);
   readonly usandoAparelho = signal(false);
+  /** Câmera do navegador que passa a ser lida por este aparelho. */
+  readonly vinculandoId = signal<number | null>(null);
+  /** Câmera cuja leitura está sendo ligada ou desligada. */
+  readonly alternando = signal<number | null>(null);
   /** `null` = formulário fechado; id 0 = câmera nova. */
   readonly editandoId = signal<number | null>(null);
   readonly editando = computed(() => this.cameras().find((c) => c.id === this.editandoId()) ?? null);
@@ -238,6 +243,24 @@ export class CamerasPageComponent implements OnInit {
           this.recarregar();
         },
         error: (err: unknown) => this.falhou(err, 'Não foi possível salvar a câmera.'),
+      });
+  }
+
+  emOutroAparelho(c: VisionCamera): boolean {
+    return c.tipoFonte === TipoFonteCamera.Navegador && !(c.enderecoExibicao in camerasDoAparelho());
+  }
+
+  alternarOcr(c: VisionCamera): void {
+    if (this.alternando() !== null) return;
+    const ativo = !c.ocrAtivo;
+    this.alternando.set(c.id);
+    this.api
+      .alternarOcr(c.id, ativo)
+      .pipe(finalize(() => this.alternando.set(null)))
+      .subscribe({
+        next: () =>
+          this.cameras.update((lista) => lista.map((x) => (x.id === c.id ? { ...x, ocrAtivo: ativo } : x))),
+        error: (err: unknown) => this.falhou(err, 'Não foi possível alterar a leitura desta câmera.'),
       });
   }
 

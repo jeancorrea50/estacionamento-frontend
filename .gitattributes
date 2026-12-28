@@ -1,0 +1,2 @@
+# Scripts que rodam na VPS (Linux) não podem ter CRLF.
+*.sh text eol=lf

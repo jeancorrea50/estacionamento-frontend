@@ -2,7 +2,9 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { throwIfServiceFailure, unwrapServiceResult } from '../../../core/api/utils/service-result.util';
 import {
+  EntradaAgendadaPrevia,
   EntradaSaidaFiltro,
   EntradaSaidaPagedResult,
   EntradaSaidaPermanenciaInput,
@@ -67,6 +69,20 @@ export class EntradaSaidaService {
         return this.mapDetailItem(raw, id);
       })
     );
+  }
+
+  /** O que acontece se o veículo agendado entrar agora. */
+  previaEntradaAgendada(id: number): Observable<EntradaAgendadaPrevia> {
+    return this.http
+      .get<unknown>(`${environment.API_BASE_URL}/Agendamento/${id}/entrada-portaria`)
+      .pipe(map((body) => unwrapServiceResult<EntradaAgendadaPrevia>(body)));
+  }
+
+  /** Entrada com os dados do próprio agendamento, no horário ou fora dele. Grava quem liberou. */
+  entrarPeloAgendamento(id: number): Observable<void> {
+    return this.http
+      .post<unknown>(`${environment.API_BASE_URL}/Agendamento/${id}/entrada-portaria`, {})
+      .pipe(map((body) => throwIfServiceFailure(body)));
   }
 
   update(id: number, data: EntradaSaidaPostInput): Observable<EntradaSaidaOutput> {

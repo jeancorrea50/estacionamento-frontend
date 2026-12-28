@@ -287,3 +287,12 @@ export interface ValorEstacionamentoResponse {
   /** Avulso | Faturado */
   tipoCobranca: string;
 }
+
+/** `GET /api/Agendamento/{id}/entrada-portaria`. */
+export interface EntradaAgendadaPrevia {
+  horario: number;
+  /** Avisos para confirmar um a um; vazio = está no horário. */
+  avisos: string[];
+  /** Por que a entrada não pode ser liberada agora. */
+  impedimento: string | null;
+}

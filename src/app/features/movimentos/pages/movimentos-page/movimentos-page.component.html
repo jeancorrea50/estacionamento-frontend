@@ -252,7 +252,7 @@
       </div>
 
       <aside class="portaria-layout__cameras dashboard-card dashboard-card--cameras" aria-label="Câmeras da Portaria">
-        <app-portaria-cameras [timeZoneId]="timeZoneId()" />
+        <app-portaria-cameras [timeZoneId]="timeZoneId()" (entrou)="aposEntradaPelaCamera()" />
       </aside>
     </section>
   }

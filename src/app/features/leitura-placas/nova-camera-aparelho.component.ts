@@ -105,6 +105,7 @@ export class NovaCameraAparelhoComponent implements OnDestroy {
         tipoFonte: TipoFonteCamera.Navegador,
         enderecoFonte: identificador,
         ocrAtivo: atual?.ocrAtivo ?? true,
+        entradaAutomatica: atual?.entradaAutomatica ?? false,
         confiancaMinima: atual?.confiancaMinima ?? 0.85,
         areaX: atual?.areaX ?? null,
         areaY: atual?.areaY ?? null,

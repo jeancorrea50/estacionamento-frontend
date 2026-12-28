@@ -7,7 +7,10 @@ export const SituacaoLeitura = {
   Agendado: 3,
   NoPatio: 4,
   SaidaSemEntrada: 5,
+  EntradaAutomatica: 6,
 } as const;
+/** Chegada em relação ao horário agendado. */
+export const HorarioAgendamento = { NoHorario: 1, Antecipado: 2, Atrasado: 3 } as const;
 
 export interface VisionFonteDetectada {
   tipo: number;
@@ -63,12 +66,29 @@ export interface VisionCamera extends VisionAreaPista {
   /** Câmera do navegador: identificador do aparelho que lê por ela. */
   enderecoExibicao: string;
   ocrAtivo: boolean;
+  /** Registra sozinha a entrada de quem está agendado para o horário. */
+  entradaAutomatica: boolean;
   confiancaMinima: number;
   conectada: boolean;
   ultimoErro: string | null;
   /** Abre só no computador onde o agente roda. */
   videoUrl: string | null;
   ultimaLeitura: LeituraPlaca | null;
+  /** Agendados que passaram há pouco pela câmera e ainda não entraram. */
+  pendentes?: LeituraAgendada[];
+}
+
+export interface LeituraAgendada {
+  /** Id do agendamento. */
+  entradaSaidaId: number;
+  placa: string;
+  motorista: string | null;
+  transportadora: string | null;
+  /** Hora do pátio, sem fuso. */
+  dataHoraAgendada: string;
+  horario: number;
+  /** Por que a câmera não registrou a entrada sozinha. */
+  motivo: string | null;
 }
 
 export interface VisionCameraInput extends VisionAreaPista {
@@ -80,6 +100,8 @@ export interface VisionCameraInput extends VisionAreaPista {
   /** Vazio ao alterar mantém o endereço gravado. */
   enderecoFonte: string;
   ocrAtivo: boolean;
+  /** Registra sozinha a entrada de quem está agendado para o horário. */
+  entradaAutomatica: boolean;
   confiancaMinima: number;
 }
 

@@ -15,6 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
+import { EntradaAgendadaAvisosService } from '../../services/entrada-agendada-avisos.service';
 import { MovimentoService } from '../../entrada-saida/movimento.service';
 import { PATIO_ENTRADA_SAIDA_ROUTE } from '../../../patio/patio-rotas';
 import {
@@ -245,6 +246,7 @@ const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>
 export class MovimentosPageComponent implements OnInit, OnDestroy {
   private readonly entradaSaidaService = inject(EntradaSaidaService);
   private readonly movimentoService = inject(MovimentoService);
+  private readonly entradaAgendadaAvisos = inject(EntradaAgendadaAvisosService);
   private readonly signalrDashboardService = inject(SignalrDashboardService);
   private readonly portariaAlertas = inject(PortariaAlertasStore);
   private readonly transportadoraService = inject(TransportadoraService);
@@ -486,6 +488,8 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   readonly reciboBaixandoId = signal<number | null>(null);
   /** Id/transportadora do movimento em aberto no registro rápido (para recibo). */
   registroRapidoEntradaId = 0;
+  /** Id do agendamento da placa digitada; vale só com `placaComAgendamentoPendente`. */
+  private agendamentoPendenteId = 0;
   private registroRapidoTransportadoraId = 0;
 
   // ─── Quem paga (fatura) na entrada ────────────────────────────────────
@@ -732,6 +736,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   }
 
   /** Atualiza a lista e os totais dos chips. Paginação e ordenação só recarregam a lista. */
+  aposEntradaPelaCamera(): void {
+    this.buscar();
+    this.carregarMonitoramentoDoPatio();
+  }
+
   buscar(): void {
     this.carregarContagensChips();
     this.carregarLista();
@@ -2069,7 +2078,14 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       if (!confirm(`${detalhe}\n\nDeseja registrar a entrada mesmo assim?`)) return;
     }
     this.processandoRegistroRapido.set(true);
-    this.postEntradaSaidaAposValidacao();
+    if (!this.placaComAgendamentoPendente || this.agendamentoPendenteId <= 0) {
+      this.postEntradaSaidaAposValidacao();
+      return;
+    }
+    this.entradaAgendadaAvisos.confirmar(this.agendamentoPendenteId).subscribe((ok) => {
+      if (ok) this.postEntradaSaidaAposValidacao();
+      else this.processandoRegistroRapido.set(false);
+    });
   }
 
   abrirModalEntrada(): void {
@@ -3428,6 +3444,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.placaComAgendamentoPendente =
       !campos.existeEntradaEmAberto &&
       parseEntradaSaidaStatus(entrada.status) === EntradaSaidaStatus.Agendado;
+    this.agendamentoPendenteId = entrada.id;
     this.registroRapidoSuspenso = campos.existeEntradaEmAberto && this.estaSuspenso(entrada);
     this.aplicarAlertaAcordoRegistroRapido(campos);
     this.camposBloqueadosPorPlaca = true;
@@ -3486,6 +3503,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.placaComAgendamentoPendente =
       !campos.existeEntradaEmAberto &&
       parseEntradaSaidaStatus(entrada.status) === EntradaSaidaStatus.Agendado;
+    this.agendamentoPendenteId = entrada.id;
     this.registroRapidoSuspenso = campos.existeEntradaEmAberto && this.estaSuspenso(entrada);
     this.aplicarAlertaAcordoRegistroRapido(campos);
     this.camposBloqueadosPorPlaca = true;

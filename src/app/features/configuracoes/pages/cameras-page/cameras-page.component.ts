@@ -70,6 +70,7 @@ export class CamerasPageComponent implements OnInit {
     tipoFonte: this.fb.nonNullable.control<number>(TipoFonteCamera.Rtsp),
     enderecoFonte: this.fb.nonNullable.control(''),
     ocrAtivo: this.fb.nonNullable.control(true),
+    entradaAutomatica: this.fb.nonNullable.control(false),
     confiancaMinima: this.fb.nonNullable.control(85, [Validators.required, Validators.min(50), Validators.max(100)]),
     areaX: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(99)]),
     areaY: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(99)]),

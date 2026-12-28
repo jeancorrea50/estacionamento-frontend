@@ -45,6 +45,8 @@ export interface LeituraPlaca {
   situacao: number;
   entradaSaidaId: number | null;
   temFoto: boolean;
+  /** Endereço temporário; só vem na consulta com `incluirFoto`. */
+  fotoUrl?: string | null;
 }
 
 export interface VisionAreaPista {
@@ -118,6 +120,7 @@ export interface LeituraPlacaFiltro {
   cameraId?: number | null;
   placa?: string;
   sentido?: number | null;
+  incluirFoto?: boolean;
   numeroPagina: number;
   tamanhoPagina: number;
 }

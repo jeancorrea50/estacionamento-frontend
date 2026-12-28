@@ -2,9 +2,15 @@
   <section class="ocr" aria-labelledby="ocrTitulo">
     <header class="ocr__head">
       <h2 id="ocrTitulo" class="ocr__title">Leitura de placas</h2>
-      @if (podeConfigurar) {
-        <a class="btn btn--secondary btn--sm" [routerLink]="rotaConfiguracao">Configurar</a>
-      }
+      <div class="ocr__acoes">
+        <button type="button" class="btn btn--primary btn--sm" (click)="verRegistros(null)">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          Buscar placa
+        </button>
+        @if (podeConfigurar) {
+          <a class="btn btn--secondary btn--sm" [routerLink]="rotaConfiguracao">Configurar</a>
+        }
+      </div>
     </header>
     <p class="ocr__nota">
       @if (temEntradaAutomatica()) {
@@ -112,97 +118,17 @@
             Ler placas
           </label>
         </div>
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [attr.aria-label]="'Ver últimos registros da câmera ' + c.descricao"
+          (click)="verRegistros(c.id)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>
+          Últimos registros
+        </button>
       </article>
     }
-
-    <section class="ocr-hist" aria-labelledby="ocrHistTitulo">
-      <h3 id="ocrHistTitulo" class="ocr-hist__title">Últimas leituras</h3>
-      <form class="ocr-hist__filtros" (ngSubmit)="filtrar()">
-        <input
-          class="input-control"
-          name="placa"
-          placeholder="Placa"
-          aria-label="Filtrar por placa"
-          maxlength="8"
-          autocomplete="off"
-          [ngModel]="filtroPlaca()"
-          (ngModelChange)="filtroPlaca.set($event)"
-        />
-        <select
-          class="input-control"
-          name="sentido"
-          aria-label="Filtrar por sentido"
-          [ngModel]="filtroSentido()"
-          (ngModelChange)="filtroSentido.set($event); filtrar()"
-        >
-          <option [ngValue]="null">Entrada e saída</option>
-          <option [ngValue]="1">Entrada</option>
-          <option [ngValue]="2">Saída</option>
-        </select>
-        <button type="submit" class="btn btn--secondary">Buscar</button>
-      </form>
-
-      @if (foto(); as f) {
-        <figure class="ocr-foto">
-          <img [src]="f.url" [alt]="'Foto da placa ' + f.leitura.placa" />
-          <figcaption>
-            {{ f.leitura.placa }} · {{ hora(f.leitura.dataHoraUtc) }}
-            <button type="button" class="btn btn--secondary btn--sm" (click)="foto.set(null)">Fechar foto</button>
-          </figcaption>
-        </figure>
-      }
-
-      <ul class="ocr-hist__lista">
-        @for (l of leituras(); track l.id) {
-          <li>
-            <span class="ocr-placa ocr-placa--sm">{{ l.placa }}</span>
-            <div class="ocr-hist__dados">
-              <span>{{ sentido(l.sentido) }} · {{ situacao(l) }}</span>
-              <small>
-                {{ hora(l.dataHoraUtc) }} · confiança {{ confianca(l) }}
-                @if (l.placaCadastro) {
-                  · cadastro {{ l.placaCadastro }}
-                }
-              </small>
-            </div>
-            @if (l.temFoto) {
-              <button
-                type="button"
-                class="btn btn--secondary btn--sm"
-                [attr.aria-label]="'Ver foto da placa ' + l.placa"
-                (click)="verFoto(l)"
-              >
-                Foto
-              </button>
-            }
-          </li>
-        } @empty {
-          <li class="ocr-hist__vazio">Nenhuma leitura encontrada.</li>
-        }
-      </ul>
-
-      @if (totalPaginas() > 1) {
-        <nav class="ocr-hist__pag" aria-label="Páginas das leituras">
-          <button
-            type="button"
-            class="btn btn--secondary btn--sm"
-            [disabled]="pagina() <= 1"
-            (click)="irPara(pagina() - 1)"
-          >
-            Anterior
-          </button>
-          <span>{{ pagina() }} de {{ totalPaginas() }}</span>
-          <button
-            type="button"
-            class="btn btn--secondary btn--sm"
-            [disabled]="pagina() >= totalPaginas()"
-            (click)="irPara(pagina() + 1)"
-          >
-            Próxima
-          </button>
-        </nav>
-      }
-    </section>
 
     <!-- Não liga sozinha: uma webcam aberta no navegador fica indisponível para a leitura de placas. -->
     <button type="button" class="btn btn--secondary" (click)="mostrarWebcam.set(!mostrarWebcam())">

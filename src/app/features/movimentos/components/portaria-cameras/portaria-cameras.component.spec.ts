@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
@@ -29,14 +30,13 @@ const camera = {
 } as unknown as VisionCamera;
 
 describe('PortariaCamerasComponent', () => {
-  const api = { listarCameras: vi.fn(), listarLeituras: vi.fn(), alternarOcr: vi.fn(), obterFoto: vi.fn() };
+  const api = { listarCameras: vi.fn(), alternarOcr: vi.fn() };
   const movimentos = { entrarPeloAgendamento: vi.fn() };
   const avisos = { confirmar: vi.fn(() => of(true)) };
   const toast = { error: vi.fn(), success: vi.fn() };
 
   async function criar(cameras: VisionCamera[] | Error) {
     api.listarCameras.mockReturnValue(cameras instanceof Error ? throwError(() => cameras) : of(cameras));
-    api.listarLeituras.mockReturnValue(of({ data: [], rowCount: 0, pageCount: 0 }));
     TestBed.configureTestingModule({
       imports: [PortariaCamerasComponent],
       providers: [
@@ -74,6 +74,36 @@ describe('PortariaCamerasComponent', () => {
     expect(texto(f)).toContain('Lendo placas');
     expect(texto(f)).not.toContain('WEBCAM');
     expect(f.nativeElement.querySelector('.ocr-camera__video img').src).toBe(camera.videoUrl);
+  });
+
+  it('cada câmera abre os próprios registros, e a busca abre todas', async () => {
+    const f = await criar([camera, { ...camera, id: 2, descricao: 'Pista 2' }]);
+    const abrir = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({} as never);
+    const botoes = [...f.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
+    botoes.filter((b) => b.textContent?.includes('Últimos registros'))[1].click();
+    botoes.find((b) => b.textContent?.includes('Buscar placa'))!.click();
+    expect(abrir.mock.calls.map((c) => (c[1]!.data as { cameraId: number | null }).cameraId)).toEqual([2, null]);
+  });
+
+  it('consulta mais devagar quando não há o que acompanhar', async () => {
+    vi.useFakeTimers();
+    try {
+      const chamadasEm = async (cameras: VisionCamera[], ms: number) => {
+        TestBed.resetTestingModule();
+        const criando = criar(cameras);
+        await vi.advanceTimersByTimeAsync(5);
+        const f = await criando;
+        api.listarCameras.mockClear();
+        await vi.advanceTimersByTimeAsync(ms);
+        f.destroy();
+        return api.listarCameras.mock.calls.length;
+      };
+      expect(await chamadasEm([camera], 60_500)).toBe(12);
+      expect(await chamadasEm([{ ...camera, ocrAtivo: false }], 60_500)).toBe(4);
+      expect(await chamadasEm([], 60_500)).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('explica quando o vídeo não abre neste computador', async () => {

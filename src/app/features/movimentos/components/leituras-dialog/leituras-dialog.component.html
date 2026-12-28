@@ -1,0 +1,219 @@
+<div class="lei">
+  <header class="lei__topo">
+    @if (aberta()) {
+      <button type="button" class="lei__icone" aria-label="Voltar para os registros" (click)="voltar()">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+      </button>
+    }
+    <div class="lei__titulo">
+      <h2 id="leiturasTitulo">Registros de placas</h2>
+      <p aria-live="polite">
+        @if (aberta()) {
+          {{ (abertaIdx() ?? 0) + 1 }} de {{ leituras().length }} nesta página
+        } @else if (carregando()) {
+          Buscando...
+        } @else if (!falhou()) {
+          {{ total() === 1 ? '1 registro' : total() + ' registros' }}
+        }
+      </p>
+    </div>
+    @if (!aberta()) {
+      <button
+        type="button"
+        class="lei__icone"
+        aria-label="Atualizar registros"
+        [disabled]="carregando()"
+        (click)="recarregar()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+      </button>
+    }
+    <button type="button" class="lei__icone" aria-label="Fechar" (click)="fechar()">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  @if (aberta(); as l) {
+    <div class="lei-foto">
+      <div class="lei-foto__quadro">
+        @if (l.fotoUrl) {
+          <img [src]="l.fotoUrl" [alt]="'Foto da placa ' + l.placa" (error)="fotoFalhou(l)" />
+        } @else {
+          <div class="lei-semfoto">
+            <span class="material-symbols-outlined" aria-hidden="true">no_photography</span>
+            Sem foto
+          </div>
+        }
+        <button
+          type="button"
+          class="lei-foto__nav lei-foto__nav--ant"
+          aria-label="Registro anterior"
+          [disabled]="abertaIdx() === 0"
+          (click)="mover(-1)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+        </button>
+        <button
+          type="button"
+          class="lei-foto__nav lei-foto__nav--prox"
+          aria-label="Próximo registro"
+          [disabled]="abertaIdx() === leituras().length - 1"
+          (click)="mover(1)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+      <div class="lei-foto__dados">
+        <div class="lei-foto__placa">
+          <span class="lei-placa lei-placa--g">{{ formatar(l.placa) }}</span>
+          <span class="lei-situacao" [class]="'lei-situacao--' + tom(l)">{{ situacao(l) }}</span>
+        </div>
+        <dl>
+          <div>
+            <dt>Data e hora</dt>
+            <dd>{{ hora(l.dataHoraUtc) }}</dd>
+          </div>
+          <div>
+            <dt>Câmera</dt>
+            <dd>{{ l.cameraDescricao }}</dd>
+          </div>
+          <div>
+            <dt>Sentido</dt>
+            <dd>{{ sentido(l.sentido) }}</dd>
+          </div>
+          <div>
+            <dt>Confiança</dt>
+            <dd>{{ confianca(l) }}</dd>
+          </div>
+          @if (l.placaCadastro) {
+            <div>
+              <dt>Placa no cadastro</dt>
+              <dd>{{ formatar(l.placaCadastro) }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </div>
+  } @else {
+    <div class="lei__filtros">
+      <div class="lei-busca">
+        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        <input
+          id="leiturasPlaca"
+          type="text"
+          placeholder="Buscar placa ou parte dela"
+          aria-label="Buscar placa ou parte dela"
+          maxlength="8"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          enterkeyhint="search"
+          [ngModel]="placa()"
+          (ngModelChange)="buscarPlaca($event)"
+        />
+        @if (placa()) {
+          <button type="button" class="lei__icone" aria-label="Limpar busca" (click)="buscarPlaca('')">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        }
+      </div>
+      <div class="lei-chips" role="group" aria-label="Sentido">
+        @for (s of [null, 1, 2]; track s) {
+          <button type="button" [attr.aria-pressed]="sentidoFiltro() === s" (click)="filtrarSentido(s)">
+            {{ s === null ? 'Entrada e saída' : sentido(s) }}
+          </button>
+        }
+      </div>
+      @if (data.cameras.length > 1 || cameraId() !== null) {
+        <div class="lei-chips lei-chips--cameras" role="group" aria-label="Câmera">
+          <button type="button" [attr.aria-pressed]="cameraId() === null" (click)="filtrarCamera(null)">
+            Todas as câmeras
+          </button>
+          @for (c of data.cameras; track c.id) {
+            <button type="button" [attr.aria-pressed]="cameraId() === c.id" (click)="filtrarCamera(c.id)">
+              {{ c.descricao }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="lei__lista" [attr.aria-busy]="carregando()">
+      @if (falhou() && !carregando()) {
+        <div class="lei-vazio" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+          <strong>Não foi possível buscar os registros.</strong>
+          <button type="button" class="btn btn--secondary" (click)="recarregar()">Tentar de novo</button>
+        </div>
+      } @else if (carregando() && !leituras().length) {
+        <div class="lei-grade" aria-hidden="true">
+          @for (i of esqueletos; track i) {
+            <div class="lei-esqueleto"></div>
+          }
+        </div>
+      } @else {
+        <ul class="lei-grade" [class.lei-grade--esperando]="carregando()">
+          @for (l of leituras(); track l.id; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="lei-card"
+                [id]="'leitura-' + l.id"
+                [attr.aria-label]="'Abrir registro da placa ' + formatar(l.placa) + ', ' + hora(l.dataHoraUtc)"
+                (click)="abrir(i)"
+              >
+                <span class="lei-card__foto">
+                  @if (l.fotoUrl) {
+                    <img [src]="l.fotoUrl" alt="" loading="lazy" decoding="async" (error)="fotoFalhou(l)" />
+                  } @else {
+                    <span class="lei-semfoto">
+                      <span class="material-symbols-outlined" aria-hidden="true">no_photography</span>
+                      Sem foto
+                    </span>
+                  }
+                </span>
+                <span class="lei-card__dados">
+                  <span class="lei-placa">{{ formatar(l.placa) }}</span>
+                  <span class="lei-situacao" [class]="'lei-situacao--' + tom(l)">{{ situacao(l) }}</span>
+                  <span class="lei-card__info">{{ hora(l.dataHoraUtc) }}</span>
+                  <span class="lei-card__info">{{ sentido(l.sentido) }} · {{ l.cameraDescricao }}</span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (!leituras().length) {
+          <div class="lei-vazio">
+            <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
+            <strong>{{ placa() ? 'Nenhum registro para ' + placa() + '.' : 'Nenhuma placa lida ainda.' }}</strong>
+            @if (placa() || sentidoFiltro() !== null || cameraId() !== null) {
+              <span>Confira a placa ou troque os filtros.</span>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    @if (totalPaginas() > 1 && !falhou()) {
+      <nav class="lei__paginas" aria-label="Páginas dos registros">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [disabled]="carregando() || pagina() <= 1"
+          (click)="pagina.set(pagina() - 1)"
+        >
+          Anterior
+        </button>
+        <span>{{ pagina() }} de {{ totalPaginas() }}</span>
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [disabled]="carregando() || pagina() >= totalPaginas()"
+          (click)="pagina.set(pagina() + 1)"
+        >
+          Próxima
+        </button>
+      </nav>
+    }
+  }
+</div>

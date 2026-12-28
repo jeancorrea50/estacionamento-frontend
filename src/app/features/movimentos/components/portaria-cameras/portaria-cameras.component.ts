@@ -12,9 +12,9 @@ import {
   viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
-import { Subject, catchError, exhaustMap, filter, finalize, of, switchMap, timer } from 'rxjs';
+import { Observable, catchError, defer, filter, finalize, fromEvent, map, of, repeat, switchMap, take, timer } from 'rxjs';
 
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -22,11 +22,9 @@ import { SessionAccessService } from '../../../../core/services/session-access.s
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import {
   HorarioAgendamento,
-  SentidoCamera,
   SituacaoLeitura,
   TipoFonteCamera,
   type LeituraAgendada,
-  type LeituraPlaca,
   type VisionCamera,
 } from '../../../configuracoes/models/vision.models';
 import { VisionService } from '../../../configuracoes/services/vision.service';
@@ -36,16 +34,21 @@ import { NovaCameraAparelhoComponent } from '../../../leitura-placas/nova-camera
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
 import { EntradaAgendadaAvisosService } from '../../services/entrada-agendada-avisos.service';
 import { CameraPreviewComponent } from '../camera-preview/camera-preview.component';
+import { horaLeitura, sentidoLeitura, situacaoLeitura } from '../leituras-dialog/leitura-texto.util';
+import { LeiturasDialogComponent, leiturasDialogConfig } from '../leituras-dialog/leituras-dialog.component';
 
-const INTERVALO_MS = 5000;
-const POR_PAGINA = 10;
+/** Enquanto alguém está lendo placas ou há veículo esperando a decisão do operador. */
+const INTERVALO_LENDO_MS = 5_000;
+/** Câmera parada: basta perceber quando voltar. */
+const INTERVALO_PARADA_MS = 15_000;
+const INTERVALO_SEM_CAMERA_MS = 60_000;
 const ROTA_CONFIGURACAO = '/app/configuracoes/cameras';
 
 /** Câmeras da Portaria: leitura de placas quando configurada; senão, a webcam do navegador. */
 @Component({
   selector: 'app-portaria-cameras',
   standalone: true,
-  imports: [CameraPreviewComponent, FormsModule, LeitorAparelhoComponent, NovaCameraAparelhoComponent, RouterLink],
+  imports: [CameraPreviewComponent, LeitorAparelhoComponent, NovaCameraAparelhoComponent, RouterLink],
   templateUrl: './portaria-cameras.component.html',
   styleUrls: ['./portaria-cameras.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +58,7 @@ export class PortariaCamerasComponent implements OnInit {
   private readonly movimentos = inject(EntradaSaidaService);
   private readonly avisos = inject(EntradaAgendadaAvisosService);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
   private readonly acesso = inject(SessionAccessService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -82,17 +86,8 @@ export class PortariaCamerasComponent implements OnInit {
   private readonly doAparelho = signal(camerasDoAparelho());
   readonly vinculandoId = signal<number | null>(null);
 
-  readonly leituras = signal<LeituraPlaca[]>([]);
-  readonly totalLeituras = signal(0);
-  readonly pagina = signal(1);
-  readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.totalLeituras() / POR_PAGINA)));
-  readonly filtroPlaca = signal('');
-  readonly filtroSentido = signal<number | null>(null);
-  readonly foto = signal<{ leitura: LeituraPlaca; url: string } | null>(null);
-
-  private readonly buscarLeituras$ = new Subject<void>();
   private readonly videos = viewChildren<ElementRef<HTMLImageElement>>('video');
-  private ultimasLeituras = '';
+  private falhou = false;
 
   constructor() {
     // Sem isto o navegador mantém aberta a conexão do vídeo depois de sair da tela.
@@ -100,51 +95,27 @@ export class PortariaCamerasComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    timer(0, INTERVALO_MS)
+    defer(() => this.api.listarCameras().pipe(catchError(() => of(null))))
       .pipe(
-        // Aba escondida não consulta o servidor.
-        exhaustMap(() =>
-          document.hidden && this.carregado()
-            ? of(undefined)
-            : this.api.listarCameras().pipe(catchError(() => of(null)))
-        ),
+        repeat({ delay: () => timer(this.intervalo()).pipe(switchMap(() => this.abaVisivel())) }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((cameras) => {
-        if (cameras === undefined) return;
         this.carregado.set(true);
+        this.falhou = cameras === null;
         this.semComunicacao.set(cameras === null && this.cameras().length > 0);
         if (cameras) this.aplicar(cameras);
       });
 
-    this.buscarLeituras$
-      .pipe(
-        switchMap(() =>
-          this.api
-            .listarLeituras({
-              placa: this.filtroPlaca().trim(),
-              sentido: this.filtroSentido(),
-              numeroPagina: this.pagina(),
-              tamanhoPagina: POR_PAGINA,
-            })
-            .pipe(catchError(() => of(null)))
-        ),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe((p) => {
-        if (!p) return;
-        this.leituras.set(p.data ?? []);
-        this.totalLeituras.set(p.rowCount ?? 0);
-      });
   }
 
-  filtrar(): void {
-    this.irPara(1);
-  }
-
-  irPara(pagina: number): void {
-    this.pagina.set(pagina);
-    this.buscarLeituras$.next();
+  /** `null` = busca em todas as câmeras. */
+  verRegistros(cameraId: number | null): void {
+    const cameras = this.cameras().map(({ id, descricao }) => ({ id, descricao }));
+    this.dialog.open(
+      LeiturasDialogComponent,
+      leiturasDialogConfig({ cameras, cameraId, timeZoneId: this.timeZoneId() })
+    );
   }
 
   noNavegador(c: VisionCamera): boolean {
@@ -230,13 +201,6 @@ export class PortariaCamerasComponent implements OnInit {
     return m ? `${m[3]}/${m[2]}/${m[1]} às ${m[4]}` : '—';
   }
 
-  verFoto(leitura: LeituraPlaca): void {
-    this.api.obterFoto(leitura.id).subscribe({
-      next: (url) => this.foto.set({ leitura, url }),
-      error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Não foi possível abrir a foto.')),
-    });
-  }
-
   videoFalhou(url: string): void {
     this.videosComFalha.update((s) => new Set(s).add(url));
   }
@@ -255,54 +219,33 @@ export class PortariaCamerasComponent implements OnInit {
     return c.ocrAtivo ? { texto: 'Lendo placas', tom: 'ok' } : { texto: 'Leitura desligada', tom: 'off' };
   }
 
-  sentido(s: number): string {
-    return s === SentidoCamera.Entrada ? 'Entrada' : 'Saída';
-  }
+  readonly sentido = sentidoLeitura;
+  readonly situacao = situacaoLeitura;
 
-  situacao(l: LeituraPlaca): string {
-    switch (l.situacao) {
-      case SituacaoLeitura.EntradaAutomatica:
-        return 'Entrada registrada';
-      case SituacaoLeitura.Agendado:
-        return 'Agendado';
-      case SituacaoLeitura.NoPatio:
-        return 'No pátio';
-      case SituacaoLeitura.SaidaSemEntrada:
-        return 'Saída sem entrada';
-      case SituacaoLeitura.VeiculoCadastrado:
-        return 'Veículo cadastrado';
-      default:
-        return 'Sem cadastro';
-    }
-  }
-
-  confianca(l: LeituraPlaca): string {
-    return `${Math.round(l.confianca * 100)}%`;
-  }
-
-  /** Diferente das datas de movimento, a leitura vem em UTC de verdade. */
   hora(utc: string): string {
-    const data = new Date(/(Z|[+-]\d{2}:?\d{2})$/i.test(utc) ? utc : `${utc}Z`);
-    if (Number.isNaN(data.getTime())) return '—';
-    return new Intl.DateTimeFormat('pt-BR', {
-      timeZone: this.timeZoneId()?.trim() || undefined,
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }).format(data);
+    return horaLeitura(utc, this.timeZoneId());
+  }
+
+  private intervalo(): number {
+    const cameras = this.cameras();
+    if (!cameras.length) return this.falhou ? INTERVALO_PARADA_MS : INTERVALO_SEM_CAMERA_MS;
+    const lendo = cameras.some((c) => c.ocrAtivo && (c.agenteOnline || this.nesteAparelho(c)));
+    return lendo || this.pendentes().length ? INTERVALO_LENDO_MS : INTERVALO_PARADA_MS;
+  }
+
+  /** Aba escondida não consulta o servidor; ao voltar, consulta na hora. */
+  private abaVisivel(): Observable<void> {
+    if (!document.hidden) return of(undefined);
+    return fromEvent(document, 'visibilitychange').pipe(
+      filter(() => !document.hidden),
+      take(1),
+      map(() => undefined)
+    );
   }
 
   private aplicar(cameras: VisionCamera[]): void {
     this.avisarEntradaAutomatica(cameras);
     this.cameras.set(cameras);
-    // Só rebusca o histórico quando chegou leitura ou foto nova.
-    const marca = cameras.map((c) => `${c.id}:${c.ultimaLeitura?.id ?? 0}:${c.ultimaLeitura?.temFoto ?? ''}`).join();
-    if (cameras.length && marca !== this.ultimasLeituras) {
-      this.ultimasLeituras = marca;
-      this.buscarLeituras$.next();
-    }
   }
 
   private avisarEntradaAutomatica(cameras: VisionCamera[]): void {

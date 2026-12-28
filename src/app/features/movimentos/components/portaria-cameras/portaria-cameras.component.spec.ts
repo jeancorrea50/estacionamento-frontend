@@ -7,7 +7,9 @@ import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import type { VisionCamera } from '../../../configuracoes/models/vision.models';
+import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
 import { VisionService } from '../../../configuracoes/services/vision.service';
+import { EntradaAgendadaAvisosService } from '../../services/entrada-agendada-avisos.service';
 import { CameraPreviewComponent } from '../camera-preview/camera-preview.component';
 import { PortariaCamerasComponent } from './portaria-cameras.component';
 
@@ -28,6 +30,8 @@ const camera = {
 
 describe('PortariaCamerasComponent', () => {
   const api = { listarCameras: vi.fn(), listarLeituras: vi.fn(), alternarOcr: vi.fn(), obterFoto: vi.fn() };
+  const movimentos = { entrarPeloAgendamento: vi.fn() };
+  const avisos = { confirmar: vi.fn(() => of(true)) };
   const toast = { error: vi.fn(), success: vi.fn() };
 
   async function criar(cameras: VisionCamera[] | Error) {
@@ -38,6 +42,8 @@ describe('PortariaCamerasComponent', () => {
       providers: [
         provideRouter([]),
         { provide: VisionService, useValue: api },
+        { provide: EntradaSaidaService, useValue: movimentos },
+        { provide: EntradaAgendadaAvisosService, useValue: avisos },
         { provide: ToastService, useValue: toast },
         { provide: AuthService, useValue: { isAdmin: () => true } },
         { provide: SessionAccessService, useValue: { canAccessRoute: () => false } },
@@ -83,6 +89,68 @@ describe('PortariaCamerasComponent', () => {
     f.componentInstance.alternarOcr(camera);
     expect(toast.error).toHaveBeenCalledWith('Sem permissão.');
     expect(f.componentInstance.cameras()[0].ocrAtivo).toBe(true);
+  });
+
+  describe('veículo agendado', () => {
+    const pendente = {
+      entradaSaidaId: 9,
+      placa: 'ABC1D23',
+      motorista: 'Maria',
+      transportadora: 'Trans Sul',
+      dataHoraAgendada: '2026-12-29T10:00:00',
+      horario: 2,
+      motivo: null,
+    };
+    const comPendente = { ...camera, pendentes: [pendente] } as VisionCamera;
+
+    it('mostra os dados e o operador dá a entrada antecipada', async () => {
+      const f = await criar([comPendente]);
+      const entrou = vi.fn();
+      f.componentInstance.entrou.subscribe(entrou);
+      for (const t of ['ABC1D23', 'Maria', 'Trans Sul', '29/12/2026 às 10:00', 'Chegou antes'])
+        expect(texto(f)).toContain(t);
+
+      movimentos.entrarPeloAgendamento.mockReturnValue(of(undefined));
+      f.nativeElement.querySelector('.ocr-pendentes button').click();
+      f.detectChanges();
+      expect(movimentos.entrarPeloAgendamento).toHaveBeenCalledWith(9);
+      expect(entrou).toHaveBeenCalledOnce();
+      expect(texto(f)).not.toContain('Trans Sul');
+    });
+
+    it('sem confirmar os avisos, não registra e libera o botão', async () => {
+      const f = await criar([comPendente]);
+      movimentos.entrarPeloAgendamento.mockClear();
+      avisos.confirmar.mockReturnValueOnce(of(false));
+      f.componentInstance.darEntrada(pendente);
+      expect(movimentos.entrarPeloAgendamento).not.toHaveBeenCalled();
+      expect(f.componentInstance.registrandoId()).toBeNull();
+    });
+
+    it('recusa da API mantém o aviso na tela', async () => {
+      const f = await criar([comPendente]);
+      movimentos.entrarPeloAgendamento.mockReturnValue(throwError(() => ({ message: 'Pátio cheio.' })));
+      f.componentInstance.darEntrada(pendente);
+      f.detectChanges();
+      expect(toast.error).toHaveBeenCalledWith('Pátio cheio.');
+      expect(texto(f)).toContain('Trans Sul');
+    });
+
+    it('avisa a entrada feita pela câmera uma vez só, e não a que já existia ao abrir', async () => {
+      const comLeitura = (id: number) =>
+        ({ ...camera, ultimaLeitura: { id, placa: 'ABC1D23', situacao: 6, dataHoraUtc: '2026-12-28T15:00:00' } }) as VisionCamera;
+      toast.success.mockClear();
+      const f = await criar([comLeitura(1)]);
+      const entrou = vi.fn();
+      f.componentInstance.entrou.subscribe(entrou);
+      expect(toast.success).not.toHaveBeenCalled();
+
+      api.listarCameras.mockReturnValue(of([comLeitura(2)]));
+      f.componentInstance.vinculada();
+      f.componentInstance.vinculada();
+      expect(entrou).toHaveBeenCalledOnce();
+      expect(toast.success).toHaveBeenCalledOnce();
+    });
   });
 
   it('mostra a hora UTC no fuso do pátio, com ou sem Z', async () => {

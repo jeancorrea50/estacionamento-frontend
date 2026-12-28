@@ -7,22 +7,25 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
   viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subject, catchError, exhaustMap, finalize, of, switchMap, timer } from 'rxjs';
+import { Subject, catchError, exhaustMap, filter, finalize, of, switchMap, timer } from 'rxjs';
 
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import {
+  HorarioAgendamento,
   SentidoCamera,
   SituacaoLeitura,
   TipoFonteCamera,
+  type LeituraAgendada,
   type LeituraPlaca,
   type VisionCamera,
 } from '../../../configuracoes/models/vision.models';
@@ -30,6 +33,8 @@ import { VisionService } from '../../../configuracoes/services/vision.service';
 import { camerasDoAparelho } from '../../../leitura-placas/aparelho';
 import { LeitorAparelhoComponent } from '../../../leitura-placas/leitor-aparelho.component';
 import { NovaCameraAparelhoComponent } from '../../../leitura-placas/nova-camera-aparelho.component';
+import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
+import { EntradaAgendadaAvisosService } from '../../services/entrada-agendada-avisos.service';
 import { CameraPreviewComponent } from '../camera-preview/camera-preview.component';
 
 const INTERVALO_MS = 5000;
@@ -47,12 +52,16 @@ const ROTA_CONFIGURACAO = '/app/configuracoes/cameras';
 })
 export class PortariaCamerasComponent implements OnInit {
   private readonly api = inject(VisionService);
+  private readonly movimentos = inject(EntradaSaidaService);
+  private readonly avisos = inject(EntradaAgendadaAvisosService);
   private readonly toast = inject(ToastService);
   private readonly acesso = inject(SessionAccessService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Fuso do pátio; sem ele, usa o do navegador. */
   readonly timeZoneId = input<string | null>(null);
+  /** Uma entrada foi registrada, pela câmera ou pelo operador nesta lista. */
+  readonly entrou = output<void>();
 
   readonly rotaConfiguracao = ROTA_CONFIGURACAO;
   readonly podeConfigurar = inject(AuthService).isAdmin() || this.acesso.canAccessRoute(ROTA_CONFIGURACAO);
@@ -63,6 +72,10 @@ export class PortariaCamerasComponent implements OnInit {
   readonly mostrarWebcam = signal(false);
   /** `videoUrl` que não abriu: o token muda quando o agente reinicia, e aí a tela tenta de novo sozinha. */
   readonly videosComFalha = signal<ReadonlySet<string>>(new Set());
+  readonly pendentes = computed(() => this.cameras().flatMap((c) => c.pendentes ?? []));
+  readonly temEntradaAutomatica = computed(() => this.cameras().some((c) => c.entradaAutomatica));
+  /** Agendamento cuja entrada está sendo registrada. */
+  readonly registrandoId = signal<number | null>(null);
   readonly alternando = signal<ReadonlySet<number>>(new Set());
 
   /** Câmeras lidas por este navegador. */
@@ -176,6 +189,47 @@ export class PortariaCamerasComponent implements OnInit {
       });
   }
 
+  darEntrada(p: LeituraAgendada): void {
+    if (this.registrandoId() !== null) return;
+    this.registrandoId.set(p.entradaSaidaId);
+    this.avisos
+      .confirmar(p.entradaSaidaId)
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.movimentos.entrarPeloAgendamento(p.entradaSaidaId)),
+        finalize(() => this.registrandoId.set(null))
+      )
+      .subscribe({
+        next: () => {
+          this.cameras.update((lista) =>
+            lista.map((c) => ({
+              ...c,
+              pendentes: c.pendentes?.filter((x) => x.entradaSaidaId !== p.entradaSaidaId),
+            }))
+          );
+          this.toast.success(`Entrada de ${p.placa} registrada.`);
+          this.entrou.emit();
+        },
+        error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Não foi possível registrar a entrada.')),
+      });
+  }
+
+  antecipado(p: LeituraAgendada): boolean {
+    return p.horario === HorarioAgendamento.Antecipado;
+  }
+
+  explicacao(p: LeituraAgendada): string {
+    if (p.motivo) return p.motivo;
+    if (p.horario === HorarioAgendamento.NoHorario) return 'Está no horário agendado.';
+    return this.antecipado(p) ? 'Chegou antes do horário agendado.' : 'O horário agendado já passou.';
+  }
+
+  /** O agendamento já vem na hora do pátio: não converte. */
+  horaAgendada(local: string): string {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(local);
+    return m ? `${m[3]}/${m[2]}/${m[1]} às ${m[4]}` : '—';
+  }
+
   verFoto(leitura: LeituraPlaca): void {
     this.api.obterFoto(leitura.id).subscribe({
       next: (url) => this.foto.set({ leitura, url }),
@@ -207,6 +261,8 @@ export class PortariaCamerasComponent implements OnInit {
 
   situacao(l: LeituraPlaca): string {
     switch (l.situacao) {
+      case SituacaoLeitura.EntradaAutomatica:
+        return 'Entrada registrada';
       case SituacaoLeitura.Agendado:
         return 'Agendado';
       case SituacaoLeitura.NoPatio:
@@ -239,6 +295,7 @@ export class PortariaCamerasComponent implements OnInit {
   }
 
   private aplicar(cameras: VisionCamera[]): void {
+    this.avisarEntradaAutomatica(cameras);
     this.cameras.set(cameras);
     // Só rebusca o histórico quando chegou leitura ou foto nova.
     const marca = cameras.map((c) => `${c.id}:${c.ultimaLeitura?.id ?? 0}:${c.ultimaLeitura?.temFoto ?? ''}`).join();
@@ -246,5 +303,19 @@ export class PortariaCamerasComponent implements OnInit {
       this.ultimasLeituras = marca;
       this.buscarLeituras$.next();
     }
+  }
+
+  private avisarEntradaAutomatica(cameras: VisionCamera[]): void {
+    const anteriores = new Map(this.cameras().map((c) => [c.id, c.ultimaLeitura?.id]));
+    const novas = cameras.filter(
+      (c) =>
+        c.ultimaLeitura?.situacao === SituacaoLeitura.EntradaAutomatica &&
+        // Câmera que não estava na lista: a tela acabou de abrir, e a entrada pode ser antiga.
+        anteriores.has(c.id) &&
+        anteriores.get(c.id) !== c.ultimaLeitura.id
+    );
+    if (!novas.length) return;
+    novas.forEach((c) => this.toast.success(`Entrada de ${c.ultimaLeitura!.placa} registrada pela câmera.`));
+    this.entrou.emit();
   }
 }

@@ -6,9 +6,46 @@
         <a class="btn btn--secondary btn--sm" [routerLink]="rotaConfiguracao">Configurar</a>
       }
     </header>
-    <p class="ocr__nota">Modo observação: a leitura não registra entrada ou saída nem abre a cancela.</p>
+    <p class="ocr__nota">
+      @if (temEntradaAutomatica()) {
+        A câmera registra a entrada de quem está agendado para o horário. A saída e a cancela continuam manuais.
+      } @else {
+        Modo observação: a leitura não registra entrada ou saída nem abre a cancela.
+      }
+    </p>
     @if (semComunicacao()) {
       <p class="ocr__alerta" role="status">Sem comunicação com o servidor. Os dados podem estar desatualizados.</p>
+    }
+
+    @if (pendentes().length) {
+      <ul class="ocr-pendentes" role="status" aria-label="Veículos agendados aguardando entrada">
+        @for (p of pendentes(); track p.entradaSaidaId) {
+          <li>
+            <div class="ocr-pendentes__dados">
+              <span class="ocr-placa">{{ p.placa }}</span>
+              <strong>Agendado para {{ horaAgendada(p.dataHoraAgendada) }}</strong>
+              <span>{{ explicacao(p) }}</span>
+              <span>Motorista: {{ p.motorista || 'não informado' }}</span>
+              <span>Transportadora: {{ p.transportadora || 'não informada' }}</span>
+            </div>
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="registrandoId() !== null"
+              [attr.aria-label]="(antecipado(p) ? 'Dar entrada antecipada: ' : 'Dar entrada: ') + p.placa"
+              (click)="darEntrada(p)"
+            >
+              {{
+                registrandoId() === p.entradaSaidaId
+                  ? 'Registrando...'
+                  : antecipado(p)
+                    ? 'Dar entrada antecipada'
+                    : 'Dar entrada'
+              }}
+            </button>
+          </li>
+        }
+      </ul>
     }
 
     @for (c of cameras(); track c.id) {

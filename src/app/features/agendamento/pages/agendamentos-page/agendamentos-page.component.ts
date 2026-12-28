@@ -48,6 +48,7 @@ import {
   CadastroConfirmDialogData,
 } from '../../../cadastro/components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { AGENDAMENTO_PAINEL_ROUTE, DESTINACAO_ROUTE, JANELAS_ROUTE } from '../../agendamento-rotas';
+import { EntradaAgendadaAvisosService } from '../../../movimentos/services/entrada-agendada-avisos.service';
 import { AgendamentoService } from '../../services/agendamento.service';
 import {
   AgendamentoSearchItem,
@@ -141,6 +142,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   private readonly vagasApi = inject(VagaDisponibilidadeService);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
+  private readonly entradaAgendadaAvisos = inject(EntradaAgendadaAvisosService);
   private timelineSub?: Subscription;
   private destinacaoSub?: Subscription;
 
@@ -928,19 +930,8 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
       this.toast.error('Agendamento sem id válido para confirmar a entrada.');
       return;
     }
-    const ref = this.dialog.open(CadastroConfirmDialogComponent, {
-      width: '420px',
-      maxWidth: '96vw',
-      autoFocus: 'dialog',
-      panelClass: 'cad-confirm-dialog-panel',
-      data: {
-        titulo: 'Confirmar entrada',
-        mensagem: `Confirmar entrada do veículo ${this.formatPlaca(item.placaVeiculo)} no pátio?`,
-        confirmLabel: 'Confirmar entrada',
-        confirmColor: 'primary',
-      } satisfies CadastroConfirmDialogData,
-    });
-    ref.afterClosed().subscribe((ok) => {
+    const pergunta = `Confirmar entrada do veículo ${this.formatPlaca(item.placaVeiculo)} no pátio?`;
+    this.entradaAgendadaAvisos.confirmar(item.id, pergunta).subscribe((ok) => {
       if (!ok) return;
       this.api.confirmarEntrada(item.id).subscribe({
         next: (res) => {

@@ -175,6 +175,15 @@
           <input type="checkbox" formControlName="ocrAtivo" />
           Ler placas nesta câmera
         </label>
+        @if (form.controls.sentido.value === Sentido.Entrada) {
+          <div class="cam-campo cam-campo--larga">
+            <label class="cam-marcar">
+              <input type="checkbox" formControlName="entradaAutomatica" />
+              Registrar a entrada sozinha quando o veículo está agendado para o horário
+            </label>
+            <small>Fora do horário, a tela Entrada e saída mostra o agendamento e o operador decide.</small>
+          </div>
+        }
 
         <fieldset class="cam-area cam-campo--larga">
           <legend>Área da pista (% da imagem, opcional)</legend>

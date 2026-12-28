@@ -133,8 +133,16 @@ export class CamerasPageComponent implements OnInit {
       });
   }
 
+  /** Comando único: baixa o agente do próprio sistema, pede administrador e instala. Leva a chave. */
   comandoInstalacao(a: VisionAgente): string {
-    return `.\\instalar.ps1 -ApiUrl ${location.origin}${environment.apiUrl} -CodigoPatio ${a.codExportacao ?? ''}`;
+    const api = `${location.origin}${environment.apiUrl}`;
+    return [
+      `$p = "$env:TEMP\\gtvision"`,
+      `Invoke-WebRequest '${api}/api/vision/agente/instalador.zip' -OutFile "$p.zip" -UseBasicParsing`,
+      `Expand-Archive "$p.zip" $p -Force`,
+      `powershell -ExecutionPolicy RemoteSigned -File "$p\\instalar.ps1" -ApiUrl '${api}'` +
+        ` -CodigoPatio '${a.codExportacao ?? ''}' -Chave '${a.chave ?? ''}'`,
+    ].join('; ');
   }
 
   copiar(texto: string): void {

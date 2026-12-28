@@ -8,25 +8,23 @@
   <section class="cam-card" aria-labelledby="camAgentes">
     <h2 id="camAgentes" class="cam-card__title">Computadores que leem as placas</h2>
     <p class="cam-card__sub">
-      A leitura roda em um computador do estacionamento, na mesma rede das câmeras. Adicione o computador e use a
-      chave para instalar.
+      A leitura roda em um computador do estacionamento, na mesma rede das câmeras. Adicione o computador e copie o
+      comando de instalação.
     </p>
 
     @if (chaveNova(); as a) {
       <div class="cam-chave">
-        <strong>Chave de "{{ a.descricao }}"</strong>
-        <p>Copie agora: ela não aparece de novo.</p>
-        <div class="cam-chave__linha">
-          <code>{{ a.chave }}</code>
-          <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(a.chave ?? '')">Copiar chave</button>
-        </div>
-        <p>No computador, abra o PowerShell como administrador na pasta <code>gtvision-agente</code> e rode:</p>
-        <div class="cam-chave__linha">
-          <code>{{ comandoInstalacao(a) }}</code>
-          <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(comandoInstalacao(a))">
-            Copiar comando
-          </button>
-        </div>
+        <strong>Instalar em "{{ a.descricao }}"</strong>
+        <ol>
+          <li>No computador da portaria, com Windows, abra o PowerShell pelo menu Iniciar.</li>
+          <li>Copie o comando, cole no PowerShell e tecle Enter.</li>
+          <li>Confirme a permissão do Windows e aguarde. O computador aparece aqui como Online.</li>
+        </ol>
+        <code>{{ comandoInstalacao(a) }}</code>
+        <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(comandoInstalacao(a))">
+          Copiar comando
+        </button>
+        <p>Copie agora: o comando contém a chave deste computador e não aparece de novo. Não o compartilhe.</p>
         <button type="button" class="btn btn--primary btn--sm" (click)="chaveNova.set(null)">Já copiei</button>
       </div>
     }

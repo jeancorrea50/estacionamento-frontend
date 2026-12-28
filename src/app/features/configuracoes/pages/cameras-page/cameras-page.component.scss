@@ -62,21 +62,20 @@
   color: var(--text);
   font-size: 0.875rem;
 
-  p {
+  p,
+  ol {
     margin: 0;
+  }
+
+  ol {
+    padding-left: 20px;
+    line-height: 1.6;
   }
 
   code {
     overflow-wrap: anywhere;
     user-select: all;
   }
-}
-
-.cam-chave__linha {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 
 .cam-lista {

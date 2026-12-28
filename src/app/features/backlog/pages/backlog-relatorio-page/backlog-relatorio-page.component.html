@@ -1,0 +1,153 @@
+@if (!podeVer) {
+  <p class="br__estado">
+    Você não tem acesso ao relatório do backlog. Peça a liberação ao administrador.
+  </p>
+} @else {
+  <div class="br">
+    <header class="br__topo">
+      <h1>Relatório do backlog</h1>
+      <div class="br__acoes">
+        <a class="br__btn" [routerLink]="rotaQuadro">Ver quadro</a>
+        <button
+          type="button"
+          class="br__btn"
+          [disabled]="exportando() || !dados()?.itens?.length"
+          (click)="excel()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">download</span>
+          {{ exportando() ? 'Gerando...' : 'Baixar Excel' }}
+        </button>
+      </div>
+    </header>
+
+    <form class="br__filtros" (ngSubmit)="buscar()">
+      <label>Aberto de <input type="date" name="de" [(ngModel)]="filtro.dataInicial" /></label>
+      <label>até <input type="date" name="ate" [(ngModel)]="filtro.dataFinal" /></label>
+      <label>
+        Situação
+        <select name="status" [(ngModel)]="filtro.status">
+          <option [ngValue]="null">Todas</option>
+          @for (s of situacoes; track s.valor) {
+            <option [ngValue]="s.valor">{{ s.rotulo }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Tipo
+        <select name="tipo" [(ngModel)]="filtro.tipo">
+          <option [ngValue]="null">Todos</option>
+          @for (t of tipos; track t.valor) {
+            <option [ngValue]="t.valor">{{ t.rotulo }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Prioridade
+        <select name="prioridade" [(ngModel)]="filtro.prioridade">
+          <option [ngValue]="null">Todas</option>
+          @for (p of prioridades; track p.valor) {
+            <option [ngValue]="p.valor">{{ p.rotulo }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Ambiente
+        <select name="ambiente" [(ngModel)]="filtro.ambiente">
+          <option [ngValue]="null">Todos</option>
+          @for (a of ambientes; track a.valor) {
+            <option [ngValue]="a.valor">{{ a.rotulo }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Tela
+        <select name="tela" [(ngModel)]="filtro.telaRota">
+          <option value="">Todas</option>
+          @for (t of telas; track t.rota) {
+            <option [value]="t.rota">{{ t.nome }}</option>
+          }
+        </select>
+      </label>
+      <label class="br__busca">
+        Busca
+        <input
+          type="search"
+          name="texto"
+          placeholder="Número, texto, usuário ou pátio"
+          [(ngModel)]="filtro.texto"
+        />
+      </label>
+      <button type="submit" class="br__btn br__btn--primario" [disabled]="carregando()">
+        {{ carregando() ? 'Buscando...' : 'Buscar' }}
+      </button>
+      <button type="button" class="br__btn" [disabled]="carregando()" (click)="limpar()">
+        Limpar
+      </button>
+    </form>
+
+    @if (erro()) {
+      <p class="br__estado" role="alert">{{ erro() }}</p>
+    } @else if (dados(); as d) {
+      <dl class="br__resumo" aria-label="Resumo">
+        <div>
+          <dt>Total</dt>
+          <dd>{{ d.resumo.total }}</dd>
+        </div>
+        <div>
+          <dt>Bugs</dt>
+          <dd>{{ d.resumo.bugs }}</dd>
+        </div>
+        <div>
+          <dt>Melhorias</dt>
+          <dd>{{ d.resumo.melhorias }}</dd>
+        </div>
+        <div>
+          <dt>Logs</dt>
+          <dd>{{ d.resumo.logs }}</dd>
+        </div>
+        <div>
+          <dt>Em aberto</dt>
+          <dd>{{ d.resumo.abertos }}</dd>
+        </div>
+        <div [class.is-alerta]="d.resumo.atrasados">
+          <dt>Atrasados</dt>
+          <dd>{{ d.resumo.atrasados }}</dd>
+        </div>
+        <div>
+          <dt>Concluídos</dt>
+          <dd>{{ d.resumo.concluidos }}</dd>
+        </div>
+        <div>
+          <dt>Recusados</dt>
+          <dd>{{ d.resumo.recusados }}</dd>
+        </div>
+        <div>
+          <dt>Média até concluir</dt>
+          <dd>
+            {{
+              d.resumo.horasMediasConclusao === null ? '—' : duracao(d.resumo.horasMediasConclusao)
+            }}
+          </dd>
+        </div>
+      </dl>
+      @if (d.truncado) {
+        <p class="br__aviso">
+          Mostrando os {{ d.limiteAplicado }} chamados mais recentes. Reduza o período para ver
+          todos.
+        </p>
+      }
+      <div class="br__grade">
+        <ag-grid-angular
+          class="gts-grid gts-grid--fill"
+          [theme]="gridTheme()"
+          [rowData]="d.itens"
+          [columnDefs]="colunas"
+          [defaultColDef]="defaultColDef"
+          [gridOptions]="gridOptions"
+        />
+      </div>
+    } @else {
+      <p class="br__estado" role="status">Carregando...</p>
+    }
+  </div>
+}

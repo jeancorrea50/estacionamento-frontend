@@ -67,6 +67,17 @@
 
   <!-- Busca de tela fica no menu lateral (Ctrl+K). -->
 
+  <!-- Bug, melhoria ou log: disponível em qualquer tela, para todo usuário -->
+  <button
+    type="button"
+    class="tb__icon"
+    aria-label="Reportar bug ou melhoria"
+    matTooltip="Reportar bug ou melhoria"
+    (click)="reportar.abrir()"
+  >
+    <span class="material-symbols-outlined" aria-hidden="true">feedback</span>
+  </button>
+
   <!-- Tema: ícone só, com nome acessível (único acesso ao tema, inclusive no celular) -->
   <button
     type="button"
@@ -80,12 +91,10 @@
     }}</span>
   </button>
 
-  <!-- Avisos (migrations/infra) — só Admin, como antes -->
-  @if (admin()) {
-    <span class="tb__bell tb__hide-xs">
-      <app-notification-bell />
-    </span>
-  }
+  <!-- Avisos: cada usuário vê os seus; os de migrations/infra são destinados só a Admin -->
+  <span class="tb__bell tb__hide-xs">
+    <app-notification-bell />
+  </span>
 
   <!-- Usuário: meu perfil, pátio e sair -->
   <button
@@ -112,6 +121,9 @@
       </div>
       <button cdkMenuItem type="button" class="tb-pop__item" (cdkMenuItemTriggered)="abrirMeuPerfil()">
         <span class="material-symbols-outlined" aria-hidden="true">manage_accounts</span>Meu perfil
+      </button>
+      <button cdkMenuItem type="button" class="tb-pop__item" (cdkMenuItemTriggered)="abrirBacklog()">
+        <span class="material-symbols-outlined" aria-hidden="true">view_kanban</span>Bugs e melhorias
       </button>
       @if (podeTrocarPatio()) {
         <button

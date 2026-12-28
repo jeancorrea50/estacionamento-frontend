@@ -1,0 +1,166 @@
+<div class="bl">
+  <header class="bl__topo">
+    <div>
+      <h1>Backlog</h1>
+      <p aria-live="polite">
+        @if (quadro(); as q) {
+          {{ q.itens.length }} {{ q.podeVerTodos ? 'chamados' : 'chamados seus' }}
+          @if (atrasados()) {
+            ·
+            <strong class="bl__atraso"
+              >{{ atrasados() }} {{ atrasados() === 1 ? 'atrasado' : 'atrasados' }}</strong
+            >
+          }
+          @if (q.cortado) {
+            · mostrando os primeiros 500, use os filtros
+          }
+        }
+      </p>
+    </div>
+    <div class="bl__acoes">
+      @if (podeVerRelatorio) {
+        <a class="bl__btn" [routerLink]="rotaRelatorio">Relatório</a>
+      }
+      <button type="button" class="bl__btn" [disabled]="carregando()" (click)="recarregar()">
+        Atualizar
+      </button>
+      <button type="button" class="bl__btn bl__btn--primario" (click)="reportar.abrir()">
+        Reportar
+      </button>
+    </div>
+  </header>
+
+  <form class="bl__filtros" (ngSubmit)="recarregar()">
+    <input
+      name="texto"
+      type="search"
+      aria-label="Buscar"
+      placeholder="Buscar por número, texto, usuário ou pátio"
+      [(ngModel)]="filtro.texto"
+      (ngModelChange)="recarregar()"
+    />
+    <select name="tipo" aria-label="Tipo" [(ngModel)]="filtro.tipo" (ngModelChange)="recarregar()">
+      <option [ngValue]="null">Todos os tipos</option>
+      @for (t of tipos; track t.valor) {
+        <option [ngValue]="t.valor">{{ t.rotulo }}</option>
+      }
+    </select>
+    <select
+      name="ambiente"
+      aria-label="Ambiente"
+      [(ngModel)]="filtro.ambiente"
+      (ngModelChange)="recarregar()"
+    >
+      <option [ngValue]="null">Todos os ambientes</option>
+      @for (a of ambientes; track a.valor) {
+        <option [ngValue]="a.valor">{{ a.rotulo }}</option>
+      }
+    </select>
+    <select
+      name="prioridade"
+      aria-label="Prioridade"
+      [(ngModel)]="filtro.prioridade"
+      (ngModelChange)="recarregar()"
+    >
+      <option [ngValue]="null">Todas as prioridades</option>
+      @for (p of prioridades; track p.valor) {
+        <option [ngValue]="p.valor">{{ p.rotulo }}</option>
+      }
+    </select>
+    <select
+      name="tela"
+      aria-label="Tela"
+      [(ngModel)]="filtro.telaRota"
+      (ngModelChange)="recarregar()"
+    >
+      <option value="">Todas as telas</option>
+      @for (t of telas; track t.rota) {
+        <option [value]="t.rota">{{ t.nome }}</option>
+      }
+    </select>
+    @if (quadro()?.podeVerTodos) {
+      <label class="bl__meus">
+        <input
+          type="checkbox"
+          name="meus"
+          [(ngModel)]="filtro.somenteMeus"
+          (ngModelChange)="recarregar()"
+        />
+        Só os meus
+      </label>
+    }
+    <button type="button" class="bl__btn" (click)="limpar()">Limpar</button>
+  </form>
+
+  @if (falhou()) {
+    <p class="bl__estado">
+      Não foi possível carregar o quadro.
+      <button type="button" class="bl__btn" (click)="recarregar()">Tentar de novo</button>
+    </p>
+  } @else if (!quadro()) {
+    <p class="bl__estado" role="status">Carregando...</p>
+  } @else {
+    <div class="bl__quadro" cdkScrollable cdkDropListGroup [attr.aria-busy]="carregando()">
+      @for (col of colunas(); track col.valor) {
+        <section class="bl__coluna" [attr.aria-label]="col.rotulo">
+          <h2>
+            {{ col.rotulo }} <span>{{ col.itens.length }}</span>
+          </h2>
+          <div
+            class="bl__lista"
+            cdkDropList
+            cdkDropListSortingDisabled
+            [cdkDropListData]="col.valor"
+            [cdkDropListEnterPredicate]="aceita"
+            (cdkDropListDropped)="soltar($event)"
+          >
+            @for (c of col.itens; track c.id) {
+              <button
+                type="button"
+                class="bl__card"
+                cdkDrag
+                [cdkDragData]="c"
+                [cdkDragDisabled]="!quadro()!.podeGerenciar || movendo() !== null"
+                [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+                [class.is-critico]="c.prioridade === Critica"
+                (click)="abrir(c.id)"
+              >
+                <span class="bl__card-topo">
+                  <span class="material-symbols-outlined" aria-hidden="true">{{
+                    tipoDe(c).icone
+                  }}</span>
+                  {{ tipoDe(c).rotulo }} #{{ c.id }}
+                  <span class="bl__prioridade" [attr.data-p]="c.prioridade">{{
+                    rotuloPrioridade(c)
+                  }}</span>
+                </span>
+                <strong>{{ c.titulo }}</strong>
+                <span class="bl__meta">{{ c.telaNome ?? 'Geral' }} · {{ rotuloAmbiente(c) }}</span>
+                <span class="bl__meta">
+                  {{ c.usuarioNome }}{{ c.estacionamentoNome ? ' · ' + c.estacionamentoNome : '' }}
+                </span>
+                <span class="bl__meta">
+                  Há {{ duracao(c.horasNaSituacao) }} aqui
+                  @if (c.estimativaHoras !== null) {
+                    · estimativa {{ c.estimativaHoras }} h
+                  }
+                  @if (c.prazo) {
+                    ·
+                    <span [class.bl__atraso]="c.atrasado">
+                      {{ c.atrasado ? 'atrasado desde' : 'prazo' }} {{ c.prazo | date: 'dd/MM' }}
+                    </span>
+                  }
+                </span>
+                @if (extras(c); as linha) {
+                  <span class="bl__meta">{{ linha }}</span>
+                }
+              </button>
+            } @empty {
+              <p class="bl__vazio">Nenhum chamado</p>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</div>

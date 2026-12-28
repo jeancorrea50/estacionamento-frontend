@@ -1,0 +1,108 @@
+@use '../../../../shared/styles/gts-tokens' as tk;
+@use '../../components/formulario' as f;
+
+:host {
+  @include tk.tokens;
+  display: block;
+  color: var(--gts-text);
+}
+
+:host-context(html.theme-light) {
+  @include tk.tokens-light;
+}
+
+.br {
+  @include f.campos;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 14px;
+}
+
+.br__topo,
+.br__acoes,
+.br__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.br__topo {
+  justify-content: space-between;
+
+  h1 {
+    @include tk.t-title;
+    margin: 0;
+  }
+}
+
+.br__filtros {
+  align-items: flex-end;
+
+  label {
+    display: grid;
+    flex: 1 1 140px;
+    gap: 4px;
+    max-width: 200px;
+    color: var(--gts-muted);
+    font-size: 12px;
+  }
+
+  .br__busca {
+    flex-basis: 240px;
+    max-width: 360px;
+  }
+}
+
+.br__resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 10px;
+  margin: 0;
+
+  div {
+    padding: 10px 14px;
+    border: 1px solid var(--gts-border);
+    border-radius: 10px;
+    background: var(--gts-surface);
+  }
+
+  dt {
+    color: var(--gts-muted);
+    font-size: 12px;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .is-alerta dd {
+    color: var(--gts-danger);
+  }
+}
+
+.br__grade {
+  height: max(420px, calc(100dvh - 400px));
+}
+
+.br__aviso {
+  margin: 0;
+  color: var(--gts-warning);
+}
+
+.br__estado {
+  padding: 24px 0;
+}
+
+.br__btn {
+  @include f.botao;
+  text-decoration: none;
+
+  &--primario {
+    @include f.botao-primario;
+  }
+}

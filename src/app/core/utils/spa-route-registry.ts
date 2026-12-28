@@ -128,6 +128,8 @@ function collectStaticRoutes(): void {
     '/cadastro-transportadora',
     '/app/administracao/ecossistema',
     '/app/administracao/qualidade',
+    '/app/backlog',
+    '/app/backlog-relatorio',
   ];
   for (const route of extras) {
     addRoute(route);

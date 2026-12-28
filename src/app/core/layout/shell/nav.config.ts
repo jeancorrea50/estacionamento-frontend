@@ -34,6 +34,12 @@ import {
   ADMINISTRACAO_PERMISSAO_ROUTE,
   ADMINISTRACAO_USUARIO_ROUTE,
 } from '../../../features/administracao/administracao-rotas';
+import {
+  BACKLOG_LABEL,
+  BACKLOG_RELATORIO_LABEL,
+  BACKLOG_RELATORIO_ROUTE,
+  BACKLOG_ROUTE,
+} from '../../../features/backlog/backlog-rotas';
 import { ECOSSISTEMA_ROUTE } from '../../../features/ecossistema/ecossistema-rotas';
 import { QUALIDADE_ROUTE } from '../../../features/qualidade/qualidade-rotas';
 import { REDE_CREDENCIADA_ROUTE } from '../../../features/rede-credenciada/rede-credenciada-rotas';
@@ -270,6 +276,20 @@ export const NAV: NavGroup[] = [
             label: 'Qualidade e testes',
             icon: 'fact_check',
             route: QUALIDADE_ROUTE,
+          },
+          {
+            id: 'backlog',
+            label: BACKLOG_LABEL,
+            icon: 'view_kanban',
+            route: BACKLOG_ROUTE,
+            keywords: ['bug', 'melhoria', 'chamado', 'problema', 'sugestão'],
+          },
+          {
+            id: 'backlog-relatorio',
+            label: BACKLOG_RELATORIO_LABEL,
+            icon: 'summarize',
+            route: BACKLOG_RELATORIO_ROUTE,
+            keywords: ['excel', 'chamados', 'bugs'],
           },
         ],
       },

@@ -22,6 +22,12 @@ import {
 	AGENDAR_ROUTES,
 } from './features/agendamento/agendamento.routes';
 
+import {
+	BACKLOG_LABEL,
+	BACKLOG_PATH,
+	BACKLOG_RELATORIO_LABEL,
+	BACKLOG_RELATORIO_PATH,
+} from './features/backlog/backlog-rotas';
 import { ADMINISTRACAO_ROUTES } from './features/administracao/administracao.routes';
 import { REDE_CREDENCIADA_ROUTES } from './features/rede-credenciada/rede-credenciada.routes';
 import { authGuard } from './core/guards/auth.guard';
@@ -213,6 +219,23 @@ export const routes: Routes = [
 				loadComponent: () =>
 					import('./features/perfil/meu-perfil-page.component').then((m) => m.MeuPerfilPageComponent),
 				title: 'Meu perfil',
+			},
+			// Backlog: todo usuário logado acompanha os próprios chamados; a API decide quem vê todos
+			{
+				path: BACKLOG_PATH,
+				loadComponent: () =>
+					import('./features/backlog/pages/backlog-page/backlog-page.component').then(
+						(m) => m.BacklogPageComponent
+					),
+				title: BACKLOG_LABEL,
+			},
+			{
+				path: BACKLOG_RELATORIO_PATH,
+				loadComponent: () =>
+					import('./features/backlog/pages/backlog-relatorio-page/backlog-relatorio-page.component').then(
+						(m) => m.BacklogRelatorioPageComponent
+					),
+				title: BACKLOG_RELATORIO_LABEL,
 			},
 			// Redirecionar /app para tela inicial vazia
 			{

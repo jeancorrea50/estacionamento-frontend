@@ -17,6 +17,7 @@ import { RouterOutlet, Router, RouterModule, NavigationEnd } from '@angular/rout
 import { A11yModule } from '@angular/cdk/a11y';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
+import { GravacaoBarraComponent } from '../../features/backlog/components/gravacao-barra.component';
 import { NavService } from './shell/nav.service';
 import { ShellSidebarComponent } from './shell/sidebar/sidebar.component';
 import { ShellTopbarComponent, TopbarContexto, TopbarPatio } from './shell/topbar/topbar.component';
@@ -59,6 +60,7 @@ interface AccessContext {
     ShellSidebarComponent,
     ShellTopbarComponent,
     InactivityWarningComponent,
+    GravacaoBarraComponent,
   ],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss'],
@@ -214,11 +216,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Sino de notificações (migrations/infra) — somente Admin. */
-  isAdminUser(): boolean {
-    return this.authService.isAdmin();
-  }
-
   canTrocarEstacionamentoSessao(): boolean {
     return this.authService.canTrocarEstacionamentoSessao();
   }
@@ -230,9 +227,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     this.checkMobile();
     this.updateFullWidthContent(this.router.url);
     this.bootstrapEstacionamentoSessao();
-    if (this.isAdminUser()) {
-      void this.notificationHub.connect();
-    }
+    void this.notificationHub.connect();
     this.routerSub = this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd)
     ).subscribe((e) => {

@@ -1,0 +1,194 @@
+@use '../../../../shared/styles/gts-tokens' as tk;
+@use '../formulario' as f;
+
+:host {
+  @include tk.tokens;
+  display: block;
+  color: var(--gts-text);
+}
+
+:host-context(html.theme-light) {
+  @include tk.tokens-light;
+}
+
+.ch {
+  @include f.campos;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 34px);
+  background: var(--gts-surface);
+  font-size: 14px;
+
+  h3 {
+    @include tk.t-section;
+    margin: 0 0 8px;
+  }
+
+  pre {
+    max-height: 260px;
+    padding: 10px 12px;
+    overflow: auto;
+    border: 1px solid var(--gts-border);
+    border-radius: 10px;
+    background: var(--gts-table);
+    font-size: 12px;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+.ch__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--gts-border);
+
+  h2 {
+    @include tk.t-title;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ch__corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+}
+
+.ch__principal,
+.ch__lado,
+.ch__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ch__resumo {
+  margin: 0;
+  color: var(--gts-muted);
+}
+
+.ch__atraso {
+  color: var(--gts-danger);
+}
+
+.ch__texto {
+  overflow-wrap: anywhere;
+}
+
+.ch__midias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  img,
+  video {
+    width: 100%;
+    height: 150px;
+    border: 1px solid var(--gts-border);
+    border-radius: 10px;
+    background: #000;
+    object-fit: contain;
+  }
+}
+
+.ch__eventos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+
+  small {
+    color: var(--gts-muted);
+  }
+
+  p {
+    margin: 2px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .is-comentario {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--gts-elevated);
+  }
+}
+
+.ch__comentar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ch__lado {
+  dl {
+    margin: 0;
+  }
+
+  dt {
+    color: var(--gts-muted);
+    font-size: 12px;
+  }
+
+  dd {
+    margin: 0 0 8px;
+  }
+}
+
+.ch__form {
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--gts-border);
+
+  label {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.ch__estado {
+  padding: 24px 20px;
+}
+
+.ch__btn {
+  @include f.botao;
+
+  &--primario {
+    @include f.botao-primario;
+  }
+}
+
+.ch__icone {
+  @include f.icone;
+}
+
+.ch__link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--gts-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 800px) {
+  .ch__corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

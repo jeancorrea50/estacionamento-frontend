@@ -73,7 +73,8 @@ export class SignalrDashboardService {
   /** Zera KPIs/monitoramento/alerta (ex.: troca de pátio). */
   clearState(): void {
     this.dashboardSignal.set(null);
-    this.movimentacoesSignal.set([]);
+    // Lista já vazia não muda: quem observa trataria como movimento novo.
+    this.movimentacoesSignal.update((lista) => (lista.length ? [] : lista));
     this.alertaSignal.set(null);
   }
 

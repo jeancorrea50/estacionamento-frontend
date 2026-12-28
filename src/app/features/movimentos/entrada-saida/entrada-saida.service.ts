@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { throwIfServiceFailure, unwrapServiceResult } from '../../../core/api/utils/service-result.util';
 import {
   EntradaAgendadaPrevia,
+  ResumoPortaria,
   EntradaSaidaFiltro,
   EntradaSaidaPagedResult,
   EntradaSaidaPermanenciaInput,
@@ -69,6 +70,13 @@ export class EntradaSaidaService {
         return this.mapDetailItem(raw, id);
       })
     );
+  }
+
+  /** Indicadores da portaria: totais do pátio e os últimos 7 dias. */
+  resumoPortaria(): Observable<ResumoPortaria> {
+    return this.http
+      .get<unknown>(`${this.apiRoot}/resumo-portaria`)
+      .pipe(map((body) => unwrapServiceResult<ResumoPortaria>(body)));
   }
 
   /** O que acontece se o veículo agendado entrar agora. */

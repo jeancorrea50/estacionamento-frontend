@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   QueryList,
+  ViewChild,
   ViewChildren,
   inject
 } from '@angular/core';
@@ -34,6 +35,8 @@ export class CameraPreviewComponent implements OnInit, OnDestroy, AfterViewCheck
 
   devices: MediaDeviceInfo[] = [];
   panels: CameraPanelVm[] = [];
+  @ViewChild('painel') painel?: ElementRef<HTMLElement>;
+
   expanded = false;
   private nextPanelId = 1;
   private pendingVideoBind = false;
@@ -63,12 +66,19 @@ export class CameraPreviewComponent implements OnInit, OnDestroy, AfterViewCheck
 
   expandirCameras(): void {
     this.expanded = true;
+    // Camada do navegador acima de tudo: só com z-index, a barra do topo cobria o botão de sair.
+    const painel = this.painel?.nativeElement;
+    painel?.setAttribute('popover', 'manual');
+    painel?.showPopover?.();
     this.lockBodyScroll();
     this.pendingVideoBind = true;
   }
 
   recolherCameras(): void {
     this.expanded = false;
+    const painel = this.painel?.nativeElement;
+    painel?.hidePopover?.();
+    painel?.removeAttribute('popover');
     this.unlockBodyScroll();
     this.pendingVideoBind = true;
   }

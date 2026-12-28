@@ -15,55 +15,31 @@
   z-index: 1;
 }
 
-.camera-preview__backdrop {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  /* Não cobrir a sidebar — evita clipping da 1ª câmera sob o menu */
-  left: var(--sidebar-width, 250px);
-  z-index: 1190;
-  background: rgba(15, 23, 42, 0.62);
-}
-
 .camera-preview__panel--expanded {
   position: fixed;
-  top: 12px;
-  right: 12px;
-  bottom: 12px;
-  left: calc(var(--sidebar-width, 250px) + 12px);
+  inset: 0;
   z-index: 1200;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--border-subtle);
-  background: var(--surface, var(--color-bg-card, #1f1f28));
-  box-shadow: var(--shadow-lg, 0 16px 48px rgba(0, 0, 0, 0.35));
-  overflow: auto;
-  max-height: none;
-  width: auto;
   box-sizing: border-box;
-}
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  border: 0;
+  background: var(--surface, var(--color-bg-card, #1f1f28));
+  color: var(--text);
+  overflow: auto;
 
-:host-context(.layout.sidebar-collapsed) {
-  .camera-preview__backdrop {
-    left: var(--sidebar-width-collapsed, 56px);
-  }
-
-  .camera-preview__panel--expanded {
-    left: calc(var(--sidebar-width-collapsed, 56px) + 12px);
-  }
-}
-
-@media (max-width: 960px) {
-  .camera-preview__backdrop {
-    left: 0;
-  }
-
-  .camera-preview__panel--expanded {
-    left: 12px;
+  /* O botão de sair continua à vista ao rolar. */
+  .camera-preview__block-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) 0 12px;
+    background: inherit;
   }
 }
 
@@ -110,18 +86,6 @@
   font-size: 1.1rem;
 }
 
-.camera-preview__close {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-2, transparent);
-  color: var(--text);
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
 .camera-live {
   display: inline-flex;
   align-items: center;
@@ -157,7 +121,7 @@
 
 .camera-preview__stack--grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 12px;
   align-content: start;
 }
@@ -176,6 +140,12 @@
 .camera-card--expanded .camera-card__video-wrap {
   aspect-ratio: 16 / 10;
   min-height: 220px;
+  /* Cabe inteira na tela, sem rolar e sem cortar a imagem. */
+  max-height: calc(100dvh - 190px);
+
+  video {
+    object-fit: contain;
+  }
 }
 
 .camera-card__header {
@@ -322,18 +292,6 @@
   .camera-card__actions {
     width: 100%;
     margin-left: 0;
-  }
-
-  .camera-preview__panel--expanded {
-    top: 8px;
-    right: 8px;
-    bottom: 8px;
-    left: 8px;
-    padding: 12px;
-  }
-
-  .camera-preview__backdrop {
-    left: 0;
   }
 
   .camera-preview__stack--grid {

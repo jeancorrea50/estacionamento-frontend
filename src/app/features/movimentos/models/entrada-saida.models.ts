@@ -296,3 +296,11 @@ export interface EntradaAgendadaPrevia {
   /** Por que a entrada não pode ser liberada agora. */
   impedimento: string | null;
 }
+
+/** `GET /api/EntradaSaida/resumo-portaria`. */
+export interface ResumoPortaria {
+  noPatio: number;
+  suspensos: number;
+  /** Um item por dia, do mais antigo até hoje. */
+  dias: { dia: string; entradas: number; saidas: number; agendados: number }[];
+}

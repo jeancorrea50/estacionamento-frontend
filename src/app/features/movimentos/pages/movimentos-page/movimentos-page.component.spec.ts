@@ -12,6 +12,7 @@ import { VeiculoService } from '../../../cadastro/services/veiculo.service';
 import { EstacionamentoService } from '../../../cadastro/services/estacionamento.service';
 import { EstacionamentoConfiguracaoService } from '../../../configuracoes/services/estacionamento-configuracao.service';
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
+import { PortariaAlertasStore } from '../../services/portaria-alertas.store';
 import { MovimentoService } from '../../entrada-saida/movimento.service';
 import { EntradaSaidaStatus } from '../../models/entrada-saida.models';
 import { MovimentosPageComponent } from './movimentos-page.component';
@@ -26,6 +27,7 @@ describe('MovimentosPageComponent', () => {
         tamanhoPagina: 20
       })
     ),
+    resumoPortaria: vi.fn().mockReturnValue(of({ noPatio: 0, suspensos: 0, dias: [] })),
     getById: vi.fn().mockReturnValue(of(null)),
     create: vi.fn().mockReturnValue(of({})),
     update: vi.fn().mockReturnValue(of({})),
@@ -71,9 +73,10 @@ describe('MovimentosPageComponent', () => {
   const veiculoServiceMock = {
     obterPorPlaca: vi.fn().mockReturnValue(of(null))
   };
+  const movimentacoesHub = signal<never[]>([]);
   const signalrDashboardServiceMock = {
     dashboardAtualizado: signal(null).asReadonly(),
-    movimentacoes: signal([]).asReadonly(),
+    movimentacoes: movimentacoesHub.asReadonly(),
     alertaOperacional: signal('').asReadonly(),
     connect: vi.fn().mockResolvedValue(undefined),
     clearState: vi.fn(),
@@ -507,5 +510,73 @@ describe('MovimentosPageComponent', () => {
       component.ordenarPor('placa');
       expect(entradaSaidaServiceMock.buscar).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('portaria: um resumo e uma lista por recarga, e o hub recarrega no máximo a cada 10 s', async () => {
+    vi.useFakeTimers();
+    try {
+      const { buscar, resumoPortaria } = entradaSaidaServiceMock;
+      const dia = (entradas: number) => ({ dia: '2026-12-28T00:00:00', entradas, saidas: 1, agendados: 3 });
+      resumoPortaria.mockReturnValue(of({ noPatio: 4, suspensos: 2, dias: [dia(5), dia(10)] }));
+      buscar.mockClear();
+      resumoPortaria.mockClear();
+      const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
+      TestBed.tick();
+
+      expect([buscar.mock.calls.length, resumoPortaria.mock.calls.length]).toEqual([1, 1]);
+      expect([c.veiculosNoPatio(), c.veiculosSuspensos(), c.kpiAgendados().valor]).toEqual([4, 2, 3]);
+      expect(c.kpiEntradas()).toEqual({ valor: 10, variacao: 100, serie: [5, 10] });
+
+      for (let i = 0; i < 3; i++) {
+        movimentacoesHub.set([]);
+        TestBed.tick();
+        await vi.advanceTimersByTimeAsync(1000);
+      }
+      expect(resumoPortaria).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(resumoPortaria).toHaveBeenCalledTimes(2);
+
+      // Movimento feito nesta tela: ela recarrega na hora, sem repetir pelo aviso do hub.
+      movimentacoesHub.set([]);
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(500);
+      c.atualizarTela();
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(resumoPortaria).toHaveBeenCalledTimes(3);
+
+      // Saída concluída atualiza os números da portaria.
+      (c as unknown as { finalizarAcaoPermanencia(m: string): void }).finalizarAcaoPermanencia('ok');
+      expect(resumoPortaria).toHaveBeenCalledTimes(4);
+
+      // Falha não zera o painel.
+      resumoPortaria.mockReturnValue(throwError(() => ({ message: 'fora' })));
+      c.atualizarTela();
+      expect(c.veiculosNoPatio()).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('suspensão feita na tela aparece uma vez só nos alertas', () => {
+    entradaSaidaServiceMock.resumoPortaria.mockReturnValue(of({ noPatio: 0, suspensos: 1, dias: [] }));
+    const linha = { id: 7, placaVeiculo: 'ABC-1D23', nomeTransportadora: 'Trans Sul', estacionamentoId: 1 };
+    entradaSaidaServiceMock.buscar.mockReturnValue(
+      of({
+        items: [{ ...linha, status: EntradaSaidaStatus.Suspenso, dataHoraEntrada: '2026-12-28T08:00:00' }],
+        totalCount: 1,
+        numeroPagina: 1,
+        tamanhoPagina: 10
+      })
+    );
+    const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
+    TestBed.tick();
+    const suspensas = () => c.ultimosAlertas().filter((a) => a.titulo === 'Permanência suspensa');
+    expect(suspensas()).toHaveLength(1);
+    TestBed.inject(PortariaAlertasStore).push({
+      id: 'suspensao-7-1',
+      titulo: 'Permanência suspensa',
+      descricao: 'Placa ABC-1D23 - Trans Sul'
+    });
+    expect(suspensas()).toHaveLength(1);
   });
 });

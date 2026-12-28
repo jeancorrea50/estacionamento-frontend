@@ -3,11 +3,8 @@
   [class.camera-preview--expanded]="expanded"
   aria-label="Câmeras da Portaria"
 >
-  @if (expanded) {
-    <div class="camera-preview__backdrop" aria-hidden="true"></div>
-  }
-
   <div
+    #painel
     class="camera-preview__panel"
     [class.camera-preview__panel--expanded]="expanded"
     [attr.role]="expanded ? 'dialog' : null"
@@ -36,28 +33,18 @@
             type="button"
             class="btn btn-secondary btn--sm camera-preview__expand-btn"
             (click)="expandirCameras()"
-            title="Expandir para ver todas as câmeras"
           >
             <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
-            Expandir
+            Tela cheia
           </button>
         } @else {
           <button
             type="button"
-            class="btn btn-secondary btn--sm camera-preview__expand-btn"
+            class="btn btn--primary camera-preview__expand-btn"
             (click)="recolherCameras()"
-            title="Recolher"
           >
             <span class="material-symbols-outlined" aria-hidden="true">close_fullscreen</span>
-            Recolher
-          </button>
-          <button
-            type="button"
-            class="modal-close camera-preview__close"
-            aria-label="Fechar visualização ampliada"
-            (click)="recolherCameras()"
-          >
-            ×
+            Sair da tela cheia
           </button>
         }
       </div>

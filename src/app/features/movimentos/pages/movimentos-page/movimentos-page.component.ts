@@ -9,6 +9,7 @@ import {
   signal,
   untracked
 } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -71,8 +72,8 @@ import {
 import { TransportadoraService } from '../../../cadastro/services/transportadora.service';
 import { MotoristaService } from '../../../cadastro/services/motorista.service';
 import { formatPlacaDisplay, normalizePlaca, placaCompleta } from '../../../cadastro/utils/placa-br';
-import { Observable, Subject, Subscription, forkJoin, map, of, switchMap, throwError } from 'rxjs';
-import { catchError, finalize, takeUntil, tap } from 'rxjs/operators';
+import { Observable, Subject, Subscription, forkJoin, fromEvent, map, of, switchMap, throwError } from 'rxjs';
+import { auditTime, catchError, filter, finalize, skip, take, takeUntil, tap } from 'rxjs/operators';
 import { EntradaSaidaPostInput } from '../../models/entrada-saida.models';
 import { SignalrDashboardService } from '../../../../core/services/signalr-dashboard.service';
 import { PortariaAlertasStore } from '../../services/portaria-alertas.store';
@@ -129,13 +130,11 @@ import { StatusConfiguracaoCobranca } from '../../../financeiro/models/configura
 import { ConfiguracaoCobrancaService } from '../../../financeiro/services/configuracao-cobranca.service';
 import { filtrarItensEntradaReal } from '../../../patio/pages/movimentacao-relatorio/movimentacao-relatorio-pdf.helpers';
 import {
-  contarPorDia,
-  diasRetroativos,
   KPI_TENDENCIA_VAZIA,
   KpiTendencia,
   sparklineArea,
   sparklineLinha,
-  tendenciaDoDia
+  tendenciaDaSerie
 } from './kpi-tendencia.util';
 
 type PermanenciaAcao = 'suspender' | 'retornar' | 'finalizar';
@@ -310,16 +309,19 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   /** Relógio do hero da portaria (apenas UI; não afeta contrato/API). */
   private readonly agoraPortaria = signal(new Date());
   private relogioPortariaId: ReturnType<typeof setInterval> | null = null;
-  readonly dataHeroPortaria = computed(() =>
-    new Intl.DateTimeFormat('pt-BR', {
+  readonly dataHeroPortaria = computed(() => {
+    const data = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: this.timeZoneId()?.trim() || undefined,
       weekday: 'long',
       day: '2-digit',
       month: 'short',
       year: 'numeric'
-    }).format(this.agoraPortaria())
-  );
+    }).format(this.agoraPortaria());
+    return data.charAt(0).toUpperCase() + data.slice(1);
+  });
   readonly horaHeroPortaria = computed(() =>
     new Intl.DateTimeFormat('pt-BR', {
+      timeZone: this.timeZoneId()?.trim() || undefined,
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -407,6 +409,30 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
     return [...byId.values()].sort((a, b) => b.horarioSortMs - a.horarioSortMs);
   });
+
+  private movimentoNoHubEm = 0;
+  private monitoramentoCarregadoEm = 0;
+  /**
+   * O hub não informa o pátio, então a portaria não usa os dados dele; usa o evento só como aviso
+   * de que houve movimento. No máximo uma recarga a cada 10 s, e nenhuma com a aba escondida.
+   */
+  private readonly movimentoNoHubSub = toObservable(this.signalrDashboardService.movimentacoes)
+    .pipe(
+      skip(1),
+      tap(() => (this.movimentoNoHubEm = Date.now())),
+      auditTime(10_000),
+      // A tela já recarregou depois do aviso (ex.: entrada feita aqui mesmo).
+      filter(() => this.monitoramentoCarregadoEm < this.movimentoNoHubEm),
+      switchMap(() =>
+        document.hidden
+          ? fromEvent(document, 'visibilitychange').pipe(filter(() => !document.hidden), take(1))
+          : of(null)
+      ),
+      takeUntilDestroyed()
+    )
+    .subscribe(() => {
+      if (this.canVisualizar && this.isPortariaView()) this.carregarMonitoramentoDoPatio();
+    });
 
   filtro = { descricao: '', somenteEmAberto: true };
   /** Filtros avançados do painel (AND com busca rápida / chips). */
@@ -659,9 +685,15 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Carrega fuso de `app/gerenciamento/horario` para exibir/calcular entrada e saída. */
+  /** Fuso do pátio para exibir as datas. A tolerância só é buscada ao abrir a saída, que é onde ela é usada. */
   private carregarFusoPatio(): void {
-    this.garantirFusoPatio().subscribe();
+    this.estacionamentoConfig
+      .obterAtual()
+      .pipe(catchError(() => of(null)))
+      .subscribe((config) => {
+        const tz = config?.timeZoneId?.trim();
+        if (tz) this.timeZoneId.set(tz);
+      });
   }
 
   /**
@@ -735,12 +767,13 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Atualiza a lista e os totais dos chips. Paginação e ordenação só recarregam a lista. */
-  aposEntradaPelaCamera(): void {
-    this.buscar();
-    this.carregarMonitoramentoDoPatio();
+  /** Recarrega só o que a visão atual mostra: a portaria não exibe a lista de movimentos. */
+  atualizarTela(): void {
+    if (this.isPortariaView()) this.carregarMonitoramentoDoPatio();
+    else this.buscar();
   }
 
+  /** Atualiza a lista e os totais dos chips. Paginação e ordenação só recarregam a lista. */
   buscar(): void {
     this.carregarContagensChips();
     this.carregarLista();
@@ -1211,8 +1244,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
             titulo: retornar ? 'Retorno ao pátio' : 'Permanência suspensa',
             descricao: `Placa ${placa} - ${transportadora}`
           });
-          this.buscar();
-          this.carregarMonitoramentoDoPatio();
+          this.atualizarTela();
           if (this.saidaModalOpen()) {
             this.carregarVeiculosEmAbertoSaida();
           }
@@ -1948,22 +1980,10 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** KPIs só do evento SignalR `dashboard` / `dashboardAtualizado` (sem cálculo local). */
-  readonly entradasHoje = computed(() => {
-    const value = this.dashboardTempoReal()?.['entradasHoje'];
-    return typeof value === 'number' ? value : 0;
-  });
-
-  readonly saidasHoje = computed(() => {
-    const value = this.dashboardTempoReal()?.['saidasHoje'];
-    return typeof value === 'number' ? value : 0;
-  });
-
-  /** Contagens da portaria via GET `/api/EntradaSaida` (total da página). */
+  /** Contagens da portaria via GET `/api/EntradaSaida/resumo-portaria`. */
   readonly veiculosNoPatio = signal(0);
   readonly veiculosSuspensos = signal(0);
-  readonly veiculosAgendadosHoje = signal(0);
-  /** Série de 7 dias do relatório de movimentações. Sem histórico inventado. */
+  /** Série dos últimos 7 dias. Sem histórico inventado. */
   readonly kpiEntradas = signal<KpiTendencia>(KPI_TENDENCIA_VAZIA);
   readonly kpiSaidas = signal<KpiTendencia>(KPI_TENDENCIA_VAZIA);
   readonly kpiAgendados = signal<KpiTendencia>(KPI_TENDENCIA_VAZIA);
@@ -2017,8 +2037,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     }));
 
     const byId = new Map<string, (typeof locais)[number]>();
+    // A ação feita nesta tela já gerou o alerta, com a hora certa: não repete o mesmo pelo feed.
+    const chave = (a: { titulo: string; descricao: string }) => `${a.titulo}|${a.descricao}`;
+    const jaAvisados = new Set(locais.map(chave));
     for (const item of doFeed) {
-      byId.set(item.id, item);
+      if (!jaAvisados.has(chave(item))) byId.set(item.id, item);
     }
     for (const item of locais) {
       byId.set(item.id, item);
@@ -2265,8 +2288,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
             });
             this.toast.success('Entrada registrada com sucesso.');
             this.entradaModalOpen.set(false);
-            this.buscar();
-            this.carregarMonitoramentoDoPatio();
+            this.atualizarTela();
             this.limparRegistroRapido();
           },
           error: (err: ApiError) => {
@@ -2359,8 +2381,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       next: () => {
         this.processandoRegistroRapido.set(false);
         this.toast.success('Saída registrada com sucesso.');
-        this.buscar();
-        this.carregarMonitoramentoDoPatio();
+        this.atualizarTela();
         this.limparRegistroRapido();
       },
       error: (err: ApiError) => {
@@ -2767,7 +2788,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.toast.success(msg);
     this.permanenciaOpen.set(false);
     this.resetSaidaValorState();
-    this.buscar();
+    this.atualizarTela();
     const resumoId = this.resumoMovimentoId();
     if (resumoId) {
       const item = this.registros().find((r) => r.id === resumoId);
@@ -3649,7 +3670,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       this.monitoramentoHttpSeed.set([]);
       this.veiculosNoPatio.set(0);
       this.veiculosSuspensos.set(0);
-      this.veiculosAgendadosHoje.set(0);
       this.kpiEntradas.set(KPI_TENDENCIA_VAZIA);
       this.kpiSaidas.set(KPI_TENDENCIA_VAZIA);
       this.kpiAgendados.set(KPI_TENDENCIA_VAZIA);
@@ -3657,8 +3677,9 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     }
 
     const hoje = criarDataHoje();
+    this.monitoramentoCarregadoEm = Date.now();
     this.cancelarMonitoramentoPortaria$.next();
-    this.carregarKpisPortaria(hoje);
+    this.carregarKpisPortaria();
     this.entradaSaidaService
       .buscar({
         numeroPagina: 1,
@@ -3685,100 +3706,21 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** Totais da portaria: no pátio, suspensos e agendados na data de hoje. */
-  private carregarKpisPortaria(hoje: Date): void {
-    const estacionamentoId = this.estacionamentoIdDaSessao() ?? undefined;
-    const base = {
-      numeroPagina: 1,
-      tamanhoPagina: 1,
-      estacionamentoId
-    };
-    const contar = (filtro: EntradaSaidaFiltro) =>
-      this.entradaSaidaService.buscar(filtro).pipe(
-        map((paged) => paged.totalCount ?? 0),
-        catchError(() => of(0))
-      );
-    const dias = diasRetroativos(hoje, 7);
-    const inicio = dias[0];
-    const fim = dias[dias.length - 1];
-    const relatorio = (filtro: MovimentacaoRelatorioFiltro) =>
-      this.movimentacaoRelatorio.buscar(filtro).pipe(
-        catchError(() => of<MovimentacaoRelatorioOutput | null>(null))
-      );
-
-    forkJoin({
-      noPatio: contar({
-        ...base,
-        status: EntradaSaidaStatus.Entrada,
-        somenteEmAberto: true
-      }),
-      suspensos: contar({
-        ...base,
-        status: EntradaSaidaStatus.Suspenso,
-        somenteEmAberto: true
-      }),
-      agendados: contar({
-        ...base,
-        status: EntradaSaidaStatus.Agendado,
-        dataInicial: toIsoDateTimeStart(hoje),
-        dataFinal: toIsoDateTimeEnd(hoje)
-      }),
-      entradas: relatorio({
-        dataInicial: inicio,
-        dataFinal: fim,
-        limite: 1000,
-        estacionamentoId
-      }),
-      saidas: relatorio({
-        dataSaidaInicial: inicio,
-        dataSaidaFinal: fim,
-        limite: 1000,
-        estacionamentoId
-      })
-    })
+  /** Totais do pátio e tendência dos últimos 7 dias, contados no banco em uma chamada só. */
+  private carregarKpisPortaria(): void {
+    this.entradaSaidaService
+      .resumoPortaria()
       .pipe(takeUntil(this.cancelarMonitoramentoPortaria$))
-      .subscribe((totais) => {
-        this.veiculosNoPatio.set(totais.noPatio);
-        this.veiculosSuspensos.set(totais.suspensos);
-        this.veiculosAgendadosHoje.set(totais.agendados);
-
-        // Agendamento grava DataHoraEntrada com Status=Agendado, mas ainda não entrou no pátio.
-        const serieEntradas =
-          totais.entradas && !totais.entradas.truncado
-            ? contarPorDia(
-                totais.entradas.itens
-                  .filter((item) => this.contaComoEntradaReal(item.status))
-                  .map((item) => item.dataHoraEntrada),
-                dias
-              )
-            : [];
-        const serieSaidas =
-          totais.saidas && !totais.saidas.truncado
-            ? contarPorDia(
-                totais.saidas.itens.map((item) => item.dataHoraSaida),
-                dias
-              )
-            : [];
-        const serieAgendados =
-          totais.entradas && !totais.entradas.truncado
-            ? contarPorDia(
-                totais.entradas.itens
-                  .filter((item) => parseEntradaSaidaStatus(item.status) === EntradaSaidaStatus.Agendado)
-                  .map((item) => item.dataHoraEntrada),
-                dias
-              )
-            : [];
-
-        const entradasHoje = serieEntradas.length
-          ? serieEntradas[serieEntradas.length - 1]
-          : this.entradasHoje();
-        const saidasHoje = serieSaidas.length
-          ? serieSaidas[serieSaidas.length - 1]
-          : this.saidasHoje();
-
-        this.kpiEntradas.set(tendenciaDoDia(serieEntradas, entradasHoje));
-        this.kpiSaidas.set(tendenciaDoDia(serieSaidas, saidasHoje));
-        this.kpiAgendados.set(tendenciaDoDia(serieAgendados, totais.agendados));
+      .subscribe({
+        next: ({ noPatio, suspensos, dias }) => {
+          this.veiculosNoPatio.set(noPatio);
+          this.veiculosSuspensos.set(suspensos);
+          this.kpiEntradas.set(tendenciaDaSerie(dias.map((d) => d.entradas)));
+          this.kpiSaidas.set(tendenciaDaSerie(dias.map((d) => d.saidas)));
+          this.kpiAgendados.set(tendenciaDaSerie(dias.map((d) => d.agendados)));
+        },
+        // Mantém os últimos números: zerar faria parecer que o pátio esvaziou.
+        error: () => undefined
       });
   }
 

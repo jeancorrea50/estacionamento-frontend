@@ -3,7 +3,7 @@
     <p class="empty-msg">Sem permissão para visualizar Entrada/Saída.</p>
   } @else {
     @if (isPortariaView()) {
-    <section class="portaria-layout" aria-label="Operação de entrada e saída">
+    <section class="portaria-layout" [class.portaria-layout--sem-cameras]="!portariaCameras.cameras().length" aria-label="Operação de entrada e saída">
       <div class="portaria-layout__main">
         <header class="dashboard-card portaria-hero" aria-label="Entrada e Saída">
           <div class="portaria-hero__media" aria-hidden="true">
@@ -252,7 +252,7 @@
       </div>
 
       <aside class="portaria-layout__cameras dashboard-card dashboard-card--cameras" aria-label="Câmeras da Portaria">
-        <app-portaria-cameras [timeZoneId]="timeZoneId()" (entrou)="atualizarTela()" />
+        <app-portaria-cameras #portariaCameras [timeZoneId]="timeZoneId()" (entrou)="atualizarTela()" (semAgendamento)="abrirEntradaPelaCamera($event)" />
       </aside>
     </section>
   }
@@ -551,7 +551,11 @@
             <div>
               <h2 id="entradaModalTitle" class="es-modal__title">Registrar Entrada</h2>
               <p class="es-modal__subtitle">
-                Preencha os dados para registrar a entrada do veículo no pátio.
+                {{
+                  entradaPelaCamera()
+                    ? 'Placa lida pela câmera, sem agendamento. Complete os dados.'
+                    : 'Preencha os dados para registrar a entrada do veículo no pátio.'
+                }}
               </p>
             </div>
           </div>

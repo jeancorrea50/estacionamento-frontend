@@ -13,19 +13,12 @@
 }
 
 .ocr__head,
-.ocr-camera__head,
-.ocr-camera__rodape {
+.ocr-camera__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.ocr__acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .ocr__title {
@@ -139,16 +132,79 @@
   }
 }
 
-.ocr-ultima {
+.ocr-processo {
+  --tom: var(--primary);
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-left: 4px solid var(--tom);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tom) 12%, transparent);
+  color: var(--text);
+  font-size: 0.875rem;
+
+  &--vazio {
+    display: none;
+  }
+
+  &--ok {
+    --tom: #16a34a;
+  }
+
+  &--alerta {
+    --tom: #d97706;
+  }
 }
 
-.ocr-ultima__info {
-  font-size: 0.8125rem;
+.ocr-processo__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.ocr-processo__detalhe {
   color: var(--muted);
+}
+
+.ocr-processo__passos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: var(--muted);
+
+  li {
+    padding-top: 6px;
+    border-top: 3px solid var(--border);
+  }
+
+  .feito {
+    border-color: var(--tom);
+    color: var(--text);
+  }
+
+  .atual {
+    border-color: var(--tom);
+    color: var(--text);
+    animation: ocr-consultando 0.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ocr-consultando {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocr-processo__passos .atual {
+    animation: none;
+  }
 }
 
 .ocr-placa {
@@ -160,34 +216,4 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
-}
-
-.ocr-chave {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  font-size: 0.8125rem;
-  color: var(--text);
-  cursor: pointer;
-
-  @media (pointer: coarse) {
-    min-height: 44px;
-  }
-
-  input {
-    /* Zera o mínimo de 44px que o estilo global dá no celular; o toque vale no rótulo inteiro. */
-    min-width: 0;
-    min-height: 0;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    accent-color: var(--primary);
-    cursor: inherit;
-  }
-}
-
-.ocr-convite {
-  font-size: 0.8125rem;
-  color: var(--primary);
 }

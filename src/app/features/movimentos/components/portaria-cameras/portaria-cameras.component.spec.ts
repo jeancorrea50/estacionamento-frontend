@@ -1,4 +1,3 @@
-import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
@@ -11,11 +10,7 @@ import type { VisionCamera } from '../../../configuracoes/models/vision.models';
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
 import { VisionService } from '../../../configuracoes/services/vision.service';
 import { EntradaAgendadaAvisosService } from '../../services/entrada-agendada-avisos.service';
-import { CameraPreviewComponent } from '../camera-preview/camera-preview.component';
 import { PortariaCamerasComponent } from './portaria-cameras.component';
-
-@Component({ selector: 'app-camera-preview', standalone: true, template: 'WEBCAM' })
-class WebcamFalsa {}
 
 const camera = {
   id: 1,
@@ -30,7 +25,7 @@ const camera = {
 } as unknown as VisionCamera;
 
 describe('PortariaCamerasComponent', () => {
-  const api = { listarCameras: vi.fn(), alternarOcr: vi.fn() };
+  const api = { listarCameras: vi.fn() };
   const movimentos = { entrarPeloAgendamento: vi.fn() };
   const avisos = { confirmar: vi.fn(() => of(true)) };
   const toast = { error: vi.fn(), success: vi.fn() };
@@ -48,9 +43,6 @@ describe('PortariaCamerasComponent', () => {
         { provide: AuthService, useValue: { isAdmin: () => true } },
         { provide: SessionAccessService, useValue: { canAccessRoute: () => false } },
       ],
-    }).overrideComponent(PortariaCamerasComponent, {
-      remove: { imports: [CameraPreviewComponent] },
-      add: { imports: [WebcamFalsa] },
     });
     const f = TestBed.createComponent(PortariaCamerasComponent);
     f.detectChanges();
@@ -61,28 +53,25 @@ describe('PortariaCamerasComponent', () => {
 
   const texto = (f: { nativeElement: HTMLElement }) => f.nativeElement.textContent ?? '';
 
-  it('sem câmera configurada ou sem acesso, mantém a webcam como antes', async () => {
-    expect(texto(await criar([]))).toContain('WEBCAM');
+  it('sem câmera configurada ou sem acesso, não mostra nada', async () => {
+    expect((await criar([])).nativeElement.children.length).toBe(0);
     TestBed.resetTestingModule();
-    const f = await criar(new Error('403'));
-    expect(texto(f)).toContain('WEBCAM');
-    expect(texto(f)).not.toContain('Leitura de placas');
+    expect((await criar(new Error('403'))).nativeElement.children.length).toBe(0);
   });
 
-  it('com câmera configurada, não liga a webcam sozinha', async () => {
-    const f = await criar([camera]);
-    expect(texto(f)).toContain('Lendo placas');
-    expect(texto(f)).not.toContain('WEBCAM');
-    expect(f.nativeElement.querySelector('.ocr-camera__video img').src).toBe(camera.videoUrl);
-  });
-
-  it('cada câmera abre os próprios registros, e a busca abre todas', async () => {
+  it('com câmera configurada, mostra só o vídeo e os registros dela', async () => {
     const f = await criar([camera, { ...camera, id: 2, descricao: 'Pista 2' }]);
     const abrir = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({} as never);
+    expect(texto(f)).toContain('Lendo placas');
+    expect(f.nativeElement.querySelector('.ocr-camera__video img').src).toBe(camera.videoUrl);
+    expect(f.nativeElement.querySelector('input')).toBeNull();
     const botoes = [...f.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
-    botoes.filter((b) => b.textContent?.includes('Últimos registros'))[1].click();
-    botoes.find((b) => b.textContent?.includes('Buscar placa'))!.click();
-    expect(abrir.mock.calls.map((c) => (c[1]!.data as { cameraId: number | null }).cameraId)).toEqual([2, null]);
+    expect(botoes.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Ver últimos registros da câmera Pista 1',
+      'Ver últimos registros da câmera Pista 2',
+    ]);
+    botoes[1].click();
+    expect((abrir.mock.calls[0][1]!.data as { cameraId: number }).cameraId).toBe(2);
   });
 
   it('consulta mais devagar quando não há o que acompanhar', async () => {
@@ -111,14 +100,6 @@ describe('PortariaCamerasComponent', () => {
     f.nativeElement.querySelector('.ocr-camera__video img').dispatchEvent(new Event('error'));
     f.detectChanges();
     expect(texto(f)).toContain('abre só no computador da portaria');
-  });
-
-  it('recusa ao desligar a leitura mostra o motivo e mantém ligada', async () => {
-    const f = await criar([camera]);
-    api.alternarOcr.mockReturnValue(throwError(() => ({ message: 'Sem permissão.' })));
-    f.componentInstance.alternarOcr(camera);
-    expect(toast.error).toHaveBeenCalledWith('Sem permissão.');
-    expect(f.componentInstance.cameras()[0].ocrAtivo).toBe(true);
   });
 
   describe('veículo agendado', () => {
@@ -176,17 +157,57 @@ describe('PortariaCamerasComponent', () => {
       expect(toast.success).not.toHaveBeenCalled();
 
       api.listarCameras.mockReturnValue(of([comLeitura(2)]));
-      f.componentInstance.vinculada();
-      f.componentInstance.vinculada();
+      f.componentInstance.acompanhar({ cameraId: 1, placa: 'ABC1D23', etapa: 'registrada' });
+      f.componentInstance.acompanhar({ cameraId: 1, placa: 'ABC1D23', etapa: 'registrada' });
       expect(entrou).toHaveBeenCalledOnce();
       expect(toast.success).toHaveBeenCalledOnce();
     });
   });
 
-  it('mostra a hora UTC no fuso do pátio, com ou sem Z', async () => {
-    const f = await criar([]);
-    f.componentRef.setInput('timeZoneId', 'America/Cuiaba');
-    expect(f.componentInstance.hora('2026-12-24T15:00:00')).toContain('11:00:00');
-    expect(f.componentInstance.hora('2026-12-24T15:00:00Z')).toContain('11:00:00');
+  describe('placa lida', () => {
+    const com = (id: number, situacao: number, placa = 'ABC1D23', sentido = 1) =>
+      ({ ...camera, sentido, ultimaLeitura: { id, placa, situacao, sentido, placaCadastro: null, dataHoraUtc: '2026-12-28T15:00:00' } }) as unknown as VisionCamera;
+
+    async function abrir() {
+      const f = await criar([com(1, 1)]);
+      const abriu = vi.fn();
+      f.componentInstance.semAgendamento.subscribe(abriu);
+      const chegar = (c: VisionCamera) => {
+        api.listarCameras.mockReturnValue(of([c]));
+        f.componentInstance.acompanhar({ cameraId: 1, placa: c.ultimaLeitura!.placa, etapa: 'registrada' });
+        f.detectChanges();
+      };
+      return { f, abriu, chegar };
+    }
+
+    it('mostra o passo a passo e abre a entrada de quem não tem agendamento, uma vez só', async () => {
+      const { f, abriu, chegar } = await abrir();
+      expect(abriu).not.toHaveBeenCalled(); // leitura antiga, de antes de abrir a tela
+
+      f.componentInstance.acompanhar({ cameraId: 1, placa: 'XYZ9A88', etapa: 'lida' });
+      f.detectChanges();
+      expect(texto(f)).toContain('Consultando o agendamento');
+
+      chegar(com(2, 1, 'XYZ9A88'));
+      expect(texto(f)).toContain('Sem agendamento');
+      chegar(com(3, 1, 'XYZ9A88'));
+      expect(abriu.mock.calls).toEqual([['XYZ9A88']]);
+
+      // O operador pode abrir de novo quando quiser.
+      f.nativeElement.querySelector('.ocr-processo button').click();
+      expect(abriu).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['agendado', 3, 1, 'Tem agendamento'],
+      ['no pátio', 4, 1, 'Já está no pátio'],
+      ['entrada automática', 6, 1, 'Entrada registrada'],
+      ['saída sem entrada', 5, 2, 'Saída sem entrada'],
+    ])('%s mostra o resultado sem abrir a entrada', async (_, situacao, sentido, titulo) => {
+      const { f, abriu, chegar } = await abrir();
+      chegar(com(2, situacao, 'XYZ9A88', sentido));
+      expect(texto(f)).toContain(titulo);
+      expect(abriu).not.toHaveBeenCalled();
+    });
   });
 });

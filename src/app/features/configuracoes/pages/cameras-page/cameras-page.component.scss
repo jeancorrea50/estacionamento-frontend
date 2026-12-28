@@ -113,6 +113,10 @@
   font-weight: 600;
 }
 
+.cam-lista__acoes {
+  align-items: center;
+}
+
 .cam-lista__acoes,
 .cam-fontes,
 .cam-form__acoes {
@@ -178,6 +182,28 @@
     height: 18px;
     accent-color: var(--primary);
   }
+}
+
+.cam-marcar--lista {
+  margin-right: 4px;
+  cursor: pointer;
+
+  @media (pointer: coarse) {
+    min-height: 44px;
+  }
+
+  input {
+    /* Zera o mínimo de 44px que o estilo global dá no celular; o toque vale no rótulo inteiro. */
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    cursor: inherit;
+  }
+}
+
+.cam-lista__vinculo {
+  flex: 1 1 100%;
+  min-width: 0;
 }
 
 .cam-area {

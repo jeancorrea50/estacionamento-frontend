@@ -39,6 +39,22 @@ describe('FilaLeituras', () => {
     expect(a).toBe(b);
   });
 
+  it('informa o andamento, sem repetir quando só falta a foto', async () => {
+    const etapas: string[] = [];
+    fila = new FilaLeituras(api as unknown as VisionService, (a) => etapas.push(`${a.placa}:${a.etapa}`));
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('CORS')));
+    api.registrarLeitura.mockReturnValueOnce(throwError(() => ({ status: 0 })));
+    api.registrarLeitura.mockReturnValue(of({ uploadUrl: 'https://foto' }));
+    fila.adicionar(1, passagem('ABC1D23'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(etapas).toEqual(['ABC1D23:lida', 'ABC1D23:semInternet', 'ABC1D23:registrada']);
+
+    api.registrarLeitura.mockReturnValue(throwError(() => ({ status: 403 })));
+    fila.adicionar(1, passagem('XYZ9999'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(etapas.slice(3)).toEqual(['XYZ9999:lida', 'XYZ9999:recusada']);
+  });
+
   it('foto que não sobe não segura a próxima placa e é abandonada após três tentativas', async () => {
     const envio = vi.fn().mockRejectedValue(new TypeError('CORS'));
     vi.stubGlobal('fetch', envio);

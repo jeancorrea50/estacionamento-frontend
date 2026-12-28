@@ -579,4 +579,16 @@ describe('MovimentosPageComponent', () => {
     });
     expect(suspensas()).toHaveLength(1);
   });
+
+  it('placa lida sem agendamento abre a entrada preenchida e não troca a que já está aberta', () => {
+    const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
+    TestBed.tick();
+    c.abrirEntradaPelaCamera('QTP3B77');
+    expect(c.entradaModalOpen()).toBe(true);
+    expect(c.entradaPelaCamera()).toBe(true);
+    const placa = () => c.registroRapido.placa.replace('-', '');
+    expect(placa()).toBe('QTP3B77');
+    c.abrirEntradaPelaCamera('SDF6E12');
+    expect(placa()).toBe('QTP3B77');
+  });
 });

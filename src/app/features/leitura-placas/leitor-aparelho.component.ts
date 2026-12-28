@@ -6,6 +6,7 @@ import {
   OnInit,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -13,7 +14,7 @@ import {
 import type { VisionCamera } from '../configuracoes/models/vision.models';
 import { VisionService } from '../configuracoes/services/vision.service';
 import { abrirCamera, camerasDoAparelho, mensagemErroCamera, pararCamera } from './aparelho';
-import { FilaLeituras } from './fila-leituras';
+import { FilaLeituras, type AndamentoLeitura } from './fila-leituras';
 import type { PedidoLeitor, RespostaLeitor } from './leitor.models';
 
 const INTERVALO_QUADRO_MS = 250;
@@ -95,7 +96,9 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
   readonly camera = input.required<VisionCamera>();
   readonly mensagem = signal('Abrindo a câmera...');
   readonly falhou = signal(false);
-  readonly fila = new FilaLeituras(this.api);
+  /** Cada passo da placa lida aqui, do quadro da câmera até o registro. */
+  readonly andamento = output<AndamentoLeitura>();
+  readonly fila = new FilaLeituras(this.api, (a) => this.andamento.emit(a));
 
   private worker: Worker | null = null;
   private stream: MediaStream | null = null;

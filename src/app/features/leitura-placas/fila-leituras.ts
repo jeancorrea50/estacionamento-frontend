@@ -7,6 +7,15 @@ const ESPERA_MS = 10_000;
 const MAXIMO = 200;
 const TENTATIVAS_FOTO = 3;
 
+/** Andamento de cada placa lida neste aparelho, para a tela mostrar. */
+export type EtapaLeitura = 'lida' | 'semInternet' | 'registrada' | 'recusada';
+
+export interface AndamentoLeitura {
+  cameraId: number;
+  placa: string;
+  etapa: EtapaLeitura;
+}
+
 interface Item extends Passagem<Blob> {
   eventoId: string;
   cameraId: number;
@@ -24,7 +33,10 @@ export class FilaLeituras {
   private enviando = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly api: VisionService) {}
+  constructor(
+    private readonly api: VisionService,
+    private readonly aoAndar: (a: AndamentoLeitura) => void = () => undefined,
+  ) {}
 
   adicionar(cameraId: number, passagem: Passagem<Blob>): void {
     this.itens.push({
@@ -36,6 +48,7 @@ export class FilaLeituras {
     });
     // Lotou sem internet: descarta a mais antiga.
     if (this.itens.length > MAXIMO) this.itens.shift();
+    this.aoAndar({ cameraId, placa: passagem.placa, etapa: 'lida' });
     void this.enviar();
   }
 
@@ -75,6 +88,7 @@ export class FilaLeituras {
           dataHora: new Date(item.instante).toISOString(),
         }),
       );
+      if (!item.registrada) this.avisar(item, 'registrada');
       if (!uploadUrl) return true;
       if (!item.registrada) {
         item.registrada = true;
@@ -91,8 +105,15 @@ export class FilaLeituras {
       await firstValueFrom(this.api.confirmarFoto(item.cameraId, item.eventoId));
       return true;
     } catch (e) {
-      if ([400, 403, 404].includes((e as { status?: number }).status ?? 0)) return true;
+      const recusada = [400, 403, 404].includes((e as { status?: number }).status ?? 0);
+      // Depois de registrada só falta a foto, e isso não muda o resultado da leitura.
+      if (!item.registrada) this.avisar(item, recusada ? 'recusada' : 'semInternet');
+      if (recusada) return true;
       throw e;
     }
+  }
+
+  private avisar({ cameraId, placa }: Item, etapa: EtapaLeitura): void {
+    this.aoAndar({ cameraId, placa, etapa });
   }
 }

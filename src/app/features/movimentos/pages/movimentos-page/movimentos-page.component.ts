@@ -571,6 +571,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   /** Modal portaria: registrar entrada. */
   readonly entradaModalOpen = signal(false);
+  readonly entradaPelaCamera = signal(false);
   /** Modal portaria: lista de veículos em aberto para saída. */
   readonly saidaModalOpen = signal(false);
   readonly saidaModalLoading = signal(false);
@@ -2114,7 +2115,22 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   abrirModalEntrada(): void {
     if (!this.canGravar || this.processandoRegistroRapido()) return;
     this.limparRegistroRapido();
+    this.entradaPelaCamera.set(false);
     this.entradaModalOpen.set(true);
+  }
+
+  /** Placa lida sem agendamento. Não interrompe outra janela aberta: a placa continua no painel, com o botão. */
+  abrirEntradaPelaCamera(placa: string): void {
+    const ocupado =
+      this.entradaModalOpen() ||
+      this.saidaModalOpen() ||
+      this.permanenciaOpen() ||
+      this.dialog.openDialogs.length > 0;
+    if (ocupado) return;
+    this.abrirModalEntrada();
+    if (!this.entradaModalOpen()) return;
+    this.entradaPelaCamera.set(true);
+    this.onRegistroRapidoPlacaInput(placa);
   }
 
   fecharModalEntrada(): void {

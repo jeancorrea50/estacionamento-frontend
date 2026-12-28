@@ -137,6 +137,15 @@
   align-items: start;
 }
 
+/* Sem câmera configurada, a coluna principal usa a largura toda. */
+.portaria-layout--sem-cameras {
+  grid-template-columns: minmax(0, 1fr);
+
+  .portaria-layout__cameras {
+    display: none;
+  }
+}
+
 .portaria-layout__main {
   display: flex;
   flex-direction: column;

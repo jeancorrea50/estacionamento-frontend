@@ -1,0 +1,86 @@
+@let t = tela();
+<div class="pl" [class]="'pl--' + (t?.tom ?? 'info')" [attr.aria-busy]="!t && !falha()">
+  <header class="pl__topo">
+    <span class="material-symbols-outlined" aria-hidden="true">{{ t?.icone ?? 'photo_camera' }}</span>
+    <h2 id="placaLidaTitulo">{{ t?.titulo ?? 'Placa lida' }}</h2>
+    <button type="button" class="pl__fechar" aria-label="Fechar sem registrar" (click)="fechar()">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  <div class="pl__corpo">
+    <div class="pl__id">
+      <div class="pl__foto">
+        @if (foto(); as url) {
+          <img [src]="url" [alt]="'Foto da placa ' + placa" (error)="foto.set(null)" />
+        } @else {
+          <span>{{ buscandoFoto() ? 'Buscando foto...' : 'Sem foto' }}</span>
+        }
+      </div>
+      <div class="pl__dados">
+        <span class="pl__placa">{{ placa }}</span>
+        @if (t) {
+          <p>{{ t.resumo }}</p>
+        }
+        @if (placaCadastro) {
+          <p>No cadastro: {{ placaCadastro }}</p>
+        }
+      </div>
+    </div>
+
+    @if (falha(); as mensagem) {
+      <p class="pl__erro" role="alert">{{ mensagem }}</p>
+      <button type="button" class="pl__opcao pl__opcao--principal" (click)="carregar()">
+        <strong>Tentar de novo</strong>
+      </button>
+      <button type="button" class="pl__opcao" (click)="fechar()"><strong>Decidir depois</strong></button>
+    } @else if (!t) {
+      <p class="pl__consulta" role="status">Consultando...</p>
+    } @else {
+      @if (t.nota) {
+        <p class="pl__nota">{{ t.nota }}</p>
+      }
+      @for (aviso of t.avisos; track $index) {
+        @let ciente = cientes().has($index);
+        <button
+          type="button"
+          class="pl__aviso"
+          [attr.aria-pressed]="ciente"
+          [disabled]="registrando()"
+          (click)="alternarCiente($index)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">{{ ciente ? 'check_circle' : 'touch_app' }}</span>
+          <span class="pl__aviso-texto">{{ aviso }}</span>
+          <small>{{ ciente ? 'Ciente' : 'Tocar' }}</small>
+        </button>
+      }
+
+      @for (o of t.opcoes; track o.titulo; let primeira = $first) {
+        <button
+          type="button"
+          class="pl__opcao"
+          [class.pl__opcao--principal]="primeira && o.acao !== 'depois'"
+          [class.pl__opcao--liberada]="o.acao === 'darEntrada' && faltam() === 0"
+          [disabled]="registrando()"
+          (click)="escolher(o)"
+        >
+          <strong>{{ tituloOpcao(o) }}</strong>
+          <span>{{ o.efeito }}</span>
+        </button>
+      }
+      <p class="pl__erro" role="alert">{{ erro() }}</p>
+
+      @if (t.passos.length) {
+        <details class="pl__detalhes">
+          <summary>Ver detalhes</summary>
+          <ol>
+            @for (passo of t.passos; track passo) {
+              <li>{{ passo }}</li>
+            }
+          </ol>
+          <p>{{ t.detalhe }}</p>
+        </details>
+      }
+    }
+  </div>
+</div>

@@ -1,4 +1,5 @@
 import { SentidoCamera, SituacaoLeitura, type LeituraPlaca } from '../../../configuracoes/models/vision.models';
+import type { CasoPlaca } from '../placa-lida-dialog/placa-lida.util';
 
 export interface ProcessoLeitura {
   placa: string;
@@ -6,8 +7,10 @@ export interface ProcessoLeitura {
   detalhe: string;
   tom: 'info' | 'ok' | 'alerta';
   concluido: boolean;
-  /** Sem agendamento na entrada: placa para abrir a janela de Entrada. */
-  placaEntrada?: string;
+  /** Leitura que o operador pode decidir pelo próprio painel. */
+  leitura?: LeituraPlaca;
+  /** Quando a leitura sozinha não diz a situação (permanência suspensa). */
+  caso?: CasoPlaca;
 }
 
 type Texto = Pick<ProcessoLeitura, 'titulo' | 'detalhe' | 'tom'>;
@@ -26,19 +29,18 @@ export function resultadoLeitura(l: LeituraPlaca): ProcessoLeitura {
     case SituacaoLeitura.EntradaAutomatica:
       return { ...base, tom: 'ok', titulo: 'Entrada registrada', detalhe: 'Agendado para este horário. A câmera registrou a entrada.' };
     case SituacaoLeitura.Agendado:
-      return { ...base, tom: 'info', titulo: 'Tem agendamento', detalhe: entrada ? 'Confira o aviso no início deste painel para dar a entrada.' : 'O veículo ainda não deu entrada.' };
+      return { ...base, tom: 'info', titulo: 'Tem agendamento', detalhe: entrada ? 'Decida no aviso do início deste painel.' : 'O veículo ainda não deu entrada.', leitura: entrada ? undefined : l };
     case SituacaoLeitura.NoPatio:
-      return { ...base, tom: 'ok', titulo: 'Já está no pátio', detalhe: entrada ? 'A entrada deste veículo já foi registrada.' : 'Registre a saída pelo botão Saída.' };
+      return { ...base, tom: 'ok', titulo: 'Já está no pátio', detalhe: entrada ? 'A entrada deste veículo já foi registrada.' : 'Escolha se ele vai sair ou suspender.', leitura: entrada ? undefined : l };
     default:
       if (!entrada)
-        return { ...base, tom: 'alerta', titulo: 'Saída sem entrada', detalhe: 'Não há entrada registrada para esta placa.' };
+        return { ...base, tom: 'alerta', titulo: 'Saída sem entrada', detalhe: 'Não há entrada registrada para esta placa.', leitura: l };
       return {
         ...base,
         tom: 'alerta',
         titulo: 'Sem agendamento',
-        detalhe: l.situacao === SituacaoLeitura.VeiculoCadastrado ? 'Veículo cadastrado. Registre a entrada.' : 'Veículo sem cadastro. Registre a entrada.',
-        // O cadastro pode estar no padrão antigo da mesma placa.
-        placaEntrada: l.placaCadastro ?? l.placa,
+        detalhe: l.situacao === SituacaoLeitura.VeiculoCadastrado ? 'Veículo cadastrado.' : 'Veículo sem cadastro.',
+        leitura: l,
       };
   }
 }

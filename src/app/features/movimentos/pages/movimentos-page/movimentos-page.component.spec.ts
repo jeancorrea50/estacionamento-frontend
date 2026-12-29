@@ -15,6 +15,7 @@ import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
 import { PortariaAlertasStore } from '../../services/portaria-alertas.store';
 import { MovimentoService } from '../../entrada-saida/movimento.service';
 import { EntradaSaidaStatus } from '../../models/entrada-saida.models';
+import type { DecisaoPlaca } from '../../components/placa-lida-dialog/placa-lida.util';
 import { MovimentosPageComponent } from './movimentos-page.component';
 
 describe('MovimentosPageComponent', () => {
@@ -590,5 +591,26 @@ describe('MovimentosPageComponent', () => {
     expect(placa()).toBe('QTP3B77');
     c.abrirEntradaPelaCamera('SDF6E12');
     expect(placa()).toBe('QTP3B77');
+  });
+
+  it('a escolha feita na placa lida segue o mesmo fluxo dos botões da tela', () => {
+    const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
+    TestBed.tick();
+    const saida = vi.spyOn(c, 'abrirPermanencia').mockImplementation(() => undefined);
+    const suspensao = vi.spyOn(c, 'executarSuspensaoOuRetorno').mockImplementation(() => undefined);
+    const decidir = (acao: DecisaoPlaca['acao'], suspenso = false) =>
+      c.executarDecisaoPlaca({ acao, placa: 'QTP3B77', entradaSaidaId: 7, suspenso });
+
+    decidir('registrarSaida');
+    expect(saida).toHaveBeenCalledWith(expect.objectContaining({ id: 7, placaVeiculo: 'QTP3B77' }), 'finalizar');
+    decidir('suspender');
+    decidir('retornar', true);
+    expect(suspensao.mock.calls.map(([m]) => m.status)).toEqual([EntradaSaidaStatus.Entrada, EntradaSaidaStatus.Suspenso]);
+    decidir('procurarPatio');
+    expect(c.saidaModalOpen()).toBe(true);
+    c.fecharModalSaida();
+    decidir('corrigirPlaca');
+    expect(c.entradaModalOpen()).toBe(true);
+    expect(c.registroRapido.placa).toBe('');
   });
 });

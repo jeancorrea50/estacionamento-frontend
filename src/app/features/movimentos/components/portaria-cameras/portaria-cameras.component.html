@@ -28,21 +28,16 @@
               <span>Motorista: {{ p.motorista || 'não informado' }}</span>
               <span>Transportadora: {{ p.transportadora || 'não informada' }}</span>
             </div>
-            <button
-              type="button"
-              class="btn btn--primary"
-              [disabled]="registrandoId() !== null"
-              [attr.aria-label]="(antecipado(p) ? 'Dar entrada antecipada: ' : 'Dar entrada: ') + p.placa"
-              (click)="darEntrada(p)"
-            >
-              {{
-                registrandoId() === p.entradaSaidaId
-                  ? 'Registrando...'
-                  : antecipado(p)
-                    ? 'Dar entrada antecipada'
-                    : 'Dar entrada'
-              }}
-            </button>
+            @if (podeDecidir()) {
+              <button
+                type="button"
+                class="btn btn--primary"
+                [attr.aria-label]="'O que fazer com a placa ' + p.placa"
+                (click)="decidirPendente(p)"
+              >
+                O que fazer
+              </button>
+            }
           </li>
         }
       </ul>
@@ -109,10 +104,8 @@
               <li [class.feito]="pr.concluido">Resultado</li>
             </ol>
             <span class="ocr-processo__detalhe">{{ pr.detalhe }}</span>
-            @if (pr.placaEntrada; as placa) {
-              <button type="button" class="btn btn--primary" (click)="semAgendamento.emit(placa)">
-                Registrar entrada
-              </button>
+            @if (podeDecidir() && pr.leitura; as leitura) {
+              <button type="button" class="btn btn--primary" (click)="decidirLeitura(leitura, pr.caso)">O que fazer</button>
             }
           }
         </div>

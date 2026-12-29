@@ -28,7 +28,7 @@ export class EntradaAgendadaAvisosService {
       switchMap((previa) => {
         if (previa.impedimento) return this.mostrarImpedimento(previa.impedimento);
         const avisos = previa.avisos.length ? previa.avisos : noHorario ? [noHorario] : [];
-        return avisos.length ? this.mostrarAvisos(avisos) : of(true);
+        return avisos.length ? this.mostrarAvisos(avisos, previa.resumo) : of(true);
       }),
       catchError((err: unknown) => {
         this.toast.error(mensagemErroApi(err, 'Não foi possível verificar o agendamento.'));
@@ -37,11 +37,11 @@ export class EntradaAgendadaAvisosService {
     );
   }
 
-  private mostrarAvisos(avisos: string[]): Observable<boolean> {
+  private mostrarAvisos(avisos: string[], resumo?: string | null): Observable<boolean> {
     return range(0, avisos.length).pipe(
       concatMap((i) =>
         abrirConfirmacaoCadastro(this.dialog, {
-          titulo: avisos.length > 1 ? `Aviso ${i + 1} de ${avisos.length}` : 'Confirmar entrada',
+          titulo: [resumo, avisos.length > 1 ? `aviso ${i + 1} de ${avisos.length}` : 'confirmar entrada'].filter(Boolean).join(': '),
           mensagem: avisos[i],
           confirmLabel: i === avisos.length - 1 ? 'Dar entrada' : 'Entendi, continuar',
           confirmColor: 'primary',

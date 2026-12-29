@@ -291,6 +291,8 @@ export interface ValorEstacionamentoResponse {
 /** `GET /api/Agendamento/{id}/entrada-portaria`. */
 export interface EntradaAgendadaPrevia {
   horario: number;
+  /** Quanto a chegada difere do agendado, ex.: "Chegou 1 dia antes". */
+  resumo?: string | null;
   /** Avisos para confirmar um a um; vazio = está no horário. */
   avisos: string[];
   /** Por que a entrada não pode ser liberada agora. */

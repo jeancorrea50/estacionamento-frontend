@@ -35,6 +35,7 @@ import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import { ApiError } from '../../../../core/api/models';
+import type { DecisaoPlaca } from '../../components/placa-lida-dialog/placa-lida.util';
 import { PortariaCamerasComponent } from '../../components/portaria-cameras/portaria-cameras.component';
 import {
   SaidaPagamentoDialogComponent,
@@ -2143,14 +2144,43 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.entradaModalOpen.set(true);
   }
 
-  /** Placa lida sem agendamento. Não interrompe outra janela aberta: a placa continua no painel, com o botão. */
+  /** O que o operador escolheu no modal da placa lida: usa os mesmos fluxos dos botões da tela. */
+  executarDecisaoPlaca({ acao, placa, entradaSaidaId, suspenso }: DecisaoPlaca): void {
+    const movimento: EntradaSaidaSearchOutput = {
+      id: entradaSaidaId ?? 0,
+      descricao: '',
+      motoristaId: 0,
+      nomeMotorista: '',
+      transportadoraId: 0,
+      nomeTransportadora: '',
+      veiculoId: 0,
+      placaVeiculo: placa,
+      dataHoraEntrada: '',
+      dataHoraSaida: null,
+      status: suspenso ? EntradaSaidaStatus.Suspenso : EntradaSaidaStatus.Entrada
+    };
+    switch (acao) {
+      case 'registrarEntrada':
+        this.abrirEntradaPelaCamera(placa);
+        return;
+      case 'corrigirPlaca':
+        this.abrirModalEntrada();
+        return;
+      case 'procurarPatio':
+        this.abrirModalSaida();
+        return;
+      case 'registrarSaida':
+        this.abrirPermanencia(movimento, 'finalizar');
+        return;
+      case 'suspender':
+      case 'retornar':
+        this.executarSuspensaoOuRetorno(movimento);
+    }
+  }
+
+  /** Placa lida sem agendamento. Não troca a que já está sendo registrada. */
   abrirEntradaPelaCamera(placa: string): void {
-    const ocupado =
-      this.entradaModalOpen() ||
-      this.saidaModalOpen() ||
-      this.permanenciaOpen() ||
-      this.dialog.openDialogs.length > 0;
-    if (ocupado) return;
+    if (this.entradaModalOpen()) return;
     this.abrirModalEntrada();
     if (!this.entradaModalOpen()) return;
     this.entradaPelaCamera.set(true);

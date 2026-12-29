@@ -483,6 +483,7 @@
 // Celular: menu · nome do pátio ··· avisos · avatar
 @media (max-width: 768px) {
   .tb {
+    position: relative; // referência do painel de notificações
     gap: 4px;
     padding: 0 8px;
     height: 56px;

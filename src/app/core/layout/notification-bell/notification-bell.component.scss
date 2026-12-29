@@ -243,3 +243,16 @@
   font-weight: 600;
   color: var(--primary, #5b7cff);
 }
+
+/* Celular: o avatar fica à direita do sino; preso ao sino, o painel sairia pela esquerda da tela.
+   Aqui ele se posiciona pela barra superior (.tb), que ocupa a largura toda. */
+@media (max-width: 768px) {
+  .notif-bell {
+    position: static;
+  }
+
+  .notif-panel {
+    top: calc(100% + 4px);
+    right: 12px;
+  }
+}

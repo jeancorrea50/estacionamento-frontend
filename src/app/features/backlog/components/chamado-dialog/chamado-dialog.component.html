@@ -1,0 +1,186 @@
+<div class="ch">
+  <header class="ch__topo">
+    <h2 id="chamadoTitulo">#{{ id() }} {{ c()?.titulo }}</h2>
+    <button type="button" class="ch__icone" aria-label="Fechar" (click)="fechar()">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  @if (c(); as d) {
+    <div class="ch__corpo">
+      <div class="ch__principal">
+        <p class="ch__resumo">
+          {{ rotulos()!.tipo }} · {{ rotulos()!.ambiente }} · Prioridade
+          {{ rotulos()!.prioridade }} · {{ rotulos()!.situacao }} há
+          {{ duracao(d.horasNaSituacao) }}
+          @if (d.atrasado) {
+            <strong class="ch__atraso">· Atrasado</strong>
+          }
+        </p>
+        @if (d.duplicadoDeId; as original) {
+          <p class="ch__resumo">
+            Repetição do
+            @if (d.podeGerenciar) {
+              <button type="button" class="ch__link" (click)="abrirOriginal(original)">
+                #{{ original }}
+              </button>
+            } @else {
+              #{{ original }}
+            }
+          </p>
+        }
+
+        <div class="ch__texto" [innerHTML]="html()"></div>
+
+        @if (d.anexos.length) {
+          <ul class="ch__midias">
+            @for (a of d.anexos; track a.id) {
+              <li>
+                @if (!a.url) {
+                  <span>{{ a.nome }} (indisponível)</span>
+                } @else if (ehVideo(a.contentType)) {
+                  <video [src]="a.url" controls preload="metadata"></video>
+                } @else {
+                  <a [href]="a.url" target="_blank" rel="noopener noreferrer">
+                    <img [src]="a.url" [alt]="a.nome" loading="lazy" />
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (d.payload) {
+          <details>
+            <summary>Payload</summary>
+            <pre tabindex="0">{{ d.payload }}</pre>
+          </details>
+        }
+        @if (d.contextoJson) {
+          <details>
+            <summary>Dados técnicos</summary>
+            <pre tabindex="0">{{ d.contextoJson }}</pre>
+          </details>
+        }
+
+        <section aria-labelledby="chHistorico">
+          <h3 id="chHistorico">Histórico</h3>
+          <ol class="ch__eventos">
+            @for (e of d.eventos; track $index) {
+              <li [class.is-comentario]="e.comentario">
+                <small>{{ e.usuarioNome }} · {{ e.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}</small>
+                <p>{{ e.texto }}</p>
+              </li>
+            }
+          </ol>
+          <form class="ch__comentar" (ngSubmit)="comentar()">
+            <textarea
+              name="comentario"
+              rows="2"
+              maxlength="2000"
+              aria-label="Comentário"
+              placeholder="Escreva um comentário"
+              [(ngModel)]="comentario"
+            ></textarea>
+            <button type="submit" class="ch__btn" [disabled]="salvando() || !comentario.trim()">
+              Comentar
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <aside class="ch__lado">
+        <dl>
+          <dt>Tela</dt>
+          <dd>{{ d.telaNome ?? 'Geral' }}</dd>
+          <dt>Estacionamento</dt>
+          <dd>{{ d.estacionamentoNome ?? 'Nenhum na sessão' }}</dd>
+          <dt>Aberto por</dt>
+          <dd>{{ d.usuarioNome }}, {{ d.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          @if (!d.podeGerenciar) {
+            <dt>Prazo previsto</dt>
+            <dd>{{ (d.prazo | date: 'dd/MM/yyyy') ?? 'A definir' }}</dd>
+          }
+          @if (d.qtdDuplicados) {
+            <dt>Repetições</dt>
+            <dd>{{ d.qtdDuplicados }}</dd>
+          }
+        </dl>
+
+        @if (d.podeGerenciar) {
+          <form class="ch__form" (ngSubmit)="mover()">
+            <label
+              >Situação
+              <select name="status" [(ngModel)]="status">
+                @for (s of situacoes; track s.valor) {
+                  <option [ngValue]="s.valor">{{ s.rotulo }}</option>
+                }
+              </select>
+            </label>
+            @if (status !== d.status) {
+              <label
+                >{{ status === Recusado ? 'Motivo da recusa' : 'Observação (opcional)' }}
+                <textarea name="motivo" rows="2" maxlength="2000" [(ngModel)]="motivo"></textarea>
+              </label>
+            }
+            <button type="submit" class="ch__btn" [disabled]="salvando() || status === d.status">
+              Mudar situação
+            </button>
+          </form>
+
+          <form class="ch__form" (ngSubmit)="salvarTriagem()">
+            <label
+              >Prioridade
+              <select name="prioridade" [(ngModel)]="prioridade">
+                @for (p of prioridades; track p.valor) {
+                  <option [ngValue]="p.valor">{{ p.rotulo }}</option>
+                }
+              </select>
+            </label>
+            <label
+              >Responsável <input name="responsavel" maxlength="150" [(ngModel)]="responsavel"
+            /></label>
+            <label
+              >Estimativa (horas)
+              <input
+                name="estimativa"
+                type="number"
+                min="0"
+                max="9999"
+                step="0.5"
+                [(ngModel)]="estimativa"
+              />
+            </label>
+            <label>Prazo <app-campo-data rotulo="Prazo" name="prazo" [(ngModel)]="prazo" /></label>
+            <button type="submit" class="ch__btn" [disabled]="salvando()">Salvar triagem</button>
+          </form>
+
+          <button
+            type="button"
+            class="ch__btn ch__btn--primario"
+            [disabled]="salvando()"
+            (click)="copiar()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>Copiar
+            para desenvolvimento
+          </button>
+          @if (markdown()) {
+            <textarea
+              rows="6"
+              readonly
+              aria-label="Texto para copiar"
+              [value]="markdown()"
+            ></textarea>
+          }
+        }
+      </aside>
+    </div>
+  } @else if (carregando()) {
+    <p class="ch__estado" role="status">Carregando...</p>
+  } @else if (falhou()) {
+    <p class="ch__estado">
+      Não foi possível abrir este chamado.
+      <button type="button" class="ch__btn" (click)="carregar()">Tentar de novo</button>
+    </p>
+  }
+</div>

@@ -11,11 +11,12 @@ import { finalize } from 'rxjs/operators';
 import { FaturaService } from '../../../services/fatura.service';
 import type { InadimplenciaAcordoDialogData } from './faturamento-inadimplencia.types';
 import { ModalidadeRecebimento } from '../../../models/fatura.models';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 
 @Component({
   selector: 'app-faturamento-inadimplencia-acordo-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormsModule],
+  imports: [MatDatepickerModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormsModule],
   templateUrl: './faturamento-inadimplencia-acordo-dialog.component.html',
   styleUrl: './faturamento-inadimplencia-acordo-dialog.component.scss'
 })

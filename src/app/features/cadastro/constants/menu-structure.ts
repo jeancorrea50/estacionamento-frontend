@@ -3,6 +3,12 @@
  * O login só filtra o que o usuário pode ver — não redefine hierarquia/ordem.
  */
 import {
+  BACKLOG_LABEL,
+  BACKLOG_RELATORIO_LABEL,
+  BACKLOG_RELATORIO_ROUTE,
+  BACKLOG_ROUTE,
+} from '../../backlog/backlog-rotas';
+import {
   FATURAMENTO_ACORDOS_LABEL,
   FATURAMENTO_ACORDOS_ROUTE,
   FATURAMENTO_CONFIG_LABEL,
@@ -211,6 +217,8 @@ export const MENU_STRUCTURE: MenuNode[] = [
       { id: 'sub-permissao', label: 'Permissão', route: ADMINISTRACAO_PERMISSAO_ROUTE },
       { id: 'sub-ecossistema', label: ECOSSISTEMA_LABEL, route: ECOSSISTEMA_ROUTE },
       { id: 'sub-qualidade', label: QUALIDADE_LABEL, route: QUALIDADE_ROUTE },
+      { id: 'sub-backlog', label: BACKLOG_LABEL, route: BACKLOG_ROUTE },
+      { id: 'sub-backlog-relatorio', label: BACKLOG_RELATORIO_LABEL, route: BACKLOG_RELATORIO_ROUTE },
     ],
   },
   {

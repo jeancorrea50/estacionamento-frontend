@@ -1,6 +1,8 @@
 import { Component, input, model } from '@angular/core';
 import { EXCECAO_OPCOES, ExcecaoTipo } from '../../../models/janela-agendamento.models';
 import { ExcecaoForm, novoUid } from '../janela-form.state';
+import { CampoDataComponent } from '../../../../../shared/ui/campo-data/campo-data.component';
+import { FormsModule } from '@angular/forms';
 
 type ExcecaoTexto = 'data' | 'horaInicio' | 'horaFim' | 'motivo';
 
@@ -8,6 +10,7 @@ type ExcecaoTexto = 'data' | 'horaInicio' | 'horaFim' | 'motivo';
 @Component({
   selector: 'app-janela-excecoes-tab',
   standalone: true,
+  imports: [FormsModule, CampoDataComponent],
   styleUrl: './janela-tab.component.scss',
   template: `
     <section class="jan-section">
@@ -32,12 +35,12 @@ type ExcecaoTexto = 'data' | 'horaInicio' | 'horaFim' | 'motivo';
               <div class="jan-grid jan-item__body">
                 <div class="jan-field">
                   <label class="jan-label" [attr.for]="'jan-ex-data-' + e.uid">Data</label>
-                  <input
-                    [id]="'jan-ex-data-' + e.uid"
+                  <app-campo-data
+                    [inputId]="'jan-ex-data-' + e.uid"
                     class="jan-input"
-                    type="date"
-                    [value]="e.data"
-                    (input)="atualizarTexto(e.uid, 'data', $any($event.target).value)"
+                    [ngModel]="e.data"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="atualizarTexto(e.uid, 'data', $event)"
                   />
                 </div>
                 <div class="jan-field">

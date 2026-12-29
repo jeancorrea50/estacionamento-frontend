@@ -1,0 +1,113 @@
+// Peças comuns das páginas da Central de Suporte.
+@use '../../shared/styles/gts-tokens' as tk;
+@use '../backlog/components/formulario' as f;
+
+@mixin base {
+  :host {
+    @include tk.tokens;
+    display: block;
+    color: var(--gts-text);
+    font-size: 15px;
+  }
+
+  :host-context(html.theme-light) {
+    @include tk.tokens-light;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  h2 {
+    @include tk.t-section;
+    margin: 0;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--gts-primary);
+    outline-offset: 2px;
+  }
+
+  .sp-btn {
+    @include f.botao;
+    text-decoration: none;
+
+    &--primario {
+      @include f.botao-primario;
+    }
+  }
+
+  .sp-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--gts-primary);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .sp-muted {
+    margin: 0;
+    color: var(--gts-muted);
+  }
+
+  .sp-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .sp-cartao {
+    padding: 20px;
+    border: 1px solid var(--gts-border);
+    border-radius: 12px;
+    background: var(--gts-surface);
+  }
+
+  @media (max-width: 640px) {
+    h1 {
+      font-size: 22px;
+    }
+
+    .sp-cartao {
+      padding: 16px;
+    }
+  }
+}
+
+@mixin selo {
+  .sp-selo {
+    --tom: var(--gts-muted);
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tom) var(--gts-tint), transparent);
+    color: color-mix(in srgb, var(--tom) 70%, var(--gts-text));
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &--andamento {
+      --tom: var(--gts-primary);
+    }
+
+    &--resolvido {
+      --tom: var(--gts-success);
+    }
+  }
+}

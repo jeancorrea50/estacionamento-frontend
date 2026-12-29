@@ -10,25 +10,18 @@
     </section>
   } @else {
     <div class="usuarios-layout">
-      <div class="usuarios-top">
-        <header class="usuarios-page-head">
-          <div class="usuarios-page-head__icon" aria-hidden="true">
-            <span class="material-symbols-outlined">group</span>
-          </div>
-          <div class="usuarios-page-head__text">
-            <h2 class="usuarios-page-head__title">Usuários</h2>
-            <p class="usuarios-page-head__sub">
-              Gestão de usuários (API <code>api/auth/Usuario</code>).
-            </p>
-          </div>
-        </header>
+      <app-cabecalho-pagina
+        titulo="Usuários"
+        descricao="Quem acessa o sistema, com o perfil e os vínculos de cada pessoa."
+        icone="group"
+      >
         @if (podeCadastrarUsuario) {
-          <button type="button" class="btn btn-primary usuarios-btn-novo" (click)="abrirNovo()">
+          <button type="button" class="btn btn-primary" (click)="abrirNovo()">
             <span class="material-symbols-outlined" aria-hidden="true">add</span>
             Novo usuário
           </button>
         }
-      </div>
+      </app-cabecalho-pagina>
 
       <div class="usuarios-toolbar" role="toolbar" aria-label="Filtros">
         <label class="usuarios-search">

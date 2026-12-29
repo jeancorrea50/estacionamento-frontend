@@ -120,12 +120,14 @@ export class JanelaAgendamentoService {
   /**
    * GET `/JanelaAgendamento/disponibilidade/periodo` — vagas por dia (calendário do agendamento).
    * Respeita a destinação da transportadora (ou a da sessão). Máx. 62 dias.
+   * `painel` traz a ocupação de cada dia, inclusive dos passados (Painel do pátio).
    */
   disponibilidadePeriodo(
     inicio: string,
     fim: string,
     modalidade: ModalidadeJanela | ModalidadeAgendamento,
-    transportadoraId?: number | null
+    transportadoraId?: number | null,
+    opts?: { painel?: boolean }
   ): Observable<JanelaDisponibilidadeDia[]> {
     let params = new HttpParams()
       .set('inicio', inicio)
@@ -134,6 +136,7 @@ export class JanelaAgendamentoService {
     if (typeof transportadoraId === 'number' && transportadoraId > 0) {
       params = params.set('transportadoraId', String(transportadoraId));
     }
+    if (opts?.painel) params = params.set('painel', 'true');
     return this.http.get<unknown>(`${this.api}/disponibilidade/periodo`, { params }).pipe(
       timeout(REQUEST_TIMEOUT_MS * 2),
       map((body) => mapJanelaDisponibilidadePeriodo(unwrapServiceResult<unknown>(body)))

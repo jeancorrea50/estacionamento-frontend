@@ -17,6 +17,7 @@ import { RouterOutlet, Router, RouterModule, NavigationEnd } from '@angular/rout
 import { A11yModule } from '@angular/cdk/a11y';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
+import { GravacaoBarraComponent } from '../../features/backlog/components/gravacao-barra.component';
 import { NavService } from './shell/nav.service';
 import { ShellSidebarComponent } from './shell/sidebar/sidebar.component';
 import { ShellTopbarComponent, TopbarContexto, TopbarPatio } from './shell/topbar/topbar.component';
@@ -59,6 +60,7 @@ interface AccessContext {
     ShellSidebarComponent,
     ShellTopbarComponent,
     InactivityWarningComponent,
+    GravacaoBarraComponent,
   ],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss'],
@@ -143,6 +145,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private themeService = inject(ThemeService);
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
+  private caminhoAtual = '';
   private authService = inject(AuthService);
   private dashboardHub = inject(SignalrDashboardService);
   private notificationHub = inject(SignalrNotificationService);
@@ -214,11 +217,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Sino de notificações (migrations/infra) — somente Admin. */
-  isAdminUser(): boolean {
-    return this.authService.isAdmin();
-  }
-
   canTrocarEstacionamentoSessao(): boolean {
     return this.authService.canTrocarEstacionamentoSessao();
   }
@@ -230,15 +228,28 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     this.checkMobile();
     this.updateFullWidthContent(this.router.url);
     this.bootstrapEstacionamentoSessao();
-    if (this.isAdminUser()) {
-      void this.notificationHub.connect();
-    }
+    void this.notificationHub.connect();
     this.routerSub = this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd)
     ).subscribe((e) => {
       this.mobileMenuOpen.set(false);
+      this.voltarAoTopo(e.urlAfterRedirects ?? e.url);
       this.updateFullWidthContent(e.urlAfterRedirects ?? e.url);
     });
+  }
+
+  /**
+   * A rolagem é do `<main>`, não da janela, então o roteador não a zera: a tela nova abria no meio.
+   * Mudança só de filtro na URL (query string) mantém a posição.
+   */
+  private voltarAoTopo(url: string): void {
+    const caminho = url.split(/[?#]/)[0];
+    if (caminho === this.caminhoAtual) return;
+    this.caminhoAtual = caminho;
+    if (isPlatformBrowser(this.platformId)) {
+      const conteudo = document.getElementById('conteudo');
+      if (conteudo) conteudo.scrollTop = 0;
+    }
   }
 
   /** Aplica pátio cadastrado silenciosamente; modal só via Trocar/Selecionar no topbar. */

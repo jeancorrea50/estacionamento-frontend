@@ -808,7 +808,23 @@ html.theme-light .fat-quick-chip--active .fat-quick-chip__count {
 
 @media (max-width: 600px) {
   .rec-kpi-row {
-    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .rec-kpi-card__content.mat-mdc-card-content {
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px !important;
+  }
+
+  .rec-kpi-card__ico-wrap {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .rec-kpi-card__body {
+    width: 100%;
   }
 }
 

@@ -22,8 +22,16 @@ import {
 	AGENDAR_ROUTES,
 } from './features/agendamento/agendamento.routes';
 
+import {
+	BACKLOG_LABEL,
+	BACKLOG_PATH,
+	BACKLOG_RELATORIO_LABEL,
+	BACKLOG_RELATORIO_PATH,
+} from './features/backlog/backlog-rotas';
 import { ADMINISTRACAO_ROUTES } from './features/administracao/administracao.routes';
 import { REDE_CREDENCIADA_ROUTES } from './features/rede-credenciada/rede-credenciada.routes';
+import { SUPORTE_PATH } from './features/suporte/suporte-rotas';
+import { backlogOuSuporteGuard, suporteGuard } from './features/suporte/suporte.guards';
 import { authGuard } from './core/guards/auth.guard';
 import { redirectAuthenticatedToAppGuard } from './core/guards/redirect-authenticated.guard';
 import { routeAccessGuard } from './core/guards/route-access.guard';
@@ -62,6 +70,13 @@ export const routes: Routes = [
 		path: '',
 		canActivate: [redirectAuthenticatedToAppGuard],
 		children: LOGIN_ROUTES,
+	},
+
+	// Central de Suporte: onde o cliente abre e acompanha chamados, separada do sistema
+	{
+		path: SUPORTE_PATH,
+		canActivate: [suporteGuard],
+		loadChildren: () => import('./features/suporte/suporte.routes').then((m) => m.SUPORTE_ROUTES),
 	},
 
 	// LAYOUT PRINCIPAL (Dashboard, Entrada e Saída, Relatórios, Financeiro, Configurações)
@@ -213,6 +228,24 @@ export const routes: Routes = [
 				loadComponent: () =>
 					import('./features/perfil/meu-perfil-page.component').then((m) => m.MeuPerfilPageComponent),
 				title: 'Meu perfil',
+			},
+			// Backlog: gestão dos chamados; quem não tem o menu é levado para a Central de Suporte
+			{
+				path: BACKLOG_PATH,
+				canActivate: [backlogOuSuporteGuard],
+				loadComponent: () =>
+					import('./features/backlog/pages/backlog-page/backlog-page.component').then(
+						(m) => m.BacklogPageComponent
+					),
+				title: BACKLOG_LABEL,
+			},
+			{
+				path: BACKLOG_RELATORIO_PATH,
+				loadComponent: () =>
+					import('./features/backlog/pages/backlog-relatorio-page/backlog-relatorio-page.component').then(
+						(m) => m.BacklogRelatorioPageComponent
+					),
+				title: BACKLOG_RELATORIO_LABEL,
 			},
 			// Redirecionar /app para tela inicial vazia
 			{

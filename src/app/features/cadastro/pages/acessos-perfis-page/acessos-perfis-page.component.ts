@@ -1,3 +1,4 @@
+import { CabecalhoPaginaComponent } from '../../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
 import {
   Component,
   OnInit,
@@ -73,7 +74,7 @@ const AVISO_SEM_ENDPOINT =
 @Component({
   selector: 'app-acessos-perfis-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatCheckboxModule, MatExpansionModule, MatTooltipModule, AgGridAngular],
+  imports: [CommonModule, FormsModule, MatCheckboxModule, MatExpansionModule, MatTooltipModule, AgGridAngular, CabecalhoPaginaComponent],
   templateUrl: './acessos-perfis-page.component.html',
   styleUrls: ['./acessos-perfis-page.component.scss'],
 })

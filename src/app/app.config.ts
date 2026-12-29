@@ -22,10 +22,12 @@ import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/api/interceptors/auth.interceptor';
+import { apiRegistroInterceptor } from './core/api/interceptors/api-registro.interceptor';
 import { errorInterceptor } from './core/api/interceptors/error.interceptor';
 import { mutationThrottleInterceptor } from './core/api/interceptors/mutation-throttle.interceptor';
 import { recoverFromChunkLoadFailure } from './core/utils/chunk-load-recovery';
 import { AppTitleStrategy } from './core/routing/app-title.strategy';
+import { provideDatasBr } from './shared/ui/campo-data/data-iso.adapter';
 
 registerLocaleData(localePt);
 
@@ -36,6 +38,7 @@ export const appConfig: ApplicationConfig = {
     /** Pipes de moeda, número e data no padrão brasileiro (R$ 1.234,56). */
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' },
+    provideDatasBr(),
     provideRouter(
       routes,
       withNavigationErrorHandler((error: NavigationError) => {
@@ -45,7 +48,7 @@ export const appConfig: ApplicationConfig = {
     /** Título da aba: title da rota → rótulo do menu → "GTSistemas" (não fica preso entre telas). */
     { provide: TitleStrategy, useClass: AppTitleStrategy },
     provideHttpClient(
-      withInterceptors([authInterceptor, mutationThrottleInterceptor, errorInterceptor])
+      withInterceptors([authInterceptor, mutationThrottleInterceptor, errorInterceptor, apiRegistroInterceptor])
     ),
     /** Angular Material + PrimeNG (ripple, overlays, etc.) */
     provideAnimationsAsync(),

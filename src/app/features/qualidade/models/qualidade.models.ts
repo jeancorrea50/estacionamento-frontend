@@ -109,8 +109,10 @@ export interface QualidadeExecucaoStorePayload {
 }
 
 export interface QualidadeArtefatoSuite {
-  ferramenta: 'vitest' | 'playwright' | 'outro';
+  ferramenta: 'vitest' | 'playwright' | 'xunit' | 'outro';
   geradoEm: string | null;
+  /** Commit em que os testes rodaram. */
+  versao?: string | null;
   total: number;
   aprovados: number;
   falhos: number;
@@ -132,6 +134,10 @@ export interface QualidadeResumoIndicadores {
   naoAutomatizados: number;
   /** (aprovados + falhos com evidência) / inventariados — nunca “só renderizou”. */
   percentualCoberturaComprovada: number;
+  /** Casos críticos: a publicação só acontece com os automatizados aprovados. */
+  criticos: number;
+  criticosAprovados: number;
+  criticosFalhos: number;
 }
 
 export interface QualidadeCasoView {

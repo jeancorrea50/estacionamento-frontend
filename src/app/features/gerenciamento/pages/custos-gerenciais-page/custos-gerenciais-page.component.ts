@@ -53,6 +53,7 @@ import {
 } from '../../models/custo-gerencial.models';
 import { CustoGerencialApiService } from '../../services/custo-gerencial-api.service';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
+import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
 
 type AbaCusto = 'visao' | 'lancamentos' | 'centros';
 
@@ -77,7 +78,7 @@ const OPERACAO_TOM: Record<HistoricoLancamentoCusto['operacao'], GtsPill['tone']
 @Component({
   selector: 'app-custos-gerenciais-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgApexchartsModule, CurrencyPipe, AgGridAngular],
+  imports: [CampoDataComponent, CommonModule, FormsModule, NgApexchartsModule, CurrencyPipe, AgGridAngular],
   templateUrl: './custos-gerenciais-page.component.html',
   styleUrls: ['./custos-gerenciais-page.component.scss'],
 })

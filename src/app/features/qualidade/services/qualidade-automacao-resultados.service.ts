@@ -7,10 +7,13 @@ import type { QualidadeArtefatoSuite } from '../models/qualidade.models';
 /** Caminhos públicos (Angular `public/` → raiz do site). */
 export const QA_VITEST_URL = '/qa/vitest-summary.json';
 export const QA_PLAYWRIGHT_URL = '/qa/playwright-summary.json';
+/** Publicado pelo deploy do backend; servido pelo gateway. */
+export const QA_BACKEND_URL = '/qa/backend-summary.json';
 
 interface ArtefatoRaw {
   ferramenta?: string;
   geradoEm?: string | null;
+  versao?: string | null;
   total?: number;
   aprovados?: number;
   falhos?: number;
@@ -44,6 +47,10 @@ export class QualidadeAutomacaoResultadosService {
     return this.carregar(QA_PLAYWRIGHT_URL, 'playwright');
   }
 
+  carregarBackend(): Observable<QualidadeArtefatoSuite> {
+    return this.carregar(QA_BACKEND_URL, 'xunit');
+  }
+
   private carregar(
     url: string,
     ferramenta: QualidadeArtefatoSuite['ferramenta']
@@ -54,7 +61,7 @@ export class QualidadeAutomacaoResultadosService {
         of(
           this.artefatoVazio(
             ferramenta,
-            `Artefato ausente em ${url}. Execute os testes via npm/CI e publique o JSON (ver /qa/README.md). Sem artefato = não aprovado.`
+            'Sem resultado publicado neste ambiente. Os testes rodam a cada publicação; sem resultado, nada conta como aprovado.'
           )
         )
       )
@@ -87,13 +94,14 @@ export class QualidadeAutomacaoResultadosService {
     if (!raw.geradoEm && total === 0) {
       return this.artefatoVazio(
         ferramenta,
-        'Artefato placeholder sem execução. Não conta como aprovado.'
+        'Sem execução nesta versão. Não conta como aprovado.'
       );
     }
 
     return {
       ferramenta,
       geradoEm: raw.geradoEm?.trim() || null,
+      versao: raw.versao?.trim() || null,
       total,
       aprovados,
       falhos,

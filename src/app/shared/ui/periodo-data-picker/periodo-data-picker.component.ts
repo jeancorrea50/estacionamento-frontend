@@ -75,6 +75,11 @@ export class PeriodoDataPickerComponent {
   readonly dataInicial = input<string>('');
   readonly dataFinal = input<string>('');
 
+  /** Tamanho máximo do período; o que passar é cortado no fim. */
+  readonly maxDias = input<number | null>(null);
+  /** false = sempre há um período (sem o botão de limpar). */
+  readonly permiteLimpar = input(true);
+
   readonly periodoChange = output<PeriodoDataSelecionado>();
 
   readonly panelAberto = signal(false);
@@ -167,6 +172,11 @@ export class PeriodoDataPickerComponent {
     });
   }
 
+  granularidadesVisiveis(): { id: MovimentosPeriodoGranularidade; label: string }[] {
+    const max = this.maxDias();
+    return this.periodoGranularidadeOpcoes.filter((g) => g.id !== 'ano' || !max || max >= 366);
+  }
+
   isDarkTheme(): boolean {
     return this.themeService.getCurrentTheme().mode !== 'light';
   }
@@ -184,7 +194,7 @@ export class PeriodoDataPickerComponent {
     if (g === 'dia') {
       return this.pendenteInicio()
         ? 'Agora selecione o dia final (pode ser o mesmo).'
-        : 'Selecione o dia inicial e depois o dia final.';
+        : `Selecione o dia inicial e depois o dia final${this.maxDias() ? ` (até ${this.maxDias()} dias)` : ''}.`;
     }
     if (g === 'mes') {
       return this.pendenteMes()
@@ -440,6 +450,14 @@ export class PeriodoDataPickerComponent {
   }
 
   private aplicarRange(inicio: Date, fim: Date): void {
+    const max = this.maxDias();
+    if (max) {
+      const limite = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + max - 1);
+      if (fim > limite) {
+        fim = limite;
+        this.granularidade.set('dia');
+      }
+    }
     this.periodoAtivo.set(true);
     this.dataInicio.set(inicio);
     this.dataFim.set(fim);

@@ -215,6 +215,15 @@ function isLeituraPlacaAutomatica(req: HttpRequest<unknown>): boolean {
   return req.method === 'POST' && /\/vision\/cameras\/\d+\/(status|leituras)/i.test(req.url);
 }
 
+/**
+ * Lista de notificações e busca de chamados parecidos: rodam sozinhas em segundo plano. Falha nelas não
+ * pode encher a tela de avisos nem derrubar a sessão de quem está trabalhando.
+ */
+function isConsultaSegundoPlano(req: HttpRequest<unknown>): boolean {
+  const u = req.url.toLowerCase().split('?')[0];
+  return (req.method === 'GET' && u.endsWith('/notificacoes')) || u.endsWith('/chamado/similares');
+}
+
 /** Escrita de Motorista: toast fica na tela (notifications). Evita sobrescrever com genérico. */
 function isMotoristaWriteRequest(req: HttpRequest<unknown>): boolean {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return false;
@@ -242,6 +251,7 @@ export function errorInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn)
         !isLoginRequest(req) &&
         !isConfirmarEmailRequest(req) &&
         !isPasswordResetPublicRequest(req) &&
+        !isConsultaSegundoPlano(req) &&
         !isConviteTransportadoraRequest(req);
 
       if (isUnauthorized) {
@@ -263,6 +273,7 @@ export function errorInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn)
         isSugerirNomeBancoGet(req) ||
         isMotoristaWriteRequest(req) ||
         isLeituraPlacaAutomatica(req) ||
+        isConsultaSegundoPlano(req) ||
         (isEstacionamentoConfiguracaoAtualGet(req) &&
           (apiError.status === 404 ||
             apiError.status === 204 ||

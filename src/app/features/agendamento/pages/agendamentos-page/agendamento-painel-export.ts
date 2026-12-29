@@ -3,7 +3,8 @@ import type { AgendamentoTimelineSlot } from './agendamento-dashboard.util';
 export interface AgendamentoPainelExportKpis {
   agendados: number;
   disponiveis: number;
-  ocupados: number;
+  /** Veículos no pátio agora; null = não foi possível consultar. */
+  noPatio: number | null;
   cif: number;
   fob: number;
 }
@@ -15,6 +16,8 @@ export interface AgendamentoPainelExportEntrada {
   busca: string | null;
   kpis: AgendamentoPainelExportKpis;
   slots: AgendamentoTimelineSlot[];
+  /** Vários dias: uma linha por dia. */
+  porDia?: boolean;
   emitidoEm?: Date;
 }
 
@@ -82,7 +85,7 @@ export function exportarPainelAgendamentosPdf(entrada: AgendamentoPainelExportEn
             </tr>`
           )
           .join('')
-      : `<tr><td colspan="6">Nenhuma janela para o dia.</td></tr>`;
+      : `<tr><td colspan="6">Nenhuma janela no período.</td></tr>`;
 
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -106,24 +109,24 @@ export function exportarPainelAgendamentosPdf(entrada: AgendamentoPainelExportEn
   </style>
 </head>
 <body>
-  <h1>Agendamentos — Painel do dia</h1>
+  <h1>Agendamentos — Painel do pátio</h1>
   <div class="meta">${meta}</div>
   <h2>Dashboard</h2>
   <div class="kpi-grid" aria-label="Indicadores do painel">
     <div class="kpi-card"><span class="kpi-card__label">Agendados</span><span class="kpi-card__value">${htmlEscape(entrada.kpis.agendados)}</span></div>
     <div class="kpi-card"><span class="kpi-card__label">Vagas disponíveis</span><span class="kpi-card__value">${htmlEscape(entrada.kpis.disponiveis)}</span></div>
-    <div class="kpi-card"><span class="kpi-card__label">No pátio</span><span class="kpi-card__value">${htmlEscape(entrada.kpis.ocupados)}</span></div>
+    <div class="kpi-card"><span class="kpi-card__label">No pátio agora</span><span class="kpi-card__value">${htmlEscape(entrada.kpis.noPatio ?? '—')}</span></div>
     <div class="kpi-card"><span class="kpi-card__label">CIF</span><span class="kpi-card__value">${htmlEscape(entrada.kpis.cif)}</span></div>
     <div class="kpi-card"><span class="kpi-card__label">FOB</span><span class="kpi-card__value">${htmlEscape(entrada.kpis.fob)}</span></div>
   </div>
-  <h2>Linha do tempo do dia</h2>
+  <h2>${entrada.porDia ? 'Ocupação por dia' : 'Linha do tempo do dia'}</h2>
   <table>
     <thead>
       <tr>
-        <th>Horário</th>
+        <th>${entrada.porDia ? 'Dia' : 'Horário'}</th>
         <th>Cadastrado</th>
         <th>Agendado</th>
-        <th>No pátio</th>
+        <th>Chegaram</th>
         <th>Disponível</th>
         <th>Ocupação</th>
       </tr>
@@ -152,7 +155,7 @@ export function exportarPainelAgendamentosPdf(entrada: AgendamentoPainelExportEn
  */
 export function exportarPainelAgendamentosExcel(entrada: AgendamentoPainelExportEntrada): void {
   const rows: string[][] = [
-    ['Agendamentos — Painel do dia'],
+    ['Agendamentos — Painel do pátio'],
     ['Data', entrada.dataLabel],
     ['Modalidade', entrada.modalidadeLabel],
     ['Transportadora', entrada.transportadoraNome || 'Todas'],
@@ -162,12 +165,12 @@ export function exportarPainelAgendamentosExcel(entrada: AgendamentoPainelExport
     ['Indicador', 'Valor'],
     ['Agendados', String(entrada.kpis.agendados)],
     ['Vagas disponíveis', String(entrada.kpis.disponiveis)],
-    ['No pátio', String(entrada.kpis.ocupados)],
+    ['No pátio agora', String(entrada.kpis.noPatio ?? '—')],
     ['CIF', String(entrada.kpis.cif)],
     ['FOB', String(entrada.kpis.fob)],
     [],
-    ['Linha do tempo do dia'],
-    ['Horário', 'Cadastrado', 'Agendado', 'No pátio', 'Disponível', 'Ocupação %'],
+    [entrada.porDia ? 'Ocupação por dia' : 'Linha do tempo do dia'],
+    [entrada.porDia ? 'Dia' : 'Horário', 'Cadastrado', 'Agendado', 'Chegaram', 'Disponível', 'Ocupação %'],
     ...entrada.slots.map((s) => [
       s.label,
       String(s.cadastrado),

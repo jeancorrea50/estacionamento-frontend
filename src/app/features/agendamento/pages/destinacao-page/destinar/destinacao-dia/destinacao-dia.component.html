@@ -43,10 +43,10 @@
         >
           <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
         </button>
-        <input
-          type="date"
+        <app-campo-data
           class="input input--date"
-          aria-label="Data exibida"
+          rotulo="Data exibida"
+          [obrigatorio]="true"
           [ngModel]="data()"
           (ngModelChange)="onData($event)"
         />

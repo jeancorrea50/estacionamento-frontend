@@ -1,4 +1,16 @@
 <div class="perfis-page tab-content">
+  <app-cabecalho-pagina
+    titulo="Permissões"
+    descricao="Perfis de acesso e o que cada um pode ver e fazer no sistema."
+    icone="badge"
+  >
+    @if (!loading && !erro && itens.length) {
+      <button type="button" class="btn btn-primary" (click)="openNovo()">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        Novo perfil
+      </button>
+    }
+  </app-cabecalho-pagina>
   @if (loading) {
     <p class="loading-msg" role="status">Carregando perfis…</p>
   } @else if (erro) {
@@ -63,10 +75,6 @@
               <option value="inativo">Inativo</option>
             </select>
           </div>
-          <button type="button" class="btn btn-primary perfis-toolbar__cta" (click)="openNovo()">
-            <span class="material-symbols-outlined" aria-hidden="true">add</span>
-            Novo perfil
-          </button>
         </div>
 
         <ag-grid-angular

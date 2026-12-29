@@ -256,3 +256,19 @@ html.theme-dark .rec-list-table.trn-list-table-card {
   background: var(--fat-list-surface) !important;
   border-color: var(--fat-card-border);
 }
+
+@media (max-width: 720px) {
+  .cfg-search-bar__select-wrap {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
+  }
+
+  .cfg-search-bar__select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .cfg-search-bar__search {
+    flex: 1 1 100%;
+  }
+}

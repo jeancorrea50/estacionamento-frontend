@@ -1,29 +1,21 @@
-<div class="cfg-page qa-page">
-  <header class="cfg-page-head">
-    <div class="cfg-page-head__icon" aria-hidden="true">
-      <span class="material-symbols-outlined">verified</span>
-    </div>
-    <div class="cfg-page-head__text">
-      <h1 class="cfg-page-head__title">Qualidade e Testes</h1>
-      <p class="cfg-page-head__sub">
-        Inventário e checklist do frontend GTSistemas — resultados manuais locais e artefatos de
-        CI (Vitest/Playwright). Não executa testes no navegador.
-      </p>
-    </div>
+<div class="qa-page">
+  <app-cabecalho-pagina
+    titulo="Qualidade e Testes"
+    descricao="Resultado dos testes de cada versão publicada e checklist dos testes manuais."
+    icone="verified"
+  >
     @if (canVisualizar) {
-      <div class="qa-head-actions">
-        <button type="button" class="btn btn-secondary btn--sm" (click)="recarregar()" [disabled]="loading()">
-          Atualizar
-        </button>
-        <button type="button" class="btn btn-secondary btn--sm" (click)="exportarCsv()" [disabled]="!snapshot()">
-          Exportar CSV
-        </button>
-        <button type="button" class="btn btn-primary btn--sm" (click)="exportarJson()" [disabled]="!snapshot()">
-          Exportar JSON
-        </button>
-      </div>
+      <button type="button" class="btn btn-secondary" (click)="recarregar()" [disabled]="loading()">
+        Atualizar
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="exportarCsv()" [disabled]="!snapshot()">
+        Exportar CSV
+      </button>
+      <button type="button" class="btn btn-primary" (click)="exportarJson()" [disabled]="!snapshot()">
+        Exportar JSON
+      </button>
     }
-  </header>
+  </app-cabecalho-pagina>
 
   @if (!canVisualizar) {
     <p class="empty-msg" role="status">Sem permissão para visualizar Qualidade e Testes.</p>
@@ -38,6 +30,19 @@
     <p class="qa-loading">Carregando inventário…</p>
   } @else if (snapshot(); as snap) {
     <section class="qa-resumo" aria-label="Resumo de qualidade">
+      <article
+        class="qa-kpi"
+        [class.qa-kpi--ok]="snap.resumo.criticosAprovados === snap.resumo.criticos"
+        [class.qa-kpi--fail]="snap.resumo.criticosFalhos > 0"
+      >
+        <span class="qa-kpi__v">{{ snap.resumo.criticosAprovados }}/{{ snap.resumo.criticos }}</span>
+        <span class="qa-kpi__l">
+          Críticos aprovados
+          @if (snap.resumo.criticosFalhos) {
+            · {{ snap.resumo.criticosFalhos }} com falha
+          }
+        </span>
+      </article>
       <article class="qa-kpi">
         <span class="qa-kpi__v">{{ snap.resumo.inventariados }}</span>
         <span class="qa-kpi__l">Inventariados</span>
@@ -77,30 +82,27 @@
     </section>
 
     <section class="qa-artefatos" aria-label="Artefatos de automação">
-      <div class="qa-artefato">
-        <h2>Vitest</h2>
-        <p>
-          @if (snap.vitest.geradoEm) {
-            Gerado em {{ snap.vitest.geradoEm | date: 'dd/MM/yyyy HH:mm' }} —
-            {{ snap.vitest.aprovados }}/{{ snap.vitest.total }} aprovados,
-            {{ snap.vitest.falhos }} falhos
+      @for (suite of suites(); track suite.titulo) {
+        <div class="qa-artefato" [class.qa-artefato--fail]="suite.dados.falhos > 0">
+          <h2>{{ suite.titulo }}</h2>
+          @if (suite.dados.geradoEm) {
+            <p>
+              <strong>{{ suite.dados.aprovados }} de {{ suite.dados.total }} aprovados</strong>
+              @if (suite.dados.falhos) {
+                · <strong class="qa-falha">{{ suite.dados.falhos }} com falha</strong>
+              }
+            </p>
+            <p>
+              {{ suite.dados.geradoEm | date: 'dd/MM/yyyy HH:mm' }}
+              @if (suite.dados.versao) {
+                · versão <code>{{ suite.dados.versao }}</code>
+              }
+            </p>
           } @else {
-            {{ snap.vitest.aviso || 'Sem artefato' }}
+            <p>{{ suite.dados.aviso || 'Sem resultado' }}</p>
           }
-        </p>
-      </div>
-      <div class="qa-artefato">
-        <h2>Playwright</h2>
-        <p>
-          @if (snap.playwright.geradoEm) {
-            Gerado em {{ snap.playwright.geradoEm | date: 'dd/MM/yyyy HH:mm' }} —
-            {{ snap.playwright.aprovados }}/{{ snap.playwright.total }} aprovados,
-            {{ snap.playwright.falhos }} falhos
-          } @else {
-            {{ snap.playwright.aviso || 'Sem artefato' }}
-          }
-        </p>
-      </div>
+        </div>
+      }
       @if (snap.specsOrfaos.length) {
         <div class="qa-artefato qa-artefato--warn">
           <h2>Specs sem caso no inventário ({{ snap.specsOrfaos.length }})</h2>
@@ -113,16 +115,18 @@
       }
     </section>
 
-    <section class="qa-filtros cfg-search-bar" aria-label="Filtros">
+    <section class="qa-filtros" aria-label="Filtros">
       <input
-        class="cfg-search-bar__input"
+        class="input-control qa-filtros__busca"
         type="search"
+        aria-label="Buscar por ID ou título"
         placeholder="Buscar ID ou título…"
         [ngModel]="filtroTexto()"
         (ngModelChange)="filtroTexto.set($event)"
       />
       <select
-        class="cfg-search-bar__select"
+        class="input-control"
+        aria-label="Módulo"
         [ngModel]="filtroModulo()"
         (ngModelChange)="filtroModulo.set($event)"
       >
@@ -132,7 +136,8 @@
         }
       </select>
       <select
-        class="cfg-search-bar__select"
+        class="input-control"
+        aria-label="Camada"
         [ngModel]="filtroCamada()"
         (ngModelChange)="filtroCamada.set($event)"
       >
@@ -142,7 +147,8 @@
         }
       </select>
       <select
-        class="cfg-search-bar__select"
+        class="input-control"
+        aria-label="Severidade"
         [ngModel]="filtroSeveridade()"
         (ngModelChange)="filtroSeveridade.set($event)"
       >
@@ -152,7 +158,8 @@
         }
       </select>
       <select
-        class="cfg-search-bar__select"
+        class="input-control"
+        aria-label="Status"
         [ngModel]="filtroStatus()"
         (ngModelChange)="filtroStatus.set($event)"
       >
@@ -162,7 +169,8 @@
         }
       </select>
       <select
-        class="cfg-search-bar__select"
+        class="input-control"
+        aria-label="Tipo cobertura"
         [ngModel]="filtroTipo()"
         (ngModelChange)="filtroTipo.set($event)"
       >
@@ -171,7 +179,7 @@
           <option [value]="o.value">{{ o.label }}</option>
         }
       </select>
-      <button type="button" class="btn btn-secondary btn--sm" (click)="limparFiltros()">Limpar</button>
+      <button type="button" class="btn btn-secondary" (click)="limparFiltros()">Limpar</button>
     </section>
 
     <div class="qa-layout">
@@ -227,7 +235,7 @@
             <span class="qa-chip">{{ camadaLabel[sel.caso.camada] }}</span>
             <span class="qa-chip">{{ severidadeLabel[sel.caso.severidade] }}</span>
             @if (sel.artefatoStatus) {
-              <span class="qa-chip">CI: {{ sel.artefatoStatus }}</span>
+              <span class="qa-chip">Publicação: {{ statusLabel[sel.artefatoStatus] }}</span>
             }
           </div>
 
@@ -297,7 +305,7 @@
               type="button"
               class="btn btn-secondary btn--sm"
               disabled
-              title="A execução automatizada só ocorre via npm/CI. Publique /qa/*.json — o browser não roda testes."
+              title="Os testes automáticos rodam a cada publicação, não no navegador."
             >
               Executar automatizado (indisponível no browser)
             </button>

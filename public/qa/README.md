@@ -3,8 +3,11 @@
 A tela **Administração > Qualidade e Testes** **não executa** testes no navegador.
 Ela apenas lê estes arquivos (se existirem):
 
-- `vitest-summary.json`
-- `playwright-summary.json`
+- `vitest-summary.json`: gerado a cada publicação por `.github/workflows/_deploy-vps.yml`
+- `backend-summary.json`: gerado pelo deploy do `estacionamento-backend` e servido pelo gateway
+- `playwright-summary.json`: manual (o e2e ainda não roda na publicação)
+
+Se um teste falhar, a versão não é publicada.
 
 ## Formato
 
@@ -12,6 +15,7 @@ Ela apenas lê estes arquivos (se existirem):
 {
   "ferramenta": "vitest",
   "geradoEm": "2026-10-26T23:00:00.000Z",
+  "versao": "a1b2c3d",
   "total": 2,
   "aprovados": 2,
   "falhos": 0,
@@ -23,10 +27,13 @@ Ela apenas lê estes arquivos (se existirem):
 
 Status por arquivo: `aprovado` | `falhou` | `nao_executado`.
 
-## Como gerar (exemplo)
+## Como gerar na máquina local
 
-1. Rodar `npm test` / `npx playwright test` no CI ou máquina local.
-2. Converter o relatório da ferramenta para o JSON acima.
-3. Copiar para `public/qa/` (ou publicar no deploy estático na pasta `/qa/`).
+```bash
+npx ng test --watch=false --reporters=json --output-file=relatorio.json
+node scripts/qa-resumo.mjs relatorio.json public/qa/vitest-summary.json
+```
+
+Não commite o resultado local: a publicação gera o dela.
 
 Arquivos placeholder neste diretório têm `geradoEm: null` e **não** marcam casos como aprovados.

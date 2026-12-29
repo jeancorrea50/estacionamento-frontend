@@ -17,6 +17,7 @@ import {
   type VisionCameraInput,
   type VisionFonteDetectada,
 } from '../../models/vision.models';
+import { estadoCamera } from '../../models/estado-camera.util';
 import { camerasDoAparelho } from '../../../leitura-placas/aparelho';
 import { NovaCameraAparelhoComponent } from '../../../leitura-placas/nova-camera-aparelho.component';
 import { VisionService } from '../../services/vision.service';
@@ -277,11 +278,7 @@ export class CamerasPageComponent implements OnInit {
       });
   }
 
-  estadoCamera(c: VisionCamera): string {
-    if (!c.agenteOnline) return c.tipoFonte === TipoFonteCamera.Navegador ? 'Leitura parada' : 'Computador offline';
-    if (!c.conectada) return c.ultimoErro || 'Desconectada';
-    return c.ocrAtivo ? 'Lendo placas' : 'Leitura desligada';
-  }
+  readonly estadoCamera = estadoCamera;
 
   private buscar() {
     return forkJoin({ agentes: this.api.listarAgentes(), cameras: this.api.listarCameras() }).pipe(

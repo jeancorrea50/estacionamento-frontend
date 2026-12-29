@@ -221,7 +221,8 @@
           <div class="cam-lista__dados">
             <strong>{{ c.descricao }}</strong>
             <span>{{ c.sentido === Sentido.Entrada ? 'Entrada' : 'Saída' }} · {{ c.agenteDescricao }}</span>
-            <span [class.cam-ok]="c.agenteOnline && c.conectada">{{ estadoCamera(c) }}</span>
+            @let st = estadoCamera(c);
+            <span [class.cam-ok]="st.tom === 'ok'" [title]="st.detalhe">{{ st.texto }}</span>
           </div>
           <div class="cam-lista__acoes">
             <label class="cam-marcar cam-marcar--lista">

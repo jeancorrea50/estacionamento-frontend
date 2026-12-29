@@ -1,16 +1,16 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { MatMenuModule } from '@angular/material/menu';
 import type { ICellRendererAngularComp } from 'ag-grid-angular';
-import type { ColDef, ICellRendererParams } from 'ag-grid-community';
+import type { ColDef, GridApi, ICellRendererParams } from 'ag-grid-community';
 
-export type GtsGridActionVariant = 'default' | 'accent' | 'danger' | 'primary';
+export type GtsGridActionVariant = 'default' | 'accent' | 'danger' | 'primary' | 'warning' | 'success';
 
 /** Ação de linha da grade padrão. Funções recebem a linha atual. */
 export interface GtsGridAction<T> {
   id: string;
   icon: string;
   label: string | ((row: T) => string);
-  variant?: GtsGridActionVariant;
+  variant?: GtsGridActionVariant | ((row: T) => GtsGridActionVariant);
   /** Quando retorna true a ação não aparece. */
   hidden?: (row: T) => boolean;
   disabled?: (row: T) => boolean;
@@ -35,6 +35,22 @@ export interface GtsGridActionsParams<T> {
    * (ações `display: 'text'` continuam como botão ao lado do ⋮).
    */
   mode?: 'auto' | 'inline' | 'menu';
+  /** Celular: só a ação principal curta fica como botão; o resto vai para o ⋮. Preenchido por {@link gtsActionsColumn}. */
+  compacto?: boolean;
+}
+
+/** Rótulo máximo de um botão de texto que ainda cabe ao lado do ⋮ no celular ("Saída", "Editar"). */
+const ROTULO_CURTO = 8;
+
+/** Ação que continua visível no celular; as demais vão para o menu ⋮. */
+function ehPrincipalCurta<T>(a: GtsGridAction<T>): boolean {
+  return (
+    a.display === 'text' &&
+    !a.overflow &&
+    a.variant === 'primary' &&
+    typeof a.label === 'string' &&
+    a.label.length <= ROTULO_CURTO
+  );
 }
 
 /**
@@ -55,9 +71,11 @@ export interface GtsGridActionsParams<T> {
             type="button"
             class="gts-act-btn"
             [class.gts-act-btn--text]="a.display === 'text'"
-            [class.gts-act-btn--primary]="a.variant === 'primary'"
-            [class.gts-act-btn--accent]="a.variant === 'accent'"
-            [class.gts-act-btn--danger]="a.variant === 'danger'"
+            [class.gts-act-btn--primary]="variantOf(a) === 'primary'"
+            [class.gts-act-btn--accent]="variantOf(a) === 'accent'"
+            [class.gts-act-btn--danger]="variantOf(a) === 'danger'"
+            [class.gts-act-btn--warning]="variantOf(a) === 'warning'"
+            [class.gts-act-btn--success]="variantOf(a) === 'success'"
             [disabled]="isDisabled(a)"
             [attr.title]="titleOf(a)"
             [attr.aria-label]="labelOf(a)"
@@ -84,7 +102,9 @@ export interface GtsGridActionsParams<T> {
             @for (a of menu; track a.id) {
               <button
                 mat-menu-item
-                [class.gts-menu-danger]="a.variant === 'danger'"
+                [class.gts-menu-danger]="variantOf(a) === 'danger'"
+                [class.gts-menu-warning]="variantOf(a) === 'warning'"
+                [class.gts-menu-success]="variantOf(a) === 'success'"
                 [disabled]="isDisabled(a)"
                 (click)="a.run(row)"
               >
@@ -192,11 +212,38 @@ export interface GtsGridActionsParams<T> {
         border-color: transparent;
       }
 
+      .gts-act-btn--warning,
+      .gts-act-btn--warning:hover:not(:disabled) {
+        background: #b45309;
+        border-color: transparent;
+        color: #fff;
+      }
+
+      .gts-act-btn--success,
+      .gts-act-btn--success:hover:not(:disabled) {
+        background: #15803d;
+        border-color: transparent;
+        color: #fff;
+      }
+
+      .gts-act-btn--warning:hover:not(:disabled),
+      .gts-act-btn--success:hover:not(:disabled) {
+        filter: brightness(1.15);
+      }
+
       .gts-act-btn--more {
         width: 28px;
         height: 28px;
         border-color: transparent;
         background: transparent;
+      }
+
+      /* A regra global de toque (celular) esticava os botões até a altura da linha. */
+      @media (max-width: 768px) {
+        .gts-act-btn {
+          min-width: 36px;
+          min-height: 34px;
+        }
       }
     `,
   ],
@@ -221,6 +268,14 @@ export class GtsGridActionsRenderer<T = unknown> implements ICellRendererAngular
     this.row = params.data ?? null;
     const row = this.row;
     this.visible = row ? (params.actions ?? []).filter((a) => !a.hidden?.(row)) : [];
+    if (params.compacto && this.visible.length > 1) {
+      this.useMenu = true;
+      this.inline = this.visible.filter(ehPrincipalCurta).slice(0, 1);
+      this.menu = this.visible.filter((a) => !this.inline.includes(a));
+      this.groupLabel = row && params.rowLabel ? params.rowLabel(row) : 'da linha';
+      this.cdr.markForCheck();
+      return true;
+    }
     const mode = params.mode ?? 'auto';
     const iconCount = this.visible.filter((a) => !a.overflow && a.display !== 'text').length;
     this.useMenu = mode === 'menu' || (mode === 'auto' && iconCount > 3);
@@ -241,6 +296,10 @@ export class GtsGridActionsRenderer<T = unknown> implements ICellRendererAngular
     return typeof a.label === 'function' ? a.label(this.row as T) : a.label;
   }
 
+  variantOf(a: GtsGridAction<T>): GtsGridActionVariant {
+    return (typeof a.variant === 'function' ? a.variant(this.row as T) : a.variant) ?? 'default';
+  }
+
   titleOf(a: GtsGridAction<T>): string {
     if (!a.title) return this.labelOf(a);
     return typeof a.title === 'function' ? a.title(this.row as T) : a.title;
@@ -251,30 +310,49 @@ export class GtsGridActionsRenderer<T = unknown> implements ICellRendererAngular
   }
 }
 
-/** Largura estimada de um botão de texto (rótulo estático; rótulo dinâmico conta 8 caracteres). */
+/** Largura estimada de um botão de texto (rótulo estático; rótulo dinâmico conta 9 caracteres). */
 function textButtonWidth<T>(a: GtsGridAction<T>): number {
-  const chars = typeof a.label === 'string' ? a.label.length : 8;
+  const chars = typeof a.label === 'string' ? a.label.length : 9;
   return Math.max(40, 20 + chars * 7);
 }
 
-/** Coluna "Ações" padrão (fixa à direita, sem ordenação). */
-export function gtsActionsColumn<T>(
-  params: GtsGridActionsParams<T>,
-  overrides: Partial<ColDef<T>> = {},
-): ColDef<T> {
+/** Largura da coluna com todos os botões à vista (tablet e PC). */
+function larguraCompleta<T>(params: GtsGridActionsParams<T>): number {
   const mode = params.mode ?? 'auto';
   const texts = mode === 'menu' ? [] : params.actions.filter((a) => a.display === 'text' && !a.overflow);
   const icons = params.actions.filter((a) => !a.overflow && a.display !== 'text');
   const iconsInline = mode === 'menu' || (mode === 'auto' && icons.length > 3) ? [] : icons;
   const hasMenu = params.actions.length > texts.length + iconsInline.length;
   // Mínimo de 84px para o cabeçalho "Ações" não quebrar quando só há o ⋮.
-  const width = Math.max(
+  return Math.max(
     84,
     24 +
-    texts.reduce((acc, a) => acc + textButtonWidth(a) + 6, 0) +
-    iconsInline.length * 38 +
+      texts.reduce((acc, a) => acc + textButtonWidth(a) + 6, 0) +
+      iconsInline.length * 38 +
       (hasMenu ? 34 : 0),
   );
+}
+
+/** Largura no celular: ação principal (se couber) + ⋮. */
+function larguraCompacta<T>(params: GtsGridActionsParams<T>): number {
+  // Uma ação só não vira menu: mantém o tamanho do próprio botão.
+  if (params.actions.length <= 1) return larguraCompleta(params);
+  const principal = params.actions.find(ehPrincipalCurta);
+  return Math.max(76, 16 + (principal ? textButtonWidth(principal) + 6 : 0) + 38);
+}
+
+/** Celular em pé: não há largura para todos os botões ao lado dos dados. */
+export function gtsTelaCompacta(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 640px)').matches;
+}
+
+/** Coluna "Ações" padrão (fixa à direita, sem ordenação). No celular fica compacta para os dados aparecerem. */
+export function gtsActionsColumn<T>(
+  params: GtsGridActionsParams<T>,
+  overrides: Partial<ColDef<T>> = {},
+): ColDef<T> {
+  const compacto = gtsTelaCompacta();
+  const width = compacto ? larguraCompacta(params) : larguraCompleta(params);
   return {
     colId: 'acoes',
     headerName: 'Ações',
@@ -282,10 +360,26 @@ export function gtsActionsColumn<T>(
     resizable: false,
     width,
     minWidth: width,
-    maxWidth: width + 40,
+    maxWidth: width + (compacto ? 0 : 40),
     pinned: 'right',
     cellRenderer: GtsGridActionsRenderer,
-    cellRendererParams: params,
+    cellRendererParams: { ...params, compacto },
+    context: { gtsAcoes: { compacto, montar: () => gtsActionsColumn(params, overrides) } },
     ...overrides,
+    // Larguras fixadas pela tela valem para os botões abertos; no celular quem manda é a compacta.
+    ...(compacto ? { width, minWidth: width, maxWidth: width } : {}),
   };
+}
+
+/** Celular girado ou janela redimensionada: remonta a coluna "Ações" no tamanho certo. */
+export function gtsAcoesResponsivas(e: { api: GridApi }): void {
+  const compacto = gtsTelaCompacta();
+  let mudou = false;
+  const defs = (e.api.getColumnDefs() ?? []).map((def) => {
+    const acoes = (def as ColDef).context?.gtsAcoes;
+    if (!acoes || acoes.compacto === compacto) return def;
+    mudou = true;
+    return acoes.montar() as ColDef;
+  });
+  if (mudou) e.api.setGridOption('columnDefs', defs);
 }

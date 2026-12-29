@@ -22,7 +22,7 @@
           <h3 class="rec-cal__titulo">Calendário</h3>
           @if (!modoDiaUnico()) {
             <div class="rec-data-picker__modes" role="tablist" aria-label="Tipo de período">
-              @for (g of periodoGranularidadeOpcoes; track g.id) {
+              @for (g of granularidadesVisiveis(); track g.id) {
                 <button
                   type="button"
                   class="rec-data-picker__mode"
@@ -127,7 +127,7 @@
     }
   </div>
 
-  @if (periodoAtivo()) {
+  @if (periodoAtivo() && permiteLimpar()) {
     <button type="button" class="periodo-data-picker__clear" (click)="limparPeriodo($event)" aria-label="Remover período">
       <span class="material-symbols-outlined" aria-hidden="true">close</span>
     </button>

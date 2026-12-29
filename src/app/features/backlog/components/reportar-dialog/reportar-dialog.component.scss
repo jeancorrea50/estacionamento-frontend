@@ -1,0 +1,268 @@
+@use '../../../../shared/styles/gts-tokens' as tk;
+@use '../formulario' as f;
+
+:host {
+  @include tk.tokens;
+  display: block;
+  color: var(--gts-text);
+}
+
+:host-context(html.theme-light) {
+  @include tk.tokens-light;
+}
+
+.rep {
+  @include f.campos;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 34px);
+  background: var(--gts-surface);
+
+  small {
+    color: var(--gts-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
+
+.rep__topo,
+.rep__rodape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+}
+
+.rep__topo {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--gts-border);
+
+  h2 {
+    @include tk.t-title;
+    margin: 0;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--gts-muted);
+    font-size: 13px;
+  }
+}
+
+// A rolagem fica fora do fieldset, que não respeita altura máxima como os outros blocos.
+.rep__rolagem {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rep__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+}
+
+.rep__tipos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.rep__tipo {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--gts-border);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+
+  &.is-ativo {
+    border-color: var(--gts-primary);
+    background: color-mix(in srgb, var(--gts-primary) var(--gts-tint), transparent);
+  }
+}
+
+.rep__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .rep__campo {
+    flex: 1 1 180px;
+  }
+
+  .rep__campo--largo {
+    flex: 2 1 280px;
+  }
+}
+
+.rep__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rep__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rep__previa {
+  min-height: 180px;
+  padding: 4px 12px;
+  border: 1px dashed var(--gts-border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.rep__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    margin: 0;
+  }
+}
+
+.rep__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rep__midias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px;
+    border: 1px solid var(--gts-border);
+    border-radius: 10px;
+    font-weight: 400;
+  }
+
+  img,
+  video {
+    width: 100%;
+    height: 100px;
+    border-radius: 6px;
+    background: #000;
+    object-fit: contain;
+  }
+}
+
+.rep__payload {
+  max-height: 180px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--gts-border);
+  border-radius: 10px;
+  background: var(--gts-table);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.rep__aviso {
+  padding: 10px 14px;
+  border: 1px solid var(--gts-warning);
+  border-radius: 10px;
+  font-size: 13px;
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+}
+
+.rep__rodape {
+  border-top: 1px solid var(--gts-border);
+}
+
+.rep__msg {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.rep__erro {
+  color: var(--gts-danger);
+}
+
+.rep__btn {
+  @include f.botao;
+
+  &--primario {
+    @include f.botao-primario;
+  }
+}
+
+.rep__icone {
+  @include f.icone;
+
+  &--sm {
+    width: 34px;
+    height: 34px;
+
+    .material-symbols-outlined {
+      font-size: 20px;
+    }
+  }
+}
+
+.rep__link {
+  border: 0;
+  background: transparent;
+  color: var(--gts-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .rep__tipo small {
+    display: none;
+  }
+
+  .rep__rodape {
+    flex-wrap: wrap;
+  }
+
+  .rep__msg {
+    flex-basis: 100%;
+  }
+}

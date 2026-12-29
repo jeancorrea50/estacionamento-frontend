@@ -169,7 +169,7 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
 
   it('oculta colunas secundárias em grade estreita sem mudar a ordem das colunas', () => {
     const chamadas: any[] = [];
-    const api = { applyColumnState: (p: any) => chamadas.push(p) };
+    const api = { applyColumnState: (p: any) => chamadas.push(p), getColumnDefs: () => [] };
     component.onConexoesGridSizeChanged({ clientWidth: 700, api } as any);
 
     const estado = chamadas[0];

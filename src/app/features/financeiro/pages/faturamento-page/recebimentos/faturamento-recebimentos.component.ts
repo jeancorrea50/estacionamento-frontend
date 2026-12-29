@@ -28,6 +28,7 @@ import {
   injectGtsGridTheme,
   type GtsPill
 } from '../../../../../shared/grid';
+import { CabecalhoPaginaComponent } from '../../../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
 import { ModalidadeRecebimento } from '../../../models/fatura.models';
 import { toApiDateTime, toBrDate } from '../../../mappers/fatura.mapper';
 import { PagamentoService } from '../../../services/pagamento.service';
@@ -73,6 +74,7 @@ interface RecCalendarioCelula {
     MatSelectModule,
     MatSnackBarModule,
     AgGridAngular,
+    CabecalhoPaginaComponent,
     FaturamentoDataPickerPanelDirective
   ],
   templateUrl: './faturamento-recebimentos.component.html',

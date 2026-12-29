@@ -10,6 +10,8 @@ import {
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 
+import { ReportarService } from '../../../../features/backlog/services/reportar.service';
+import { SUPORTE_ROUTE } from '../../../../features/suporte/suporte-rotas';
 import { ThemeService } from '../../../services/theme.service';
 import { NotificationBellComponent } from '../../notification-bell/notification-bell.component';
 import { NavService } from '../nav.service';
@@ -46,6 +48,7 @@ export interface TopbarContexto {
 })
 export class ShellTopbarComponent {
   readonly nav = inject(NavService);
+  readonly reportar = inject(ReportarService);
   private readonly tema = inject(ThemeService);
   private readonly router = inject(Router);
 
@@ -55,7 +58,6 @@ export class ShellTopbarComponent {
   readonly podeTrocarPatio = input(false);
   readonly usuario = input('Usuário');
   readonly perfil = input('');
-  readonly admin = input(false);
   readonly contextos = input<TopbarContexto[]>([]);
   readonly contextoAtual = input<string | null>(null);
 
@@ -98,6 +100,10 @@ export class ShellTopbarComponent {
 
   abrirMeuPerfil(): void {
     void this.router.navigateByUrl('/app/perfil');
+  }
+
+  abrirSuporte(): void {
+    void this.router.navigateByUrl(SUPORTE_ROUTE);
   }
 
   alternarTema(): void {

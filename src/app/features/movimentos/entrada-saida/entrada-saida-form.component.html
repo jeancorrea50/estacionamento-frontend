@@ -261,11 +261,11 @@
           <div class="es-panel__body">
             <div class="es-grid es-grid--2">
               <div class="es-float">
-                <input id="dataHoraEntrada" type="datetime-local" class="input-control es-float__input" formControlName="dataHoraEntrada" />
+                <app-campo-data inputId="dataHoraEntrada" [comHora]="true" class="input-control es-float__input" formControlName="dataHoraEntrada" />
                 <label class="es-float__label es-float__label--static" for="dataHoraEntrada">Data entrada *</label>
               </div>
               <div class="es-float">
-                <input id="dataHoraSaida" type="datetime-local" class="input-control es-float__input" formControlName="dataHoraSaida" />
+                <app-campo-data inputId="dataHoraSaida" [comHora]="true" class="input-control es-float__input" formControlName="dataHoraSaida" />
                 <label class="es-float__label es-float__label--static" for="dataHoraSaida">Data saída</label>
               </div>
             </div>

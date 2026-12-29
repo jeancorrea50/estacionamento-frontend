@@ -1,0 +1,60 @@
+@use '../../suporte' as s;
+@use '../../../backlog/components/formulario' as f;
+@include s.base;
+
+.mc__filtros {
+  @include f.campos;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  input:not([type='checkbox']):not([type='file']) {
+    flex: 0 1 300px;
+    width: auto;
+  }
+}
+
+.mc__abas {
+  display: flex;
+  gap: 4px;
+
+  button {
+    height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--gts-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: color-mix(in srgb, var(--gts-primary) var(--gts-tint), transparent);
+      color: var(--gts-text);
+    }
+
+    span {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.mc__vazio {
+  padding: 32px 0;
+}
+
+@media (max-width: 640px) {
+  .mc__filtros input:not([type='checkbox']):not([type='file']) {
+    flex: 1 1 100%;
+  }
+
+  .mc__abas button {
+    padding: 0 9px;
+  }
+}

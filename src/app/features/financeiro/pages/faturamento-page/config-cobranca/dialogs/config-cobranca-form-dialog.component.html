@@ -390,7 +390,9 @@
                 <div class="cfg-block__grid cfg-block__grid--inset">
                   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cfg-field">
                     <mat-label>Data da cobrança</mat-label>
-                    <input matInput type="date" [(ngModel)]="dataCobranca" required />
+                    <input matInput [matDatepicker]="dp1" placeholder="dd/mm/aaaa" [ngModel]="dataCobranca" (ngModelChange)="dataCobranca = $event" required />
+                    <mat-datepicker-toggle matIconSuffix [for]="dp1" />
+                    <mat-datepicker #dp1 />
                     <mat-hint>Data em que a fatura será gerada.</mat-hint>
                   </mat-form-field>
                 </div>

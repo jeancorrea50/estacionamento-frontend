@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { CampoDataComponent } from '../../../../../../shared/ui/campo-data/campo-data.component';
 
 export type ModalidadePainel = 'estacionamento' | 'limpeza';
 export type Nivel = 'ok' | 'warn' | 'danger';
@@ -40,7 +41,7 @@ const pct = (parte: number, total: number | null) =>
 @Component({
   selector: 'app-destinacao-dia',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe],
+  imports: [CampoDataComponent, FormsModule, DatePipe, DecimalPipe],
   templateUrl: './destinacao-dia.component.html',
   styleUrl: './destinacao-dia.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

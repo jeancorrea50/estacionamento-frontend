@@ -46,11 +46,13 @@ import {
   tap
 } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CampoDataComponent } from '../../../shared/ui/campo-data/campo-data.component';
 
 @Component({
   selector: 'app-entrada-saida-form',
   standalone: true,
   imports: [
+    CampoDataComponent,
     CommonModule,
     ReactiveFormsModule,
     PlacaFormatDirective,

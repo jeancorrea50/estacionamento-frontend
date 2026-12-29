@@ -286,10 +286,10 @@
         <div class="field-grid field-grid--3">
           <div class="field">
             <label for="dst-ini" class="field__label">Início</label>
-            <input
-              id="dst-ini"
+            <app-campo-data
+              inputId="dst-ini"
+              [obrigatorio]="true"
               class="input"
-              type="date"
               name="vigInicio"
               required
               [ngModel]="vigInicio()"
@@ -300,15 +300,14 @@
             <label for="dst-fim" class="field__label"
               >Fim <span class="muted">· opcional</span></label
             >
-            <input
-              id="dst-fim"
+            <app-campo-data
+              inputId="dst-fim"
               class="input"
-              type="date"
               name="vigFim"
-              aria-describedby="dst-fim-hint"
+              descritoPor="dst-fim-hint"
               [min]="vigInicio()"
               [class.is-invalid]="fimInvalido()"
-              [attr.aria-invalid]="fimInvalido()"
+              [invalido]="fimInvalido()"
               [ngModel]="vigFim()"
               (ngModelChange)="vigFim.set($event)"
             />

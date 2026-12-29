@@ -23,7 +23,7 @@ import type { NotificacaoDto } from '../models/notificacao.models';
  * - HTTP: GET `{notificationApiUrl}/notificacoes`, POST `{notificationApiUrl}/notificacoes/{id}/lida`
  * - Auth: JWT do login via `accessTokenFactory` (query `access_token` no negotiate)
  * - Evento server→client: `notificacaoRecebida`
- * - Role exigida: Admin
+ * - Qualquer usuário logado recebe os avisos destinados a ele; os de infraestrutura vão só para Admin
  */
 @Injectable({ providedIn: 'root' })
 export class SignalrNotificationService {
@@ -40,6 +40,7 @@ export class SignalrNotificationService {
   private readonly panelOpenSignal = signal(false);
   private hubConnection: HubConnection | null = null;
   private connectPromise: Promise<void> | null = null;
+  private parando: Promise<void> | null = null;
   private listaFalhouOnce = false;
   private hubFalhouOnce = false;
   private reconnectEsgotado = false;
@@ -49,11 +50,12 @@ export class SignalrNotificationService {
   readonly naoLidas = computed(() => this.itensSignal().filter((n) => !n.lida).length);
 
   async connect(): Promise<void> {
-    // Sino e hub de migration/infra: exclusivamente Admin.
-    if (!this.auth.isAdmin()) {
+    if (!this.auth.getLoggedUser()) {
       this.itensSignal.set([]);
       return;
     }
+    // Troca entre o sistema e a Central de Suporte: um layout desconecta enquanto o outro conecta.
+    await this.parando;
     if (this.isBusyOrConnected()) return;
     if (this.connectPromise) return this.connectPromise;
 
@@ -97,8 +99,11 @@ export class SignalrNotificationService {
   }
 
   async disconnect(): Promise<void> {
+    // Outro usuário pode entrar na mesma aba: não herda os avisos do anterior.
+    this.itensSignal.set([]);
     if (!this.hubConnection || this.hubConnection.state === HubConnectionState.Disconnected) return;
-    await this.hubConnection.stop();
+    this.parando = this.hubConnection.stop().catch(() => undefined);
+    await this.parando;
   }
 
   togglePanel(): void {
@@ -116,17 +121,12 @@ export class SignalrNotificationService {
   }
 
   async carregarLista(): Promise<void> {
-    if (!this.auth.isAdmin()) {
-      this.itensSignal.set([]);
-      return;
-    }
     try {
       const body = await firstValueFrom(this.http.get<unknown>(`${this.apiUrl}/notificacoes`));
       const lista = this.peelLista(body);
-      // Defesa: tipos de infraestrutura só para Admin (API já restringe).
       this.itensSignal.set(lista);
     } catch (err) {
-      // API offline / 401 sem Admin — hub ainda pode empurrar eventos
+      // API offline — hub ainda pode empurrar eventos
       if (!environment.production && !this.listaFalhouOnce) {
         this.listaFalhouOnce = true;
         console.warn('[NotificationApi] falha ao listar:', this.apiUrl + '/notificacoes', err);
@@ -197,7 +197,6 @@ export class SignalrNotificationService {
 
   private registerHandlers(connection: HubConnection): void {
     connection.on('notificacaoRecebida', (payload: NotificacaoDto) => {
-      if (!this.auth.isAdmin()) return;
       if (!payload?.id) return;
       this.itensSignal.update((list) => {
         if (list.some((n) => n.id === payload.id)) return list;

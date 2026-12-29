@@ -123,27 +123,37 @@
           <div class="fat-dlg__grid fat-dlg__grid--2">
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fat-dlg__field">
               <mat-label>Emissão</mat-label>
-              <input matInput type="date" [(ngModel)]="dataEmissao" name="dataEmissao" [readonly]="readOnly" />
+              <input matInput [matDatepicker]="dp1" placeholder="dd/mm/aaaa" [ngModel]="dataEmissao" (ngModelChange)="dataEmissao = $event" name="dataEmissao" [readonly]="readOnly" />
+              <mat-datepicker-toggle matIconSuffix [for]="dp1" [disabled]="readOnly" />
+              <mat-datepicker #dp1 />
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fat-dlg__field">
               <mat-label>Vencimento</mat-label>
-              <input matInput type="date" [(ngModel)]="vencimento" name="vencimento" [readonly]="readOnly" />
+              <input matInput [matDatepicker]="dp2" placeholder="dd/mm/aaaa" [ngModel]="vencimento" (ngModelChange)="vencimento = $event" name="vencimento" [readonly]="readOnly" />
+              <mat-datepicker-toggle matIconSuffix [for]="dp2" [disabled]="readOnly" />
+              <mat-datepicker #dp2 />
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fat-dlg__field">
               <mat-label>Pagamento</mat-label>
-              <input matInput type="date" [(ngModel)]="dataPagamento" name="dataPagamento" [readonly]="readOnly" />
+              <input matInput [matDatepicker]="dp3" placeholder="dd/mm/aaaa" [ngModel]="dataPagamento" (ngModelChange)="dataPagamento = $event" name="dataPagamento" [readonly]="readOnly" />
+              <mat-datepicker-toggle matIconSuffix [for]="dp3" [disabled]="readOnly" />
+              <mat-datepicker #dp3 />
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fat-dlg__field">
               <mat-label>Período início</mat-label>
-              <input matInput type="date" [(ngModel)]="periodoInicio" name="periodoInicio" [readonly]="readOnly" />
+              <input matInput [matDatepicker]="dp4" placeholder="dd/mm/aaaa" [ngModel]="periodoInicio" (ngModelChange)="periodoInicio = $event" name="periodoInicio" [readonly]="readOnly" />
+              <mat-datepicker-toggle matIconSuffix [for]="dp4" [disabled]="readOnly" />
+              <mat-datepicker #dp4 />
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fat-dlg__field">
               <mat-label>Período fim</mat-label>
-              <input matInput type="date" [(ngModel)]="periodoFim" name="periodoFim" [readonly]="readOnly" />
+              <input matInput [matDatepicker]="dp5" placeholder="dd/mm/aaaa" [ngModel]="periodoFim" (ngModelChange)="periodoFim = $event" name="periodoFim" [readonly]="readOnly" />
+              <mat-datepicker-toggle matIconSuffix [for]="dp5" [disabled]="readOnly" />
+              <mat-datepicker #dp5 />
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fat-dlg__field fat-dlg__field--full">

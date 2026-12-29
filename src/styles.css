@@ -198,7 +198,7 @@ html.theme-light *::-webkit-scrollbar-thumb:hover {
   --content-padding: 28px;
   --content-padding-mobile: 18px;
   --topbar-height: 56px;
-  --touch-target-min: 44px;
+  --touch-target-min: 40px;
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 12px;
@@ -263,7 +263,7 @@ html.theme-light *::-webkit-scrollbar-thumb:hover {
     padding-right: env(safe-area-inset-right);
   }
 
-  /* Alvos de toque mínimos (WCAG 2.5.5): altura 44px; largura 44px exceto botões compactos */
+  /* Alvos de toque mínimos (WCAG 2.5.8): altura e largura de 40px, exceto botões compactos */
   button,
   [role="button"],
   a[href],
@@ -286,10 +286,22 @@ html.theme-light *::-webkit-scrollbar-thumb:hover {
     min-width: var(--touch-target-min);
   }
 
-  input[type="checkbox"],
-  input[type="radio"] {
-    min-height: var(--touch-target-min);
-    min-width: var(--touch-target-min);
+  /* Marcação em tamanho normal: a área de toque é o rótulo inteiro, não a caixa. */
+  input:where([type="checkbox"]:not(.mdc-checkbox__native-control)),
+  input:where([type="radio"]:not(.mdc-radio__native-control)) {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
+
+  html.theme-dark input[type="checkbox"],
+  html.theme-dark input[type="radio"] {
+    color-scheme: dark;
+  }
+
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 36px;
   }
 
   /* Inputs de texto: altura mínima para toque */
@@ -855,6 +867,22 @@ label {
     grid-template-columns: 1fr;
   }
 
+  /* Campos ocupam a linha; botões dividem a linha em vez de um embaixo do outro. */
+  .est-dash-filter,
+  .trn-dash-filter {
+    flex-flow: row wrap;
+  }
+
+  .est-dash-filter > :not(.est-dash-btn),
+  .trn-dash-filter > :not(.est-dash-btn) {
+    flex: 1 1 100% !important;
+  }
+
+  .est-dash-filter > .est-dash-btn:not(.est-dash-btn--primary),
+  .trn-dash-filter > .est-dash-btn:not(.est-dash-btn--primary) {
+    flex: 1 1 auto;
+  }
+
   .est-dash-filter__search,
   .est-dash-filter__select-wrap,
   .est-dash-filter__select,
@@ -921,33 +949,11 @@ label {
     padding-inline: 12px;
   }
 
-  /*
-   * Páginas com hero/KPI + filtros: no mobile, filtros sobem primeiro.
-   * (Filhos sem classe de filtro/KPI mantêm ordem natural.)
-   */
+  /* Listagens: ordem do HTML (título, indicadores, filtros, tabela). */
   .trn-page-content--dashboard,
   .page-content.trn-page-content--dashboard {
     display: flex;
     flex-direction: column;
-  }
-
-  .trn-page-content--dashboard > .est-dash-filter,
-  .trn-page-content--dashboard > .trn-dash-filter,
-  .trn-page-content--dashboard > .ag-dash-filter {
-    order: 1;
-  }
-
-  .trn-page-content--dashboard > .ag-kpi-grid,
-  .trn-page-content--dashboard > .est-dash-kpis,
-  .trn-page-content--dashboard > .dashboard-kpis {
-    order: 2;
-  }
-
-  .trn-page-content--dashboard > .ag-dash-mid,
-  .trn-page-content--dashboard > .ag-list-card,
-  .trn-page-content--dashboard > .trn-list-card,
-  .trn-page-content--dashboard > .data-card {
-    order: 3;
   }
 
   .portaria-layout__main {

@@ -10,7 +10,7 @@
       @if (temEntradaAutomatica()) {
         A câmera registra a entrada de quem está agendado para o horário. A saída e a cancela continuam manuais.
       } @else {
-        Modo observação: a leitura não registra entrada ou saída nem abre a cancela.
+        Modo observação: a leitura <strong>não registra entrada ou saída nem abre a cancela</strong>.
       }
     </p>
     @if (semComunicacao()) {
@@ -59,6 +59,20 @@
           <span class="ocr-estado" [class]="'ocr-estado--' + st.tom">{{ st.texto }}</span>
         </header>
 
+        <p class="ocr__nota">{{ st.detalhe }}</p>
+        <dl class="ocr-camera__dados">
+          <dt>Última comunicação</dt>
+          <dd>{{ hora(c.ultimoContatoUtc) }}</dd>
+          <dt>Última placa</dt>
+          <dd>
+            @if (c.ultimaLeitura; as l) {
+              <strong>{{ l.placa }}</strong> · {{ hora(l.dataHoraUtc) }}
+            } @else {
+              nenhuma
+            }
+          </dd>
+        </dl>
+
         <div class="ocr-camera__video">
           @if (nesteAparelho(c)) {
             <app-leitor-aparelho [camera]="c" (andamento)="acompanhar($event)" />
@@ -79,7 +93,7 @@
               Tentar de novo
             </button>
           } @else {
-            <p>{{ (c.agenteOnline && c.ultimoErro) || st.texto }}</p>
+            <p>Sem imagem da câmera.</p>
           }
         </div>
 
@@ -103,6 +117,16 @@
           }
         </div>
 
+        <button
+          type="button"
+          class="btn btn--secondary"
+          [disabled]="verificandoId() !== null"
+          [attr.aria-label]="'Verificar conexão da câmera ' + c.descricao"
+          (click)="verificarConexao(c)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">wifi_find</span>
+          {{ verificandoId() === c.id ? 'Verificando...' : 'Verificar conexão' }}
+        </button>
         <button
           type="button"
           class="btn btn--secondary"

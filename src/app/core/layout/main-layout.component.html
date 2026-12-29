@@ -37,7 +37,6 @@
     [podeTrocarPatio]="canTrocarEstacionamentoSessao()"
     [usuario]="loggedUsername()"
     [perfil]="selectedContextLabel()"
-    [admin]="isAdminUser()"
     [contextos]="contextosTopbar()"
     [contextoAtual]="selectedContextKey()"
     (trocarPatio)="onTrocarPatio()"
@@ -81,3 +80,6 @@
 
 <!-- Aviso de logout por inatividade (SessionInactivityService) -->
 <app-inactivity-warning />
+
+<!-- Aviso e botão de parar enquanto a tela é gravada (Reportar) -->
+<app-gravacao-barra />

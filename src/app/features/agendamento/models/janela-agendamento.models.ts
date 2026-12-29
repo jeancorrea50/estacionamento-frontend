@@ -285,6 +285,10 @@ export interface JanelaDisponibilidadeDia {
   usouDestinacao: boolean;
   totalDisponiveis: number;
   horariosDisponiveis: number;
+  /** Ocupação do dia: só com `painel`. `totalOcupadas` inclui quem já chegou (`totalNoPatio`). */
+  totalCapacidade?: number;
+  totalOcupadas?: number;
+  totalNoPatio?: number;
 }
 
 /** Um pagador possível num horário com destinação. `responsavelFaturamentoId` null = a própria. */

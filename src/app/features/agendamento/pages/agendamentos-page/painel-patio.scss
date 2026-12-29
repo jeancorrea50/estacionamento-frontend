@@ -185,9 +185,8 @@
   align-items: center;
   gap: 2px;
 
-  .input--date {
-    width: 150px;
-    text-align: center;
+  .date-stepper__periodo {
+    width: 236px;
   }
 }
 
@@ -549,6 +548,7 @@
 
 .tl__bar {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 10px;
 
@@ -688,10 +688,9 @@
   .date-stepper {
     width: 100%;
 
-    .input--date {
+    .date-stepper__periodo {
       flex: 1;
       width: auto;
-      height: 44px;
     }
 
     .icon-btn {

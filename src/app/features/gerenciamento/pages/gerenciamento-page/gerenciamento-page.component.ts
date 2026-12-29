@@ -1,3 +1,4 @@
+import { CabecalhoPaginaComponent } from '../../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
 import {
   Component,
   inject,
@@ -57,7 +58,7 @@ import { ApiError } from '../../../../core/api/models';
 @Component({
   selector: 'app-gerenciamento-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, AgGridAngular],
+  imports: [CommonModule, FormsModule, MatDialogModule, AgGridAngular, CabecalhoPaginaComponent],
   templateUrl: './gerenciamento-page.component.html',
   styleUrls: ['./gerenciamento-page.component.scss']
 })

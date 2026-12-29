@@ -237,6 +237,47 @@
   opacity: 0.72;
 }
 
+/*
+ * Celular: a barra de paginação do AG Grid não quebra linha e escondia os botões de página;
+ * a altura mínima de 420px deixava a grade maior que a tela.
+ */
+@media (max-width: 640px) {
+  .gts-grid--fill {
+    height: max(340px, calc(100dvh - 380px));
+  }
+
+  .gts-grid .ag-paging-panel {
+    height: auto;
+    min-height: 44px;
+    padding: 6px 8px;
+  }
+
+  /* O AG Grid 36 põe os controles neste contêiner interno, que não quebra linha. */
+  .gts-grid .ag-paging-panel-content {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 14px;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+  }
+
+  .gts-grid .ag-paging-panel-content > * {
+    margin: 0;
+  }
+
+  .gts-grid .ag-paging-page-summary-panel {
+    gap: 2px;
+    white-space: nowrap;
+  }
+
+  .gts-grid .ag-cell,
+  .gts-grid .ag-header-cell {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
 /* Itens do mat-menu de ações (painel em overlay fora do host). */
 .mat-mdc-menu-item .gts-menu-ico {
   margin-right: 10px;
@@ -247,4 +288,12 @@
 .mat-mdc-menu-item.gts-menu-danger,
 .mat-mdc-menu-item.gts-menu-danger .gts-menu-ico {
   color: var(--danger, #f06468);
+}
+
+.mat-mdc-menu-item.gts-menu-warning .gts-menu-ico {
+  color: var(--warning, #f59e0b);
+}
+
+.mat-mdc-menu-item.gts-menu-success .gts-menu-ico {
+  color: var(--success, #22c55e);
 }

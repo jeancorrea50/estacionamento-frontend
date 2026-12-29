@@ -419,16 +419,19 @@ html.theme-light .dk-modal-overlay {
     padding-bottom: var(--space-md, 12px);
   }
 
+  /* Aba inteira, com rolagem lateral quando não couberem todas. */
   .dk-tabs {
-    overflow-x: auto;
+    flex-wrap: nowrap;
+    overflow: auto hidden;
+    scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
   }
 
   .dk-tabs__tab {
-    flex: 1;
-    min-width: 0;
+    flex: 1 0 auto;
+    margin-bottom: 0;
     padding: 0 0.75rem;
+    white-space: nowrap;
   }
 
   .dk-modal-overlay {

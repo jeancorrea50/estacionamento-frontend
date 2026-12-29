@@ -11,11 +11,12 @@ import type {
   RecebimentoPagamentoDialogData,
   RecebimentoPagamentoDialogResult
 } from './faturamento-recebimentos.types';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 
 @Component({
   selector: 'app-faturamento-recebimentos-partial-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormsModule],
+  imports: [MatDatepickerModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, FormsModule],
   templateUrl: './faturamento-recebimentos-partial-dialog.component.html',
   styleUrl: './faturamento-recebimentos-partial-dialog.component.scss'
 })

@@ -110,25 +110,30 @@
               </div>
             }
 
-            <div class="date-stepper" role="group" aria-label="Data">
+            <div class="date-stepper" role="group" aria-label="Data ou período">
               <button
                 type="button"
                 class="icon-btn"
-                aria-label="Dia anterior"
+                [attr.aria-label]="variosDias() ? 'Período anterior' : 'Dia anterior'"
                 (click)="mudarDia(-1)"
               >
                 <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
               </button>
-              <input
-                type="date"
-                class="input input--date"
-                name="data"
-                aria-label="Data"
-                required
-                [ngModel]="dataSelecionadaIso()"
-                (ngModelChange)="onDataInput($event)"
+              <app-periodo-data-picker
+                class="date-stepper__periodo"
+                ariaLabel="Escolher um dia ou vários dias"
+                [maxDias]="maxDiasPeriodo"
+                [permiteLimpar]="false"
+                [dataInicial]="dataSelecionadaIso()"
+                [dataFinal]="dataFinalIso()"
+                (periodoChange)="onPeriodo($event)"
               />
-              <button type="button" class="icon-btn" aria-label="Próximo dia" (click)="mudarDia(1)">
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="variosDias() ? 'Próximo período' : 'Próximo dia'"
+                (click)="mudarDia(1)"
+              >
                 <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
               </button>
               @if (!ehHoje()) {
@@ -213,7 +218,7 @@
         <section class="kpis" aria-label="Resumo do dia" [attr.aria-busy]="loadingTimeline()">
           <article class="kpi kpi--hero" [attr.data-tone]="nivel()">
             <header class="kpi__top">
-              <h2 class="kpi__label">Vagas livres</h2>
+              <h2 class="kpi__label">Vagas livres para agendar</h2>
               @if (kpiCapacidade() > 0) {
                 <span class="pa-pill" [attr.data-tone]="nivel()">{{ nivelLabel() }}</span>
               }
@@ -228,8 +233,8 @@
               [attr.aria-label]="
                 kpiAgendados() +
                 ' agendados, ' +
-                kpiNoPatio() +
-                ' no pátio, ' +
+                kpiChegaram() +
+                ' chegaram, ' +
                 kpiDisponiveis() +
                 ' livres'
               "
@@ -247,14 +252,15 @@
                 <strong>{{ kpiAgendados() }}</strong>
               </li>
               <li>
-                <span class="legend__key" data-kind="patio"></span>No pátio
-                <strong>{{ kpiNoPatio() }}</strong>
+                <span class="legend__key" data-kind="patio"></span>Chegaram
+                <strong>{{ kpiChegaram() }}</strong>
               </li>
               <li>
                 <span class="legend__key" data-kind="livre"></span>Livres
                 <strong>{{ kpiDisponiveis() }}</strong>
               </li>
             </ul>
+            <p class="kpi__sub">Vagas das janelas de horário, não a lotação do pátio.</p>
           </article>
 
           <article class="kpi" data-kind="agendado">
@@ -282,8 +288,13 @@
               >
               <h2 class="kpi__label">No pátio</h2>
             </header>
-            <p class="kpi__value mono">{{ kpiNoPatio() | number }}</p>
-            <p class="kpi__sub">ocupando vaga agora</p>
+            <p class="kpi__value mono">{{ patioAgora() ? (patioAgora()!.noPatio | number) : '—' }}</p>
+            <p class="kpi__sub">
+              agora, de qualquer data
+              @if (patioAgora()?.suspensos; as suspensos) {
+                · <strong>{{ suspensos }}</strong> {{ suspensos === 1 ? 'suspenso' : 'suspensos' }}
+              }
+            </p>
           </article>
 
           <article class="kpi" [attr.data-tone]="pico()?.nivel ?? 'neutral'">
@@ -291,17 +302,17 @@
               <span class="ico-chip" aria-hidden="true"
                 ><span class="material-symbols-outlined">trending_up</span></span
               >
-              <h2 class="kpi__label">Pico do dia</h2>
+              <h2 class="kpi__label">{{ variosDias() ? 'Dia mais cheio' : 'Pico do dia' }}</h2>
             </header>
             @if (pico(); as p) {
-              <p class="kpi__value mono">{{ p.inicio }}</p>
+              <p class="kpi__value mono">{{ p.dia ? p.titulo.slice(5, 10) : p.inicio }}</p>
               <p class="kpi__sub">
                 <strong>{{ p.pct }}%</strong> · {{ p.capacidade - p.livres }} de
                 {{ p.capacidade }} vagas
               </p>
             } @else {
               <p class="kpi__value kpi__value--muted">—</p>
-              <p class="kpi__sub">sem movimento no dia</p>
+              <p class="kpi__sub">sem movimento {{ variosDias() ? 'no período' : 'no dia' }}</p>
             }
           </article>
         </section>
@@ -310,7 +321,9 @@
         <section class="card tl" aria-labelledby="tl-title">
           <header class="tl__head">
             <div>
-              <h2 id="tl-title" class="tl__title">Linha do tempo do dia</h2>
+              <h2 id="tl-title" class="tl__title">
+                {{ variosDias() ? 'Ocupação por dia' : 'Linha do tempo do dia' }}
+              </h2>
               <p class="tl__meta">
                 {{ dataPorExtenso() }}
                 @if (linhaAgora(); as a) {
@@ -321,7 +334,7 @@
             <div class="tl__tools">
               <ul class="legend" aria-label="Legenda">
                 <li><span class="legend__key" data-kind="agendado"></span>Agendado</li>
-                <li><span class="legend__key" data-kind="patio"></span>No pátio</li>
+                <li><span class="legend__key" data-kind="patio"></span>Chegaram</li>
                 <li><span class="legend__key" data-kind="livre"></span>Livre</li>
               </ul>
               <label class="toggle">
@@ -338,7 +351,7 @@
           </header>
 
           @if (loadingTimeline() && !linhas().length) {
-            <p class="tl__state" role="status">Carregando janelas do dia…</p>
+            <p class="tl__state" role="status">Carregando janelas…</p>
           } @else if (erroTimeline(); as erro) {
             <div class="tl__state tl__state--erro" role="alert">
               <span class="material-symbols-outlined" aria-hidden="true">error</span>
@@ -351,7 +364,7 @@
               aria-label="Ocupação por janela de horário"
               [theme]="gridTheme()"
               [rowData]="linhasVisiveis()"
-              [columnDefs]="timelineColumnDefs"
+              [columnDefs]="timelineColumnDefs()"
               [defaultColDef]="timelineDefaultColDef"
               [gridOptions]="timelineGridOptions"
             />
@@ -359,9 +372,8 @@
               <p class="tl__foot">
                 {{ ocultas() }}
                 {{
-                  ocultas() === 1
-                    ? 'horário sem movimento oculto'
-                    : 'horários sem movimento ocultos'
+                  (variosDias() ? 'dia' : 'horário') +
+                    (ocultas() === 1 ? ' sem movimento oculto' : 's sem movimento ocultos')
                 }}
                 ·
                 <button type="button" class="link-btn" (click)="soComMovimento.set(false)">
@@ -374,9 +386,9 @@
               <span class="material-symbols-outlined empty__icon" aria-hidden="true"
                 >event_available</span
               >
-              <strong>Nenhum horário com movimento</strong>
+              <strong>Nenhum {{ variosDias() ? 'dia' : 'horário' }} com movimento</strong>
               <button type="button" class="link-btn" (click)="soComMovimento.set(false)">
-                Mostrar todos os horários
+                Mostrar todos
               </button>
             </div>
           } @else {
@@ -384,11 +396,11 @@
               <span class="material-symbols-outlined empty__icon" aria-hidden="true"
                 >event_busy</span
               >
-              <strong>Sem janelas neste dia</strong>
+              <strong>Sem janelas {{ variosDias() ? 'neste período' : 'neste dia' }}</strong>
               @if (podeVerJanelas) {
                 <a class="link-btn" [routerLink]="janelasRoute">Cadastrar janelas de agendamento</a>
               } @else {
-                <span>Não há janelas de agendamento cadastradas para esta data.</span>
+                <span>Não há janelas de agendamento cadastradas para {{ variosDias() ? 'este período' : 'esta data' }}.</span>
               }
             </div>
           }
@@ -401,7 +413,7 @@
         @if (jaBuscou() && !loadingList() && !erroList()) {
           <div class="trn-list-table-card ag-list-card">
             <div class="ag-list-card__head">
-              <h2>Veículos agendados para {{ dataSelecionadaLabel() }}</h2>
+              <h2>Veículos agendados {{ variosDias() ? 'de' : 'para' }} {{ dataSelecionadaLabel() }}</h2>
             </div>
             <div class="trn-list-table-scroll">
               <ag-grid-angular
@@ -494,11 +506,22 @@
 <!-- Células da linha do tempo (ng-template desta tela: mantém os estilos de painel-patio.scss). -->
 <ng-template #tlHoraTpl let-l>
   <span class="tl__hora">
-    <span class="mono"
-      >{{ l.inicio }}<span class="tl__fim">–{{ l.fim }}</span></span
-    >
+    @if (l.dia) {
+      <button
+        type="button"
+        class="link-btn"
+        [attr.aria-label]="'Ver os horários de ' + l.titulo"
+        (click)="verDia(l.dia)"
+      >
+        {{ l.titulo }}
+      </button>
+    } @else {
+      <span class="mono"
+        >{{ l.inicio }}<span class="tl__fim">–{{ l.fim }}</span></span
+      >
+    }
     @if (l.agora) {
-      <span class="pa-pill" data-tone="info">agora</span>
+      <span class="pa-pill" data-tone="info">{{ l.dia ? 'hoje' : 'agora' }}</span>
     }
   </span>
 </ng-template>
@@ -514,7 +537,7 @@
         l.agendados +
         ' agendados, ' +
         l.noPatio +
-        ' no pátio, ' +
+        ' chegaram, ' +
         l.livres +
         ' livres. ' +
         l.nivelLabel

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { vi } from 'vitest';
+import { DATAS_BR } from '../../../shared/ui/campo-data/data-iso.adapter';
 import { ToastService } from '../../../core/api/services/toast.service';
 import { SessionAccessService } from '../../../core/services/session-access.service';
 import { EntradaSaidaService } from './entrada-saida.service';
@@ -34,6 +35,7 @@ describe('EntradaSaidaFormComponent', () => {
     await TestBed.configureTestingModule({
       imports: [EntradaSaidaFormComponent],
       providers: [
+        ...DATAS_BR,
         { provide: EntradaSaidaService, useValue: entradaSaidaServiceMock },
         { provide: VeiculoService, useValue: veiculoServiceMock },
         { provide: ToastService, useValue: toastMock },

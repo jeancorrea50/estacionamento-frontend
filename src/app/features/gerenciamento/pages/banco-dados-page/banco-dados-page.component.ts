@@ -24,6 +24,7 @@ import {
 } from 'ag-grid-community';
 import {
   GTS_GRID_DEFAULT_COL_DEF,
+  gtsAcoesResponsivas,
   gtsActionsColumn,
   gtsDash,
   gtsEscapeHtml,
@@ -547,6 +548,7 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
 
   /** Esconde colunas secundárias quando a própria grade fica estreita (evita rolagem horizontal). */
   onConexoesGridSizeChanged(e: GridSizeChangedEvent<BancoDadosConexao>): void {
+    gtsAcoesResponsivas(e);
     const w = e.clientWidth;
     const ocultas = new Set<string>([
       ...(w >= 980 ? [] : ['criadoPor', 'alteradoPor']),

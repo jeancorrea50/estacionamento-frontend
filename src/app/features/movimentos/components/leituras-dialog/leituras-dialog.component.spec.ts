@@ -41,7 +41,7 @@ describe('LeiturasDialogComponent', () => {
         { provide: MatDialogRef, useValue: ref },
         {
           provide: MAT_DIALOG_DATA,
-          useValue: { cameras: [{ id: 2, descricao: 'Pista 2' }], cameraId, timeZoneId: 'America/Cuiaba' },
+          useValue: { cameras: [{ id: 1, descricao: 'Pista 1' }, { id: 2, descricao: 'Pista 2' }], cameraId, timeZoneId: 'America/Cuiaba' },
         },
       ],
     });
@@ -52,7 +52,25 @@ describe('LeiturasDialogComponent', () => {
       f.detectChanges();
     };
     await passar(1);
-    return { f, c: f.componentInstance, passar, el: f.nativeElement as HTMLElement };
+    const el = f.nativeElement as HTMLElement;
+    const clicar = async (alvo: string) => {
+      [...el.querySelectorAll('button')]
+        .find((b) => b.getAttribute('aria-label') === alvo || b.textContent?.trim().endsWith(alvo))!
+        .click();
+      await passar(1);
+    };
+    const preencher = async (rotulo: string, valor: string) => {
+      const campo = el.querySelector<HTMLInputElement | HTMLSelectElement>(`[aria-label="${rotulo}"]`)!;
+      if (campo instanceof HTMLSelectElement) {
+        campo.selectedIndex = [...campo.options].findIndex((o) => o.text.trim() === valor);
+        campo.dispatchEvent(new Event('change'));
+      } else {
+        campo.value = valor;
+        campo.dispatchEvent(new Event('input'));
+      }
+      await passar(1);
+    };
+    return { c: f.componentInstance, passar, el, clicar, preencher };
   }
 
   it('abre com os registros e as fotos da câmera pedida, em uma consulta', async () => {
@@ -64,19 +82,47 @@ describe('LeiturasDialogComponent', () => {
     expect([...el.querySelectorAll('img')].map((i) => i.src)).toEqual(['https://foto/1', 'https://foto/2']);
   });
 
-  it('espera terminar de digitar e volta para a primeira página', async () => {
-    const { c, passar } = await criar();
-    c.pagina.set(3);
-    await passar(1);
+  it('pede 10 registros por página e navega até a última', async () => {
+    const { el, clicar } = await criar();
+    expect(api.listarLeituras.mock.lastCall![0]).toMatchObject({ numeroPagina: 1, tamanhoPagina: 10 });
+    await clicar('Próxima página');
+    expect(api.listarLeituras.mock.lastCall![0]).toMatchObject({ cameraId: 2, numeroPagina: 2, tamanhoPagina: 10 });
+    expect(el.querySelector('.trn-list-footer__info')!.textContent!.replace(/\s+/g, ' ')).toContain('Mostrando 11 a 12 de 30');
+    await clicar('Última página');
+    expect(api.listarLeituras.mock.lastCall![0]).toMatchObject({ numeroPagina: 3 });
+    expect(el.querySelector<HTMLButtonElement>('[aria-label="Próxima página"]')!.disabled).toBe(true);
+  });
+
+  it.each([
+    ['Placa ou parte dela', 'abc', { placa: 'ABC', cameraId: 2, sentido: null }],
+    ['Câmera', 'Pista 1', { placa: '', cameraId: 1, sentido: null }],
+    ['Sentido', 'Saída', { placa: '', cameraId: 2, sentido: 2 }],
+  ])('%s só filtra ao buscar e volta para a primeira página', async (rotulo, valor, esperado) => {
+    const { clicar, preencher } = await criar();
+    await clicar('Última página');
     api.listarLeituras.mockClear();
-    for (const t of ['a', 'ab', 'abc']) {
-      c.buscarPlaca(t);
-      await passar(100);
-    }
+    await preencher(rotulo, valor);
     expect(api.listarLeituras).not.toHaveBeenCalled();
-    await passar(400);
+    await clicar('Buscar');
     expect(api.listarLeituras).toHaveBeenCalledOnce();
-    expect(api.listarLeituras.mock.calls[0][0]).toMatchObject({ placa: 'ABC', numeroPagina: 1 });
+    expect(api.listarLeituras.mock.calls[0][0]).toMatchObject({ ...esperado, numeroPagina: 1 });
+  });
+
+  it('trocar de página mantém o filtro buscado e ignora campo ainda não buscado', async () => {
+    const { clicar, preencher } = await criar();
+    await preencher('Placa ou parte dela', 'abc');
+    await clicar('Buscar');
+    await preencher('Placa ou parte dela', 'xyz');
+    await clicar('Próxima página');
+    expect(api.listarLeituras.mock.lastCall![0]).toMatchObject({ placa: 'ABC', numeroPagina: 2 });
+  });
+
+  it('limpar tira todos os filtros e volta para a primeira página', async () => {
+    const { el, clicar } = await criar();
+    await clicar('Próxima página');
+    await clicar('Limpar');
+    expect(api.listarLeituras.mock.lastCall![0]).toMatchObject({ placa: '', cameraId: null, sentido: null, numeroPagina: 1 });
+    expect(el.textContent).not.toContain('Limpar');
   });
 
   it('abre a foto grande, navega e o Esc volta para a lista sem fechar', async () => {

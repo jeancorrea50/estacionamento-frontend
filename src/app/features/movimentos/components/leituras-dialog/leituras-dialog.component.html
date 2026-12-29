@@ -95,50 +95,67 @@
       </div>
     </div>
   } @else {
-    <div class="lei__filtros">
-      <div class="lei-busca">
-        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+    <form class="cfg-search-bar lei__filtros" aria-label="Busca de registros" (submit)="$event.preventDefault(); buscar()">
+      @if (data.cameras.length > 1 || data.cameraId !== null) {
+        <div class="cfg-search-bar__select-wrap">
+          <select
+            class="cfg-search-bar__select"
+            name="camera"
+            aria-label="Câmera"
+            [ngModel]="campos().cameraId"
+            (ngModelChange)="editar({ cameraId: $event })"
+          >
+            <option [ngValue]="null">Todas as câmeras</option>
+            @for (c of data.cameras; track c.id) {
+              <option [ngValue]="c.id">{{ c.descricao }}</option>
+            }
+          </select>
+        </div>
+      }
+      <div class="cfg-search-bar__select-wrap">
+        <select
+          class="cfg-search-bar__select"
+          name="sentido"
+          aria-label="Sentido"
+          [ngModel]="campos().sentido"
+          (ngModelChange)="editar({ sentido: $event })"
+        >
+          <option [ngValue]="null">Entrada e saída</option>
+          @for (s of [1, 2]; track s) {
+            <option [ngValue]="s">{{ sentido(s) }}</option>
+          }
+        </select>
+      </div>
+      <label class="cfg-search-bar__search">
+        <span class="material-symbols-outlined cfg-search-bar__search-ico" aria-hidden="true">search</span>
         <input
           id="leiturasPlaca"
           type="text"
-          placeholder="Buscar placa ou parte dela"
-          aria-label="Buscar placa ou parte dela"
+          name="placa"
+          class="cfg-search-bar__search-input"
+          placeholder="Placa ou parte dela"
+          aria-label="Placa ou parte dela"
           maxlength="8"
           autocomplete="off"
           autocapitalize="characters"
           spellcheck="false"
           enterkeyhint="search"
-          [ngModel]="placa()"
-          (ngModelChange)="buscarPlaca($event)"
+          [ngModel]="campos().placa"
+          (ngModelChange)="editar({ placa: $event })"
         />
-        @if (placa()) {
-          <button type="button" class="lei__icone" aria-label="Limpar busca" (click)="buscarPlaca('')">
-            <span class="material-symbols-outlined" aria-hidden="true">close</span>
-          </button>
-        }
-      </div>
-      <div class="lei-chips" role="group" aria-label="Sentido">
-        @for (s of [null, 1, 2]; track s) {
-          <button type="button" [attr.aria-pressed]="sentidoFiltro() === s" (click)="filtrarSentido(s)">
-            {{ s === null ? 'Entrada e saída' : sentido(s) }}
-          </button>
-        }
-      </div>
-      @if (data.cameras.length > 1 || cameraId() !== null) {
-        <div class="lei-chips lei-chips--cameras" role="group" aria-label="Câmera">
-          <button type="button" [attr.aria-pressed]="cameraId() === null" (click)="filtrarCamera(null)">
-            Todas as câmeras
-          </button>
-          @for (c of data.cameras; track c.id) {
-            <button type="button" [attr.aria-pressed]="cameraId() === c.id" (click)="filtrarCamera(c.id)">
-              {{ c.descricao }}
-            </button>
-          }
-        </div>
+      </label>
+      <button type="submit" class="cfg-search-bar__btn cfg-search-bar__btn--neutral">
+        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        Buscar
+      </button>
+      @if (temFiltro(campos()) || temFiltro(filtro())) {
+        <button type="button" class="cfg-search-bar__btn cfg-search-bar__btn--neutral" (click)="limpar()">
+          Limpar
+        </button>
       }
-    </div>
+    </form>
 
-    <div class="lei__lista" [attr.aria-busy]="carregando()">
+    <div #lista class="lei__lista" [attr.aria-busy]="carregando()">
       @if (falhou() && !carregando()) {
         <div class="lei-vazio" role="alert">
           <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
@@ -185,8 +202,8 @@
         @if (!leituras().length) {
           <div class="lei-vazio">
             <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
-            <strong>{{ placa() ? 'Nenhum registro para ' + placa() + '.' : 'Nenhuma placa lida ainda.' }}</strong>
-            @if (placa() || sentidoFiltro() !== null || cameraId() !== null) {
+            <strong>{{ temFiltro(filtro()) ? 'Nenhum registro com esses filtros.' : 'Nenhuma placa lida ainda.' }}</strong>
+            @if (temFiltro(filtro())) {
               <span>Confira a placa ou troque os filtros.</span>
             }
           </div>
@@ -194,26 +211,52 @@
       }
     </div>
 
-    @if (totalPaginas() > 1 && !falhou()) {
-      <nav class="lei__paginas" aria-label="Páginas dos registros">
-        <button
-          type="button"
-          class="btn btn--secondary"
-          [disabled]="carregando() || pagina() <= 1"
-          (click)="pagina.set(pagina() - 1)"
-        >
-          Anterior
-        </button>
-        <span>{{ pagina() }} de {{ totalPaginas() }}</span>
-        <button
-          type="button"
-          class="btn btn--secondary"
-          [disabled]="carregando() || pagina() >= totalPaginas()"
-          (click)="pagina.set(pagina() + 1)"
-        >
-          Próxima
-        </button>
-      </nav>
+    @if (leituras().length && !falhou()) {
+      <footer class="trn-list-footer lei__paginas">
+        <p class="trn-list-footer__info">
+          Mostrando <strong>{{ primeiro() }}</strong> a <strong>{{ ultimo() }}</strong> de <strong>{{ total() }}</strong>
+          {{ total() === 1 ? 'registro' : 'registros' }}
+        </p>
+        <nav class="trn-footer-pager" aria-label="Paginação">
+          <button
+            type="button"
+            class="trn-foot-page"
+            aria-label="Primeira página"
+            [disabled]="carregando() || pagina() <= 1"
+            (click)="irParaPagina(1)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_left</span>
+          </button>
+          <button
+            type="button"
+            class="trn-foot-page"
+            aria-label="Página anterior"
+            [disabled]="carregando() || pagina() <= 1"
+            (click)="irParaPagina(pagina() - 1)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+          </button>
+          <span class="trn-foot-current" aria-current="page">{{ pagina() }}</span>
+          <button
+            type="button"
+            class="trn-foot-page"
+            aria-label="Próxima página"
+            [disabled]="carregando() || pagina() >= totalPaginas()"
+            (click)="irParaPagina(pagina() + 1)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          </button>
+          <button
+            type="button"
+            class="trn-foot-page"
+            aria-label="Última página"
+            [disabled]="carregando() || pagina() >= totalPaginas()"
+            (click)="irParaPagina(totalPaginas())"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_right</span>
+          </button>
+        </nav>
+      </footer>
     }
   }
 </div>

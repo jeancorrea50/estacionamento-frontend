@@ -1,16 +1,23 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, type MatDialogConfig } from '@angular/material/dialog';
-import { catchError, debounce, of, switchMap, tap, timer } from 'rxjs';
+import { catchError, of, switchMap, tap } from 'rxjs';
 
 import { formatPlacaDisplay } from '../../../cadastro/utils/placa-br';
 import { SituacaoLeitura, type LeituraPlaca } from '../../../configuracoes/models/vision.models';
 import { VisionService } from '../../../configuracoes/services/vision.service';
 import { horaLeitura, sentidoLeitura, situacaoLeitura } from './leitura-texto.util';
 
-const POR_PAGINA = 12;
-const ESPERA_DIGITACAO_MS = 350;
+const POR_PAGINA = 10;
+
+interface LeiturasFiltro {
+  placa: string;
+  cameraId: number | null;
+  sentido: number | null;
+}
+
+const FILTRO_VAZIO: LeiturasFiltro = { placa: '', cameraId: null, sentido: null };
 
 export interface LeiturasDialogData {
   cameras: { id: number; descricao: string }[];
@@ -52,9 +59,11 @@ export class LeiturasDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly data = inject<LeiturasDialogData>(MAT_DIALOG_DATA);
 
-  readonly placa = signal('');
-  readonly cameraId = signal(this.data.cameraId);
-  readonly sentidoFiltro = signal<number | null>(null);
+  /** O que está nos campos; só vale para a lista depois de Buscar. */
+  readonly campos = signal<LeiturasFiltro>({ ...FILTRO_VAZIO, cameraId: this.data.cameraId });
+  /** O que a lista mostra: trocar de página não leva junto um campo ainda não buscado. */
+  readonly filtro = signal<LeiturasFiltro>(this.campos());
+  readonly temFiltro = (f: LeiturasFiltro) => !!f.placa || f.cameraId !== null || f.sentido !== null;
   readonly pagina = signal(1);
   private readonly recarga = signal(0);
 
@@ -63,7 +72,10 @@ export class LeiturasDialogComponent {
   readonly carregando = signal(true);
   readonly falhou = signal(false);
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.total() / POR_PAGINA)));
-  readonly esqueletos = Array.from({ length: 8 }, (_, i) => i);
+  readonly primeiro = computed(() => (this.pagina() - 1) * POR_PAGINA + 1);
+  readonly ultimo = computed(() => this.primeiro() + this.leituras().length - 1);
+  readonly esqueletos = Array.from({ length: POR_PAGINA }, (_, i) => i);
+  private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
 
   /** Posição, na página atual, da leitura aberta em tamanho grande. */
   readonly abertaIdx = signal<number | null>(null);
@@ -80,31 +92,15 @@ export class LeiturasDialogComponent {
   readonly formatar = (placa: string) => formatPlacaDisplay(placa) || placa;
 
   constructor() {
-    const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    // No celular a câmera escolhida pode estar fora da faixa visível dos filtros.
-    afterNextRender(() =>
-      el.querySelector('.lei-chips--cameras [aria-pressed=true]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' })
-    );
-
-    const filtro = computed(() => ({
-      placa: this.placa().trim(),
-      cameraId: this.cameraId(),
-      sentido: this.sentidoFiltro(),
-      numeroPagina: this.pagina(),
-      recarga: this.recarga(),
-    }));
-    let placaAnterior = '';
-    toObservable(filtro)
+    const consulta = computed(() => ({ ...this.filtro(), numeroPagina: this.pagina(), recarga: this.recarga() }));
+    toObservable(consulta)
       .pipe(
         tap(() => this.carregando.set(true)),
-        // Só a digitação espera; trocar de câmera ou de página responde na hora.
-        debounce((f) => timer(f.placa === placaAnterior ? 0 : ESPERA_DIGITACAO_MS)),
-        switchMap(({ placa, cameraId, sentido, numeroPagina }) => {
-          placaAnterior = placa;
-          return this.api
+        switchMap(({ placa, cameraId, sentido, numeroPagina }) =>
+          this.api
             .listarLeituras({ placa, cameraId, sentido, numeroPagina, tamanhoPagina: POR_PAGINA, incluirFoto: true })
-            .pipe(catchError(() => of(null)));
-        }),
+            .pipe(catchError(() => of(null)))
+        ),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((p) => {
@@ -116,19 +112,25 @@ export class LeiturasDialogComponent {
       });
   }
 
-  buscarPlaca(texto: string): void {
-    this.pagina.set(1);
-    this.placa.set(texto.toUpperCase());
+  editar(campos: Partial<LeiturasFiltro>): void {
+    this.campos.update((c) => ({ ...c, ...campos }));
   }
 
-  filtrarCamera(id: number | null): void {
-    this.pagina.set(1);
-    this.cameraId.set(id);
+  buscar(): void {
+    const campos = this.campos();
+    this.filtro.set({ ...campos, placa: campos.placa.trim().toUpperCase() });
+    this.irParaPagina(1);
   }
 
-  filtrarSentido(sentido: number | null): void {
-    this.pagina.set(1);
-    this.sentidoFiltro.set(sentido);
+  limpar(): void {
+    this.campos.set(FILTRO_VAZIO);
+    this.buscar();
+  }
+
+  irParaPagina(pagina: number): void {
+    this.pagina.set(pagina);
+    const lista = this.lista()?.nativeElement;
+    if (lista) lista.scrollTop = 0;
   }
 
   recarregar(): void {

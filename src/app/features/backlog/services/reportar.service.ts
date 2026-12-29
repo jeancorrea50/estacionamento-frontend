@@ -40,6 +40,8 @@ export interface Rascunho {
   impedeUso: boolean;
   origemPayload: OrigemPayload;
   payloadManual: string;
+  contatoEmail: string;
+  contatoCelular: string;
   arquivos: ArquivoMidia[];
   url: string;
   chamadas: ApiRegistro[];
@@ -73,6 +75,8 @@ export function novoRascunho(
     impedeUso: false,
     origemPayload: falha?.id ?? 'nenhum',
     payloadManual: '',
+    contatoEmail: '',
+    contatoCelular: '',
     arquivos: [],
     url,
     chamadas,

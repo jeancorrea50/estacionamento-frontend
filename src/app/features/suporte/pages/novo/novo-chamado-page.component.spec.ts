@@ -10,7 +10,7 @@ import { ChamadoApiService } from '../../../backlog/services/chamado-api.service
 import { NovoChamadoPageComponent } from './novo-chamado-page.component';
 
 describe('NovoChamadoPageComponent', () => {
-  const api = { criar: vi.fn(), similares: vi.fn(() => of([])) };
+  const api = { criar: vi.fn(), similares: vi.fn(() => of([])), contato: vi.fn() };
   const criar = async () => {
     const f = TestBed.createComponent(NovoChamadoPageComponent);
     await f.whenStable();
@@ -19,6 +19,7 @@ describe('NovoChamadoPageComponent', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    api.contato.mockReturnValue(of({ email: 'ana@x.com', celular: '11987654321' }));
     TestBed.configureTestingModule({
       imports: [NovoChamadoPageComponent],
       providers: [
@@ -72,6 +73,19 @@ describe('NovoChamadoPageComponent', () => {
     resposta.complete();
     await vi.waitFor(() => expect(ir).toHaveBeenCalledWith(['/suporte/chamados', 8]));
     expect(c.podeSair()).toBe(true);
+  });
+
+  it('sem contato no cadastro, pede na revisão e não envia em branco', async () => {
+    api.contato.mockReturnValue(of({ email: null, celular: null }));
+    const f = await criar();
+    const c = f.componentInstance;
+    c.reportar.alterar({ titulo: 'Quero filtrar por placa', descricao: 'Na lista' });
+    c.irPara(2);
+    await f.whenStable();
+    expect(f.nativeElement.querySelectorAll('app-contato-campos input').length).toBe(2);
+    await c.enviar();
+    expect(api.criar).not.toHaveBeenCalled();
+    expect(c.erro()).toContain('celular ou e-mail');
   });
 
   it('pergunta antes de sair com relato não enviado', async () => {

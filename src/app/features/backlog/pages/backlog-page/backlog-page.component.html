@@ -140,6 +140,7 @@
                 <span class="bl__meta">
                   {{ c.usuarioNome }}{{ c.estacionamentoNome ? ' · ' + c.estacionamentoNome : '' }}
                 </span>
+                <span class="bl__meta">{{ contato(c) }}</span>
                 <span class="bl__meta">
                   Há {{ duracao(c.horasNaSituacao) }} aqui
                   @if (c.estimativaHoras !== null) {

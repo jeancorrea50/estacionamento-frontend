@@ -216,12 +216,15 @@ function isLeituraPlacaAutomatica(req: HttpRequest<unknown>): boolean {
 }
 
 /**
- * Lista de notificações e busca de chamados parecidos: rodam sozinhas em segundo plano. Falha nelas não
- * pode encher a tela de avisos nem derrubar a sessão de quem está trabalhando.
+ * Lista de notificações, chamados parecidos e contato do cadastro: rodam sozinhas em segundo plano.
+ * Falha nelas não pode encher a tela de avisos nem derrubar a sessão de quem está trabalhando.
  */
 function isConsultaSegundoPlano(req: HttpRequest<unknown>): boolean {
   const u = req.url.toLowerCase().split('?')[0];
-  return (req.method === 'GET' && u.endsWith('/notificacoes')) || u.endsWith('/chamado/similares');
+  return (
+    (req.method === 'GET' && (u.endsWith('/notificacoes') || u.endsWith('/chamado/contato'))) ||
+    u.endsWith('/chamado/similares')
+  );
 }
 
 /** Escrita de Motorista: toast fica na tela (notifications). Evita sobrescrever com genérico. */

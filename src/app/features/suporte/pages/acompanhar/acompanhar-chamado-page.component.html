@@ -73,6 +73,8 @@
           <dt>Estacionamento</dt>
           <dd>{{ d.estacionamentoNome }}</dd>
         }
+        <dt>Seu contato</dt>
+        <dd>{{ contatoTexto(d.contatoEmail, d.contatoCelular) || 'Não informado' }}</dd>
         @if (!encerrado()) {
           <dt>Previsão</dt>
           <dd>{{ (d.prazo | date: 'dd/MM/yyyy') ?? 'A definir' }}</dd>

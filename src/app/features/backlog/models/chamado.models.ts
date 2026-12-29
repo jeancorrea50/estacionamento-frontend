@@ -92,6 +92,10 @@ export interface ChamadoCard {
   atrasado: boolean;
   duplicadoDeId: number | null;
   usuarioNome: string;
+  /** Null nos chamados abertos antes de o contato existir. */
+  contatoEmail: string | null;
+  /** Só dígitos, com DDD. */
+  contatoCelular: string | null;
   estacionamentoNome: string | null;
   dataCriacao: string;
   dataEncerramento: string | null;
@@ -193,6 +197,14 @@ export interface ChamadoCriar {
   };
   payload: string | null;
   registrarDuplicado: boolean;
+  contatoEmail: string | null;
+  contatoCelular: string | null;
+}
+
+/** Contato do cadastro do usuário logado. */
+export interface ChamadoContato {
+  email: string | null;
+  celular: string | null;
 }
 
 export interface ChamadoCriado {

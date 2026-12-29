@@ -7,6 +7,7 @@ import { SKIP_MUTATION_THROTTLE_HEADER } from '../../../core/api/interceptors/mu
 import {
   MEUS_CHAMADOS,
   type ChamadoCard,
+  type ChamadoContato,
   type ChamadoCriado,
   type ChamadoCriar,
   type ChamadoDetalhe,
@@ -76,6 +77,12 @@ export class ChamadoApiService {
         { headers: { [SKIP_MUTATION_THROTTLE_HEADER]: '1' } },
       )
       .pipe(map((r) => r.result ?? []));
+  }
+
+  contato(): Observable<ChamadoContato> {
+    return this.http
+      .get<Envelope<ChamadoContato>>(`${this.base}/contato`)
+      .pipe(map((r) => r.result));
   }
 
   criar(input: ChamadoCriar): Observable<ChamadoCriado> {

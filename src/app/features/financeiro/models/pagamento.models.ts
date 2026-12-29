@@ -29,6 +29,7 @@ export interface PagamentoItemOutput {
   numero: string;
   transportadoraId: number;
   transportadoraNome: string;
+  estacionamentoNome: string;
   valorTotal: number;
   valorRecebido: number;
   saldoRestante: number;

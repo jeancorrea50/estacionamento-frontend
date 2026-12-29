@@ -24,6 +24,7 @@ describe('pagamento.mapper', () => {
                 Numero: 'FAT-8',
                 TransportadoraId: 2,
                 TransportadoraNome: 'Y',
+                EstacionamentoNome: 'Pátio Norte',
                 ValorTotal: 500,
                 ValorRecebido: 450,
                 SaldoRestante: 50,
@@ -48,6 +49,7 @@ describe('pagamento.mapper', () => {
     expect(page.resumo.pagamentosDoDia).toBe(20);
     const item = mapPagamentoItemToLista(page.itens.items[0]);
     expect(item.faturaId).toBe(8);
+    expect(item.estacionamento).toBe('Pátio Norte');
     expect(item.id).toBe('FAT-8');
     expect(item.tipoFatura).toBe('Cobrança');
     expect(item.status).toBe('Parcial');

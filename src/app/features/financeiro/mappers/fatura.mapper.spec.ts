@@ -125,6 +125,8 @@ describe('fatura.mapper', () => {
               {
                 TransportadoraId: 7,
                 TransportadoraNome: 'Transp Z',
+                EstacionamentoId: 4,
+                EstacionamentoNome: 'Pátio Norte',
                 ConfiguracaoCobrancaId: 3,
                 Modalidade: ModalidadeCobranca.Mensal,
                 PeriodoInicio: '2026-08-01T00:00:00',
@@ -150,6 +152,8 @@ describe('fatura.mapper', () => {
     const item = mapFechamentoItemToLista(page.itens.items[0]);
     expect(item.transportadoraId).toBe(7);
     expect(item.id).toBe('7');
+    expect(item.estacionamentoId).toBe(4);
+    expect(item.estacionamento).toBe('Pátio Norte');
     expect(item.modalidade).toBe('Mensal');
     expect(item.situacao).toBe('Pronto para faturar');
     expect(item.periodoApurado).toBe('01/08/2026 - 31/08/2026');

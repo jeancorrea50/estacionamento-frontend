@@ -115,6 +115,21 @@ describe('MovimentosPageComponent', () => {
     }).compileComponents();
   });
 
+  it('mostra motorista e transportadora do detalhe, com a linha da lista de reserva', () => {
+    const component = TestBed.createComponent(MovimentosPageComponent).componentInstance;
+    component.registros.set([{ id: 7, nomeMotorista: 'Da lista', nomeTransportadora: 'Transp lista' }] as never);
+    const aninhado = {
+      id: 7,
+      motorista: { pessoaFisica: { nome: 'Ana' } },
+      transportadora: { pessoa: { nomeRazaoSocial: 'Transp API' } }
+    } as never;
+    expect(component.nomeMotoristaDetalhe(aninhado)).toBe('Ana');
+    expect(component.nomeTransportadoraDetalhe(aninhado)).toBe('Transp API');
+    expect(component.nomeMotoristaDetalhe({ id: 7 } as never)).toBe('Da lista');
+    expect(component.nomeTransportadoraDetalhe({ id: 7 } as never)).toBe('Transp lista');
+    expect(component.nomeMotoristaDetalhe({ id: 99 } as never)).toBe('—');
+  });
+
   it('deve orientar uso do registro rápido ao abrirNovo na portaria', () => {
     const fixture = TestBed.createComponent(MovimentosPageComponent);
     const component = fixture.componentInstance;

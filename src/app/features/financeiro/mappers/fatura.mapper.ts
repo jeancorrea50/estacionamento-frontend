@@ -401,6 +401,7 @@ export function mapRawInadimplenteItem(row: Record<string, unknown>): FaturaInad
     numero: pickString(row, 'numero', 'Numero'),
     transportadoraId: pickNumber(row, 'transportadoraId', 'TransportadoraId'),
     transportadoraNome: pickString(row, 'transportadoraNome', 'TransportadoraNome'),
+    estacionamentoNome: pickString(row, 'estacionamentoNome', 'EstacionamentoNome'),
     tipoFatura: parseTipoFatura(pickNumber(row, 'tipoFatura', 'TipoFatura')),
     status: pickNumber(row, 'status', 'Status') as StatusFatura,
     valorTotal: pickNumber(row, 'valorTotal', 'ValorTotal'),
@@ -430,7 +431,7 @@ export function mapInadimplenteItemToLista(dto: FaturaInadimplenteItemOutput): I
     id: dto.numero?.trim() || String(dto.id),
     transportadoraId: dto.transportadoraId,
     transportadora: dto.transportadoraNome || '\u2014',
-    estacionamento: '\u2014',
+    estacionamento: dto.estacionamentoNome?.trim() || '\u2014',
     tipoFatura: tipoFaturaLabel(dto.tipoFatura),
     tipoFaturaCodigo: parseTipoFatura(dto.tipoFatura),
     valor,
@@ -580,6 +581,8 @@ export function mapRawFechamentoItem(row: Record<string, unknown>): FaturaFecham
   return {
     transportadoraId: pickNumber(row, 'transportadoraId', 'TransportadoraId'),
     transportadoraNome: pickString(row, 'transportadoraNome', 'TransportadoraNome'),
+    estacionamentoId: pickNumberOrNull(row, 'estacionamentoId', 'EstacionamentoId'),
+    estacionamentoNome: pickString(row, 'estacionamentoNome', 'EstacionamentoNome'),
     configuracaoCobrancaId: pickNumberOrNull(row, 'configuracaoCobrancaId', 'ConfiguracaoCobrancaId'),
     modalidade: pickNumberOrNull(row, 'modalidade', 'Modalidade'),
     periodoInicio: pickStringOrNull(row, 'periodoInicio', 'PeriodoInicio'),
@@ -595,14 +598,14 @@ export function mapFechamentoItemToLista(
   dto: FaturaFechamentoItemOutput,
   estacionamentoId: number | null = null
 ): FechamentoListaItem {
+  const patioId = dto.estacionamentoId || estacionamentoId;
   return {
     id: String(dto.transportadoraId),
     transportadoraId: dto.transportadoraId,
-    estacionamentoId:
-      typeof estacionamentoId === 'number' && estacionamentoId > 0 ? estacionamentoId : null,
+    estacionamentoId: typeof patioId === 'number' && patioId > 0 ? patioId : null,
     configuracaoCobrancaId: dto.configuracaoCobrancaId,
     transportadora: dto.transportadoraNome?.trim() || '\u2014',
-    estacionamento: '\u2014',
+    estacionamento: dto.estacionamentoNome?.trim() || '\u2014',
     modalidade: mapFechamentoModalidade(dto.modalidade),
     periodoApurado: formatPeriodoApuradoBr(dto.periodoInicio, dto.periodoFim),
     movimentacoes: Number(dto.quantidadeMovimentos) || 0,

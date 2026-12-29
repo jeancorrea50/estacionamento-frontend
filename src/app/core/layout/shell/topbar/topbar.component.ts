@@ -10,8 +10,8 @@ import {
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 
-import { BACKLOG_ROUTE } from '../../../../features/backlog/backlog-rotas';
 import { ReportarService } from '../../../../features/backlog/services/reportar.service';
+import { SUPORTE_ROUTE } from '../../../../features/suporte/suporte-rotas';
 import { ThemeService } from '../../../services/theme.service';
 import { NotificationBellComponent } from '../../notification-bell/notification-bell.component';
 import { NavService } from '../nav.service';
@@ -102,8 +102,8 @@ export class ShellTopbarComponent {
     void this.router.navigateByUrl('/app/perfil');
   }
 
-  abrirBacklog(): void {
-    void this.router.navigateByUrl(BACKLOG_ROUTE);
+  abrirSuporte(): void {
+    void this.router.navigateByUrl(SUPORTE_ROUTE);
   }
 
   alternarTema(): void {

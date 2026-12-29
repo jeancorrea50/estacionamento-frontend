@@ -469,13 +469,20 @@
 // ─── Rodapé ─────────────────────────────────────────────────────────────
 .sb__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 8px 12px 12px;
   border-top: 1px solid var(--sb-border);
 }
 
+.sb__suporte {
+  flex-basis: 100%;
+}
+
 .sb__collapse {
+  flex: 1;
+  width: auto;
   color: var(--sb-muted);
 }
 

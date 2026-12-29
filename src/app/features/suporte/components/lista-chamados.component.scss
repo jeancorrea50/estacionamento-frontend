@@ -1,0 +1,55 @@
+@use '../suporte' as s;
+@include s.base;
+@include s.selo;
+
+ul {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--gts-border);
+  border-radius: 12px;
+  background: var(--gts-surface);
+  list-style: none;
+}
+
+li + li {
+  border-top: 1px solid var(--gts-border);
+}
+
+a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--gts-row-hover);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .material-symbols-outlined {
+    color: var(--gts-muted);
+  }
+}
+
+.lc__texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--gts-muted);
+    font-size: 13px;
+  }
+}

@@ -40,6 +40,7 @@ export class SignalrNotificationService {
   private readonly panelOpenSignal = signal(false);
   private hubConnection: HubConnection | null = null;
   private connectPromise: Promise<void> | null = null;
+  private parando: Promise<void> | null = null;
   private listaFalhouOnce = false;
   private hubFalhouOnce = false;
   private reconnectEsgotado = false;
@@ -53,6 +54,8 @@ export class SignalrNotificationService {
       this.itensSignal.set([]);
       return;
     }
+    // Troca entre o sistema e a Central de Suporte: um layout desconecta enquanto o outro conecta.
+    await this.parando;
     if (this.isBusyOrConnected()) return;
     if (this.connectPromise) return this.connectPromise;
 
@@ -99,7 +102,8 @@ export class SignalrNotificationService {
     // Outro usuário pode entrar na mesma aba: não herda os avisos do anterior.
     this.itensSignal.set([]);
     if (!this.hubConnection || this.hubConnection.state === HubConnectionState.Disconnected) return;
-    await this.hubConnection.stop();
+    this.parando = this.hubConnection.stop().catch(() => undefined);
+    await this.parando;
   }
 
   togglePanel(): void {

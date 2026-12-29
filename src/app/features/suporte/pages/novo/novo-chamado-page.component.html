@@ -1,0 +1,338 @@
+<h1>Abrir chamado</h1>
+
+<ol class="nc__passos">
+  @for (p of passos; track p; let i = $index) {
+    <li [class.is-atual]="passo() === i" [class.is-feito]="passo() > i">
+      <button
+        type="button"
+        [attr.aria-current]="passo() === i ? 'step' : null"
+        [disabled]="enviando() || criadoId() !== null"
+        (click)="irPara(i)"
+      >
+        <span aria-hidden="true">{{ i + 1 }}</span>{{ p }}
+      </button>
+    </li>
+  }
+</ol>
+
+@if (r(); as d) {
+  <form class="sp-cartao nc" (input)="erro.set('')" (ngSubmit)="avancar()">
+    <h2 #tituloPasso tabindex="-1">{{ passos[passo()] }}</h2>
+
+    @switch (passo()) {
+      @case (0) {
+        <div class="nc__tipos" role="radiogroup" aria-label="Assunto">
+          @for (a of assuntos; track a.tipo) {
+            <label [class.is-ativo]="d.tipo === a.tipo">
+              <input
+                type="radio"
+                name="tipo"
+                [value]="a.tipo"
+                [checked]="d.tipo === a.tipo"
+                (change)="mudarTipo(a.tipo)"
+              />
+              <span class="material-symbols-outlined" aria-hidden="true">{{ a.icone }}</span>
+              {{ a.titulo }}
+            </label>
+          }
+        </div>
+
+        <label class="nc__campo">
+          <span>Em qual tela?</span>
+          <select
+            name="tela"
+            [ngModel]="d.telaRota"
+            (ngModelChange)="identidadeMudou(); reportar.alterar({ telaRota: $event })"
+          >
+            <option value="">Geral / não sei</option>
+            @for (g of grupos; track g.nome) {
+              <optgroup [label]="g.nome">
+                @for (t of g.telas; track t.rota) {
+                  <option [value]="t.rota">{{ t.nome }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </label>
+
+        <label class="nc__campo">
+          <span>Resuma em uma frase</span>
+          <input
+            name="titulo"
+            maxlength="200"
+            autocomplete="off"
+            [ngModel]="d.titulo"
+            (ngModelChange)="identidadeMudou(); reportar.alterar({ titulo: $event })"
+          />
+        </label>
+
+        @if (similares().length) {
+          <div class="nc__aviso" role="status">
+            <strong>Já existe algo parecido em aberto:</strong>
+            <ul>
+              @for (s of similares(); track s.id) {
+                <li>#{{ s.id }} {{ s.titulo ?? 'registrado por outra pessoa' }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        <div class="nc__campo">
+          <div class="nc__barra">
+            <label for="ncDescricao">Conte com detalhes</label>
+            <div role="toolbar" aria-label="Formatação">
+              @for (f of ferramentas; track f.formato) {
+                <button
+                  type="button"
+                  class="nc__icone"
+                  [attr.aria-label]="f.rotulo"
+                  [title]="f.rotulo"
+                  [disabled]="previa()"
+                  (click)="formatar(f.formato)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">{{ f.icone }}</span>
+                </button>
+              }
+              <button
+                type="button"
+                class="sp-link"
+                [attr.aria-pressed]="previa()"
+                (click)="previa.set(!previa())"
+              >
+                {{ previa() ? 'Editar' : 'Ver como fica' }}
+              </button>
+            </div>
+          </div>
+          @if (previa()) {
+            <div class="nc__previa" [innerHTML]="html()"></div>
+          } @else {
+            <textarea
+              #editor
+              id="ncDescricao"
+              name="descricao"
+              rows="7"
+              maxlength="20000"
+              [placeholder]="assunto().exemplo"
+              [ngModel]="d.descricao"
+              (ngModelChange)="reportar.alterar({ descricao: $event })"
+            ></textarea>
+          }
+        </div>
+      }
+
+      @case (1) {
+        <p class="sp-muted">
+          Uma imagem ajuda a resolver mais rápido, mas é opcional. Até {{ maxArquivos }} arquivos.
+        </p>
+        <div class="nc__acoes">
+          @if (podeCapturar) {
+            <button
+              type="button"
+              class="sp-btn"
+              [disabled]="tratando() || d.arquivos.length >= maxArquivos"
+              (click)="reportar.capturar('foto')"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">screenshot_monitor</span
+              >Capturar tela
+            </button>
+            <button
+              type="button"
+              class="sp-btn"
+              [disabled]="tratando() || d.arquivos.length >= maxArquivos"
+              (click)="reportar.capturar('video')"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">videocam</span>Gravar tela
+            </button>
+          }
+          <button type="button" class="sp-btn" [disabled]="tratando()" (click)="arquivo.click()">
+            <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+            {{ tratando() ? 'Reduzindo...' : 'Escolher arquivo' }}
+          </button>
+          <input
+            #arquivo
+            type="file"
+            hidden
+            multiple
+            accept="image/*,video/webm,video/mp4,video/quicktime"
+            (change)="escolher($event)"
+          />
+        </div>
+        <p class="sp-muted nc__nota">
+          Para capturar ou gravar, escolha a aba ou janela em que o problema aparece. Também dá para
+          colar uma imagem com Ctrl+V. Confira se não aparecem dados que não devem ser
+          compartilhados.
+        </p>
+        @if (d.arquivos.length) {
+          <ul class="nc__midias">
+            @for (a of d.arquivos; track a.id) {
+              <li>
+                @if (ehVideo(a.contentType)) {
+                  <video [src]="a.previa" controls preload="metadata"></video>
+                } @else {
+                  <img [src]="a.previa" [alt]="a.nome" />
+                }
+                <span>{{ tamanho(a.blob.size) }}</span>
+                <button
+                  type="button"
+                  class="nc__icone"
+                  [attr.aria-label]="'Remover ' + a.nome"
+                  (click)="reportar.remover(a.id)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+
+      @case (2) {
+        <fieldset class="nc__revisao" [disabled]="enviando() || criadoId() !== null">
+          <dl>
+            <div>
+              <dt>Assunto</dt>
+              <dd>{{ assunto().titulo }}</dd>
+            </div>
+            <div>
+              <dt>Tela</dt>
+              <dd>{{ telaNome() }}</dd>
+            </div>
+            <div>
+              <dt>Resumo</dt>
+              <dd>{{ d.titulo }}</dd>
+            </div>
+            <div>
+              <dt>Detalhes</dt>
+              <dd [innerHTML]="html()"></dd>
+            </div>
+            <div>
+              <dt>Fotos e vídeos</dt>
+              <dd>{{ d.arquivos.length || 'Nenhum' }}</dd>
+            </div>
+            <div>
+              <dt>Vai junto</dt>
+              <dd>
+                {{ usuario }}{{ patio() ? ', ' + patio() : '' }}, data e hora, navegador e erros
+                recentes do sistema
+              </dd>
+            </div>
+          </dl>
+
+          <label class="nc__check">
+            <input
+              type="checkbox"
+              name="impede"
+              [ngModel]="d.impedeUso"
+              (ngModelChange)="reportar.alterar({ impedeUso: $event })"
+            />
+            Isso me impede de trabalhar
+          </label>
+
+          <details>
+            <summary>Opções técnicas</summary>
+            <label class="nc__campo">
+              <span>Ambiente</span>
+              <select
+                name="ambiente"
+                [ngModel]="d.ambiente"
+                (ngModelChange)="identidadeMudou(); reportar.alterar({ ambiente: $event })"
+              >
+                @for (a of ambientes; track a.valor) {
+                  <option [ngValue]="a.valor">{{ a.rotulo }}</option>
+                }
+              </select>
+            </label>
+            <label class="nc__campo">
+              <span>Payload (dados enviados e resposta da API)</span>
+              <select
+                name="payload"
+                [ngModel]="d.origemPayload"
+                (ngModelChange)="reportar.alterar({ origemPayload: $event })"
+              >
+                <option ngValue="nenhum">Não enviar</option>
+                <option ngValue="manual">Colar manualmente</option>
+                @for (c of d.chamadas; track c.id) {
+                  <option [ngValue]="c.id">
+                    {{ c.status || 'sem resposta' }} · {{ c.metodo }} {{ c.url }}
+                  </option>
+                }
+              </select>
+            </label>
+            @if (d.origemPayload === 'manual') {
+              <textarea
+                name="payloadManual"
+                rows="5"
+                maxlength="100000"
+                aria-label="Payload"
+                placeholder="Cole o JSON aqui"
+                [ngModel]="d.payloadManual"
+                (ngModelChange)="reportar.alterar({ payloadManual: $event })"
+              ></textarea>
+            } @else if (payload()) {
+              <pre tabindex="0" aria-label="Payload que será enviado">{{ payload() }}</pre>
+            }
+            <p class="sp-muted nc__nota">
+              Senhas, tokens, documentos, placas e contatos são mascarados antes de gravar.
+            </p>
+          </details>
+        </fieldset>
+      }
+    }
+
+    <div class="nc__msg" aria-live="polite">
+      @if (passo() === 2 && duplicado()) {
+        <p class="nc__erro">{{ duplicado() }}</p>
+        <label class="nc__check">
+          <input
+            type="checkbox"
+            name="registrarDuplicado"
+            [ngModel]="registrarDuplicado()"
+            (ngModelChange)="registrarDuplicado.set($event)"
+          />
+          Também acontece comigo: registrar e me avisar quando resolver
+        </label>
+      }
+      @if (erro()) {
+        <p class="nc__erro">{{ erro() }}</p>
+      }
+      @if (progresso()) {
+        <p>{{ progresso() }}</p>
+      }
+    </div>
+
+    <footer class="nc__rodape">
+      @if (criadoId(); as id) {
+        <button type="button" class="sp-btn" [disabled]="enviando()" (click)="verChamado(id)">
+          Ver chamado
+        </button>
+      } @else if (passo() > 0) {
+        <button type="button" class="sp-btn" [disabled]="enviando()" (click)="irPara(passo() - 1)">
+          Voltar
+        </button>
+      } @else {
+        <button type="button" class="sp-btn" (click)="cancelar()">Cancelar</button>
+      }
+      <!-- Fora da trava global de 1,2 s, que engoliria o avanço rápido entre passos. O duplo clique
+           no envio é barrado por enviando() e pela chaveEnvio na API. -->
+      <button
+        type="submit"
+        data-allow-double-submit
+        class="sp-btn sp-btn--primario"
+        [disabled]="
+          enviando() ||
+          tratando() ||
+          reportar.gravando() ||
+          (passo() === 2 && !!duplicado() && !registrarDuplicado())
+        "
+      >
+        @if (passo() < 2) {
+          Continuar
+        } @else if (enviando()) {
+          Enviando...
+        } @else {
+          {{ criadoId() === null ? 'Enviar chamado' : 'Enviar arquivos de novo' }}
+        }
+      </button>
+    </footer>
+  </form>
+}

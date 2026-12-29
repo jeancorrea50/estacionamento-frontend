@@ -7,6 +7,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ThemeService, ThemeMode } from '../../../../core/services/theme.service';
 import { ToastService } from '../../../../core/api/services/toast.service';
+import { destinoSuporte } from '../../../suporte/suporte-rotas';
 
 const REMEMBER_USERNAME_KEY = 'gts_login_remember_username';
 
@@ -93,7 +94,10 @@ export class LoginPageComponent {
           if (result.success) {
             this.toast.success('Login realizado com sucesso.');
             // Modal no MainLayout (login tem overflow:hidden e cortava o overlay).
-            this.router.navigateByUrl(this.authService.getDefaultAuthorizedRoute());
+            const { destino } = this.router.parseUrl(this.router.url).queryParams;
+            this.router.navigateByUrl(
+              destinoSuporte(destino) ?? this.authService.getDefaultAuthorizedRoute()
+            );
           } else {
             this.toast.error(result.message);
             this.cdr.detectChanges();

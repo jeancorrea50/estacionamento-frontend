@@ -223,6 +223,15 @@
   </div>
 
   <div class="sb__foot">
+    <a
+      class="sb__link sb__suporte"
+      [routerLink]="suporte.rota"
+      [matTooltip]="nav.rail() ? suporte.rotulo : ''"
+      matTooltipPosition="right"
+    >
+      <span class="material-symbols-outlined sb__ico" aria-hidden="true">support_agent</span>
+      <span class="sb__txt">{{ suporte.rotulo }}</span>
+    </a>
     @if (!nav.celular()) {
       <button
         type="button"

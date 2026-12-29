@@ -3,6 +3,8 @@ import { Component, HostListener, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { BACKLOG_ROUTE } from '../../../features/backlog/backlog-rotas';
+import { chamadoIdDoAviso } from '../../../features/backlog/utils/aviso-chamado.util';
+import { SUPORTE_CHAMADOS_ROUTE, SUPORTE_ROUTE } from '../../../features/suporte/suporte-rotas';
 import type { NotificacaoDto } from '../../models/notificacao.models';
 import { SignalrNotificationService } from '../../services/signalr-notification.service';
 
@@ -24,10 +26,13 @@ export class NotificationBellComponent {
 
   onItemClick(n: NotificacaoDto): void {
     if (!n.lida) this.notifications.marcarLida(n.id);
-    const chamado = n.tipo === 'Chamado' ? chamadoIdDe(n.dadosJson) : null;
+    const chamado = chamadoIdDoAviso(n);
     if (chamado === null) return;
     this.notifications.closePanel();
-    void this.router.navigate([BACKLOG_ROUTE], { queryParams: { chamado } });
+    // Na Central, continua nela; no sistema, a guarda do backlog leva o cliente para a Central.
+    if (this.router.url.startsWith(SUPORTE_ROUTE))
+      void this.router.navigate([SUPORTE_CHAMADOS_ROUTE, chamado]);
+    else void this.router.navigate([BACKLOG_ROUTE], { queryParams: { chamado } });
   }
 
   markAll(): void {
@@ -39,14 +44,5 @@ export class NotificationBellComponent {
     if (this.notifications.panelOpen()) {
       this.notifications.closePanel();
     }
-  }
-}
-
-function chamadoIdDe(dadosJson: string | null | undefined): number | null {
-  try {
-    const id = Number((JSON.parse(dadosJson ?? '{}') as { chamadoId?: unknown }).chamadoId);
-    return Number.isInteger(id) && id > 0 ? id : null;
-  } catch {
-    return null;
   }
 }

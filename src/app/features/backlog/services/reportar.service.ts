@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { Router } from '@angular/router';
-import { Subject, firstValueFrom } from 'rxjs';
+import { NavigationEnd, Router } from '@angular/router';
+import { Subject, filter, firstValueFrom } from 'rxjs';
 
 import { ToastService } from '../../../core/api/services/toast.service';
 import { ApiRegistroService, type ApiRegistro } from '../../../core/services/api-registro.service';
@@ -100,6 +100,44 @@ export class ReportarService {
   private ref: MatDialogRef<unknown> | null = null;
   private abrindo = false;
   private pararGravacao: (() => void) | null = null;
+  /** Formulário aberto como página (Central de Suporte): não há diálogo para fechar nem reabrir. */
+  private emPagina = false;
+  private ultimaTela: string | null = null;
+
+  constructor() {
+    this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => {
+        if (e.urlAfterRedirects.startsWith('/app')) this.ultimaTela = e.urlAfterRedirects;
+      });
+  }
+
+  /** Última tela do sistema antes de entrar na Central: é dela que o chamado costuma tratar. */
+  get telaAnterior(): string | null {
+    return this.ultimaTela;
+  }
+
+  abrirNaPagina(tipo: TipoChamado): void {
+    this.concluir();
+    this.emPagina = true;
+    const r = novoRascunho(
+      this.ultimaTela ?? this.router.url,
+      location.hostname,
+      this.registro.listar(),
+    );
+    this.rascunho.set({
+      ...r,
+      tipo,
+      descricao: '',
+      // O erro recente da API só explica um problema, não uma sugestão.
+      ...(tipo === TipoChamado.Bug ? {} : { titulo: '', origemPayload: 'nenhum' as const }),
+    });
+  }
+
+  sairDaPagina(): void {
+    this.descartar();
+    this.emPagina = false;
+  }
 
   async abrir(): Promise<void> {
     if (this.gravando()) return;
@@ -141,7 +179,7 @@ export class ReportarService {
   async capturar(modo: 'foto' | 'video'): Promise<void> {
     let stream: MediaStream;
     try {
-      stream = await pedirTela();
+      stream = await pedirTela(!this.emPagina);
     } catch {
       this.toast.warning('A captura foi cancelada ou não foi permitida pelo navegador.');
       return;
@@ -183,7 +221,7 @@ export class ReportarService {
   }
 
   private async mostrar(): Promise<void> {
-    if (this.ref || this.abrindo) return;
+    if (this.emPagina || this.ref || this.abrindo) return;
     this.abrindo = true;
     try {
       const { ReportarDialogComponent } =

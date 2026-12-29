@@ -141,6 +141,9 @@ export interface ChamadoFiltro {
   somenteMeus: boolean;
 }
 
+/** Contagem e lista da Central de Suporte: só os da pessoa, inclusive os encerrados. */
+export const MEUS_CHAMADOS = { somenteMeus: true, incluirEncerrados: true };
+
 export interface ChamadoRelatorioFiltro extends ChamadoFiltro {
   dataInicial: string;
   dataFinal: string;

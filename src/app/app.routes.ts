@@ -30,6 +30,8 @@ import {
 } from './features/backlog/backlog-rotas';
 import { ADMINISTRACAO_ROUTES } from './features/administracao/administracao.routes';
 import { REDE_CREDENCIADA_ROUTES } from './features/rede-credenciada/rede-credenciada.routes';
+import { SUPORTE_PATH } from './features/suporte/suporte-rotas';
+import { backlogOuSuporteGuard, suporteGuard } from './features/suporte/suporte.guards';
 import { authGuard } from './core/guards/auth.guard';
 import { redirectAuthenticatedToAppGuard } from './core/guards/redirect-authenticated.guard';
 import { routeAccessGuard } from './core/guards/route-access.guard';
@@ -68,6 +70,13 @@ export const routes: Routes = [
 		path: '',
 		canActivate: [redirectAuthenticatedToAppGuard],
 		children: LOGIN_ROUTES,
+	},
+
+	// Central de Suporte: onde o cliente abre e acompanha chamados, separada do sistema
+	{
+		path: SUPORTE_PATH,
+		canActivate: [suporteGuard],
+		loadChildren: () => import('./features/suporte/suporte.routes').then((m) => m.SUPORTE_ROUTES),
 	},
 
 	// LAYOUT PRINCIPAL (Dashboard, Entrada e Saída, Relatórios, Financeiro, Configurações)
@@ -220,9 +229,10 @@ export const routes: Routes = [
 					import('./features/perfil/meu-perfil-page.component').then((m) => m.MeuPerfilPageComponent),
 				title: 'Meu perfil',
 			},
-			// Backlog: todo usuário logado acompanha os próprios chamados; a API decide quem vê todos
+			// Backlog: gestão dos chamados; quem não tem o menu é levado para a Central de Suporte
 			{
 				path: BACKLOG_PATH,
+				canActivate: [backlogOuSuporteGuard],
 				loadComponent: () =>
 					import('./features/backlog/pages/backlog-page/backlog-page.component').then(
 						(m) => m.BacklogPageComponent

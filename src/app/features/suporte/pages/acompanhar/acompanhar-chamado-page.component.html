@@ -1,0 +1,108 @@
+<a class="sp-link ac__voltar" [routerLink]="lista">
+  <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Meus chamados
+</a>
+
+@if (c(); as d) {
+  <div class="sp-topo">
+    <div>
+      <h1>{{ d.titulo }}</h1>
+      <p class="sp-muted">
+        Chamado #{{ d.id }}, aberto em {{ d.dataCriacao | date: "dd/MM/yyyy 'às' HH:mm" }}
+      </p>
+    </div>
+    <span class="sp-selo sp-selo--{{ situacao().tom }}">{{ situacao().rotulo }}</span>
+  </div>
+
+  @if (situacao().etapa >= 0) {
+    <ol class="ac__etapas" aria-label="Andamento">
+      @for (e of etapas; track e; let i = $index) {
+        <li
+          [class.is-feita]="i <= situacao().etapa"
+          [attr.aria-current]="i === situacao().etapa ? 'step' : null"
+        >
+          {{ e }}
+        </li>
+      }
+    </ol>
+  }
+
+  <div class="ac__colunas">
+    <section class="sp-cartao" aria-labelledby="acConversa">
+      <h2 id="acConversa">Conversa</h2>
+      <ol class="ac__conversa">
+        @for (e of eventos(); track $index) {
+          <li [class.is-mensagem]="e.comentario" [class.is-suporte]="e.comentario && e.suporte">
+            <small>
+              @if (e.comentario) {
+                {{ e.usuarioNome }}{{ e.suporte ? ' (suporte)' : '' }} ·
+              }
+              {{ e.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}
+            </small>
+            <p>{{ e.texto }}</p>
+          </li>
+        }
+      </ol>
+      <form class="ac__escrever" (ngSubmit)="enviar()">
+        <textarea
+          name="mensagem"
+          rows="3"
+          maxlength="2000"
+          aria-label="Mensagem para o suporte"
+          [placeholder]="encerrado() ? 'O problema voltou? Conte aqui.' : 'Escreva para o suporte'"
+          [ngModel]="mensagem()"
+          (ngModelChange)="mensagem.set($event)"
+        ></textarea>
+        <button
+          type="submit"
+          class="sp-btn sp-btn--primario"
+          [disabled]="enviando() || !mensagem().trim()"
+        >
+          {{ enviando() ? 'Enviando...' : 'Enviar mensagem' }}
+        </button>
+      </form>
+    </section>
+
+    <section class="sp-cartao ac__relato" aria-labelledby="acRelato">
+      <h2 id="acRelato">O que você relatou</h2>
+      <dl>
+        <dt>Assunto</dt>
+        <dd>{{ assunto() }}</dd>
+        <dt>Tela</dt>
+        <dd>{{ d.telaNome ?? 'Geral' }}</dd>
+        @if (d.estacionamentoNome) {
+          <dt>Estacionamento</dt>
+          <dd>{{ d.estacionamentoNome }}</dd>
+        }
+        @if (!encerrado()) {
+          <dt>Previsão</dt>
+          <dd>{{ (d.prazo | date: 'dd/MM/yyyy') ?? 'A definir' }}</dd>
+        }
+      </dl>
+      <div class="ac__texto" [innerHTML]="html()"></div>
+      @if (d.anexos.length) {
+        <ul class="ac__midias">
+          @for (a of d.anexos; track a.id) {
+            <li>
+              @if (!a.url) {
+                <span>{{ a.nome }} (indisponível)</span>
+              } @else if (ehVideo(a.contentType)) {
+                <video [src]="a.url" controls preload="metadata"></video>
+              } @else {
+                <a [href]="a.url" target="_blank" rel="noopener noreferrer">
+                  <img [src]="a.url" [alt]="a.nome" loading="lazy" />
+                </a>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+} @else if (falhou()) {
+  <p role="alert">
+    Não foi possível abrir este chamado. Ele pode não existir ou ter sido aberto por outra pessoa.
+    <button type="button" class="sp-link" (click)="carregar()">Tentar de novo</button>
+  </p>
+} @else {
+  <p class="sp-muted" role="status">Carregando...</p>
+}

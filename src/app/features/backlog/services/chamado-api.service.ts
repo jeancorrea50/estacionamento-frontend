@@ -4,17 +4,19 @@ import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { SKIP_MUTATION_THROTTLE_HEADER } from '../../../core/api/interceptors/mutation-throttle.interceptor';
-import type {
-  ChamadoCriado,
-  ChamadoCriar,
-  ChamadoDetalhe,
-  ChamadoFiltro,
-  ChamadoQuadro,
-  ChamadoRelatorio,
-  ChamadoRelatorioFiltro,
-  ChamadoSimilar,
-  ChamadoTriagem,
-  StatusChamado,
+import {
+  MEUS_CHAMADOS,
+  type ChamadoCard,
+  type ChamadoCriado,
+  type ChamadoCriar,
+  type ChamadoDetalhe,
+  type ChamadoFiltro,
+  type ChamadoQuadro,
+  type ChamadoRelatorio,
+  type ChamadoRelatorioFiltro,
+  type ChamadoSimilar,
+  type ChamadoTriagem,
+  type StatusChamado,
 } from '../models/chamado.models';
 
 interface Envelope<T> {
@@ -22,7 +24,7 @@ interface Envelope<T> {
 }
 
 /** Filtro vazio não vai na URL. */
-function paraParams(filtro: ChamadoFiltro): HttpParams {
+function paraParams(filtro: object): HttpParams {
   let params = new HttpParams();
   for (const [chave, valor] of Object.entries(filtro)) {
     if (valor !== null && valor !== '' && valor !== false)
@@ -40,6 +42,12 @@ export class ChamadoApiService {
     return this.http
       .get<Envelope<ChamadoQuadro>>(this.base, { params: paraParams(filtro) })
       .pipe(map((r) => r.result));
+  }
+
+  meus(): Observable<ChamadoCard[]> {
+    return this.http
+      .get<Envelope<ChamadoQuadro>>(this.base, { params: paraParams(MEUS_CHAMADOS) })
+      .pipe(map((r) => r.result.itens));
   }
 
   relatorio(filtro: ChamadoRelatorioFiltro): Observable<ChamadoRelatorio> {

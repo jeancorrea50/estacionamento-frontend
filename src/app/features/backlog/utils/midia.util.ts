@@ -112,12 +112,12 @@ export function podeCapturarTela(): boolean {
 }
 
 /** Tem que ser chamado direto no clique: o navegador exige o gesto do usuário. */
-export function pedirTela(): Promise<MediaStream> {
+export function pedirTela(sugerirAbaAtual = true): Promise<MediaStream> {
   return navigator.mediaDevices.getDisplayMedia({
     video: { width: { max: 1280 }, height: { max: 720 }, frameRate: { max: 12 } },
     audio: false,
     // Sugere a aba atual, para não expor outras janelas sem querer (Chrome/Edge).
-    preferCurrentTab: true,
+    preferCurrentTab: sugerirAbaAtual,
   } as DisplayMediaStreamOptions);
 }
 

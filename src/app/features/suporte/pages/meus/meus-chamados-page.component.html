@@ -1,0 +1,38 @@
+<div class="sp-topo">
+  <h1>Meus chamados</h1>
+  <a class="sp-btn sp-btn--primario" [routerLink]="novo">Abrir chamado</a>
+</div>
+
+@if (itens()) {
+  <div class="mc__filtros">
+    <div role="group" aria-label="Situação" class="mc__abas">
+      @for (a of abas(); track a.valor) {
+        <button type="button" [attr.aria-pressed]="aba() === a.valor" (click)="aba.set(a.valor)">
+          {{ a.rotulo }} <span>{{ a.total }}</span>
+        </button>
+      }
+    </div>
+    <input
+      #busca
+      type="search"
+      name="busca"
+      aria-label="Buscar nos meus chamados"
+      placeholder="Buscar por número ou assunto"
+      (input)="texto.set(busca.value)"
+    />
+  </div>
+  @if (visiveis().length) {
+    <app-lista-chamados [itens]="visiveis()" />
+  } @else {
+    <p class="sp-muted mc__vazio" role="status">
+      {{ texto() ? 'Nenhum chamado combina com a busca.' : 'Nenhum chamado aqui.' }}
+    </p>
+  }
+} @else if (falhou()) {
+  <p class="sp-muted" role="alert">
+    Não foi possível carregar seus chamados.
+    <button type="button" class="sp-link" (click)="carregar()">Tentar de novo</button>
+  </p>
+} @else {
+  <p class="sp-muted" role="status">Carregando...</p>
+}

@@ -9,6 +9,7 @@ export type AcaoPlaca =
   | 'retornar'
   | 'registrarSaida'
   | 'suspender'
+  | 'recusar'
   | 'depois';
 
 /** Veículo na fila, com a câmera que o leu. */
@@ -26,7 +27,7 @@ export interface PlacaLidaDialogData {
   podeMudarJanela: boolean;
 }
 
-/** O que o operador escolheu. A entrada do agendado já volta registrada. */
+/** O que o operador escolheu. A entrada do agendado e a recusa já voltam registradas. */
 export interface DecisaoPlaca {
   acao: Exclude<AcaoPlaca, 'depois' | 'mudarJanela'>;
   placa: string;
@@ -52,6 +53,7 @@ export interface TelaPlaca {
 }
 
 const DEPOIS: OpcaoPlaca = { acao: 'depois', titulo: 'Decidir depois' };
+const RECUSAR: OpcaoPlaca = { acao: 'recusar', titulo: 'Recusar entrada' };
 const CORRIGIR: OpcaoPlaca = { acao: 'corrigirPlaca', titulo: 'Corrigir placa' };
 const DAR_ENTRADA: OpcaoPlaca = { acao: 'darEntrada', titulo: 'Dar entrada' };
 const RETORNAR: OpcaoPlaca = { acao: 'retornar', titulo: 'Retornar ao pátio' };
@@ -91,13 +93,14 @@ export function telaAgendado(p: LeituraPendente, previa: EntradaAgendadaPrevia, 
       impedida: true,
       avisos: [],
       opcoes: [
+        RECUSAR,
         DEPOIS,
         CORRIGIR,
         ...(podeMudarJanela ? [{ acao: 'mudarJanela', titulo: 'Mudar a janela' } as const] : []),
       ],
     };
 
-  const opcoes = [DEPOIS, CORRIGIR, DAR_ENTRADA];
+  const opcoes = [RECUSAR, DEPOIS, CORRIGIR, DAR_ENTRADA];
   if (previa.horario === HorarioAgendamento.NoHorario)
     return { titulo: 'Agendado para agora', resumo, nota: p.motivo, avisos: previa.avisos, opcoes };
 
@@ -116,7 +119,7 @@ export function telaSemAgendamento(p: LeituraPendente): TelaPlaca {
     resumo: 'A entrada só é gravada quando você confirmar o formulário.',
     nota: p.motivo,
     avisos: [],
-    opcoes: [DEPOIS, CORRIGIR, { acao: 'registrarEntrada', titulo: 'Registrar entrada' }],
+    opcoes: [RECUSAR, DEPOIS, CORRIGIR, { acao: 'registrarEntrada', titulo: 'Registrar entrada' }],
   };
 }
 

@@ -977,21 +977,6 @@ label {
     display: flex;
     flex-direction: column;
   }
-
-  .portaria-layout__main > .operacao-toolbar,
-  .portaria-layout__main > .card.operacao-toolbar {
-    order: 1;
-  }
-
-  .portaria-layout__main > .dashboard-kpis,
-  .portaria-layout__main > .dashboard-kpis--portaria {
-    order: 2;
-  }
-
-  .portaria-layout__main > .portaria-hero,
-  .portaria-layout__main > .dashboard-card.portaria-hero {
-    order: 0;
-  }
 }
 
 /* Modais em mobile: safe-area e altura útil */

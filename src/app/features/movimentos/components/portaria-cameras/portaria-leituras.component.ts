@@ -66,7 +66,9 @@ export class FilaDecisoesComponent {
     <section class="lst" aria-labelledby="passagensTitulo">
       <header>
         <h2 id="passagensTitulo">Últimas passagens</h2>
-        <button type="button" class="lst__link" (click)="verTodas.emit()">Ver todas com foto</button>
+        <button type="button" class="btn btn--secondary lst__fotos" (click)="verTodas.emit()">
+          <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>Histórico de fotos
+        </button>
       </header>
       <ul>
         @for (x of linhas(); track x.l.id) {

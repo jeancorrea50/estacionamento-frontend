@@ -11,7 +11,7 @@ import { DecisaoLeitura } from '../../../configuracoes/models/vision.models';
 import type { PendenteCamera } from './placa-lida.util';
 
 describe('PlacaLidaDialogComponent', () => {
-  const vision = { listarLeituras: vi.fn() };
+  const vision = { listarLeituras: vi.fn(), recusarEntrada: vi.fn() };
   const api = { previaEntradaAgendada: vi.fn(), entrarPeloAgendamento: vi.fn(), getById: vi.fn() };
   const router = { navigateByUrl: vi.fn() };
   const ref = { close: vi.fn(), disableClose: false };
@@ -88,6 +88,20 @@ describe('PlacaLidaDialogComponent', () => {
     expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'darEntrada', entradaSaidaId: 9 }));
   });
 
+  it('recusar pede confirmação e não registra a entrada', () => {
+    vision.recusarEntrada.mockReturnValue(of(undefined));
+    const { el, clicar } = criar();
+    clicar('Recusar entrada');
+    expect(el.textContent).toContain('O agendamento continua valendo.');
+    clicar('Voltar');
+    expect(vision.recusarEntrada).not.toHaveBeenCalled();
+    clicar('Recusar entrada');
+    clicar('Confirmar recusa');
+    expect(vision.recusarEntrada).toHaveBeenCalledWith(5);
+    expect(api.entrarPeloAgendamento).not.toHaveBeenCalled();
+    expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'recusar' }));
+  });
+
   it('recusa da API aparece no modal, que continua aberto', () => {
     api.previaEntradaAgendada.mockReturnValue(of({ horario: 1, avisos: [], impedimento: null }));
     api.entrarPeloAgendamento.mockReturnValue(throwError(() => ({ message: 'Pátio cheio.' })));
@@ -128,6 +142,7 @@ describe('PlacaLidaDialogComponent', () => {
     api.getById.mockReturnValue(of({ ...movimento, permanenciaSuspensa: false, finalizado: false }));
     const { el, clicar } = criar({ decisao: DecisaoLeitura.Saida });
     expect(el.textContent).toContain('Entrou em 28/12/2026 às 06:10');
+    expect(el.textContent).not.toContain('Recusar');
     clicar('Suspender');
     expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'suspender', suspenso: false }));
   });

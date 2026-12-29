@@ -1,0 +1,80 @@
+/* Só o cartão recebe clique: o resto da tela continua em uso. */
+.av {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+
+  &:popover-open {
+    display: grid;
+    place-items: center;
+  }
+}
+
+.av__cartao {
+  --tom: #15803d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(420px, 100%);
+  padding: 32px 28px;
+  border: 3px solid var(--tom);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  animation: av-surge 160ms ease-out;
+
+  &--saida {
+    --tom: #1d4ed8;
+  }
+
+  strong {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  app-placa {
+    font-size: 40px;
+  }
+}
+
+.av__icone {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--tom);
+  color: #fff;
+  font-size: 44px;
+}
+
+.av__detalhe {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+@keyframes av-surge {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av__cartao {
+    animation: none;
+  }
+}

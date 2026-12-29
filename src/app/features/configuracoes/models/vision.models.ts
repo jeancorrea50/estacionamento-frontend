@@ -10,6 +10,8 @@ export const SituacaoLeitura = {
   EntradaAutomatica: 6,
   /** Pátio só com agendamento e veículo sem agendamento. */
   Bloqueada: 7,
+  /** O operador não deixou entrar. */
+  Recusada: 8,
 } as const;
 /** O que o operador precisa decidir sobre a placa lida. */
 export const DecisaoLeitura = { EntradaAgendada: 1, Saida: 2, Retorno: 3, EntradaSemAgendamento: 4 } as const;

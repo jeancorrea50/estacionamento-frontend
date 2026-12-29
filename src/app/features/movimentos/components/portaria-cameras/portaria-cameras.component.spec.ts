@@ -8,6 +8,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import type { VisionCamera } from '../../../configuracoes/models/vision.models';
 import { VisionService } from '../../../configuracoes/services/vision.service';
+import { AvisoPassagemService } from '../aviso-passagem/aviso-passagem.service';
 import { CameraAmpliadaDialogComponent } from '../camera-ampliada-dialog/camera-ampliada-dialog.component';
 import { PlacaLidaDialogComponent } from '../placa-lida-dialog/placa-lida-dialog.component';
 import type { PlacaLidaDialogData } from '../placa-lida-dialog/placa-lida.util';
@@ -63,8 +64,10 @@ describe('PortariaCamerasComponent', () => {
     expect(f.nativeElement.querySelector('.ocr-camera__video img').src).toBe(camera.videoUrl);
     expect(rotulos).toEqual([
       'Ampliar a câmera Pista 1',
+      'Histórico de fotos da câmera Pista 1',
       'Verificar conexão da câmera Pista 2',
       'Ampliar a câmera Pista 2',
+      'Histórico de fotos da câmera Pista 2',
     ]);
   });
 
@@ -251,7 +254,16 @@ describe('PortariaCamerasComponent', () => {
       fechar({ acao: 'darEntrada' });
       expect(c.pendentes()).toEqual([]);
       expect(entrou).toHaveBeenCalledOnce();
-      expect(toast.success).toHaveBeenCalledWith('Entrada registrada.', 'ABC1D23');
+      const aviso = TestBed.inject(AvisoPassagemService);
+      expect(aviso.atual()).toEqual({ tipo: 'entrada', placa: 'ABC1D23', detalhe: 'Pista 1' });
+      aviso.fechar();
+
+      chegar(com([pendente(3, 'QQQ1Q11')]));
+      api.listarCameras.mockReturnValue(of([camera]));
+      fechar({ acao: 'recusar' });
+      expect(c.pendentes()).toEqual([]);
+      expect(toast.success).toHaveBeenCalledWith('Entrada recusada.', 'QQQ1Q11');
+      expect(decidiu).not.toHaveBeenCalled();
 
       chegar(com([pendente(2, 'XYZ9A88')]));
       fechar({ acao: 'registrarSaida' });
@@ -274,8 +286,8 @@ describe('PortariaCamerasComponent', () => {
   });
 
   describe('avisos', () => {
-    const lida = (id: number, situacao: number, placa = 'ABC1D23') =>
-      ({ ...camera, ultimaLeitura: { id, placa, situacao, sentido: 1, dataHoraUtc: '2026-12-28T15:00:00' } }) as unknown as VisionCamera;
+    const lida = (id: number, situacao: number, placa = 'ABC1D23', resultado: number | null = null) =>
+      ({ ...camera, ultimaLeitura: { id, placa, situacao, resultado, sentido: 1, dataHoraUtc: '2026-12-28T15:00:00' } }) as unknown as VisionCamera;
 
     async function preparar(inicial: VisionCamera) {
       const f = await criar([inicial]);
@@ -292,12 +304,23 @@ describe('PortariaCamerasComponent', () => {
       f.componentInstance.entrou.subscribe(entrou);
       // Primeiro lida como agendada; o registro vem logo depois, na mesma leitura.
       chegar(lida(2, 3));
-      expect(toast.success).not.toHaveBeenCalled();
+      const aviso = TestBed.inject(AvisoPassagemService);
+      expect(aviso.atual()).toBeNull();
       chegar(lida(2, 6));
+      expect(aviso.atual()).toEqual({ tipo: 'entrada', placa: 'ABC1D23', detalhe: 'Pista 1 · automática' });
+      aviso.fechar();
       chegar(lida(2, 6));
-      expect(toast.success).toHaveBeenCalledOnce();
-      expect(toast.success).toHaveBeenCalledWith('Entrada registrada pela câmera.', 'ABC1D23');
+      expect(aviso.atual()).toBeNull();
       expect(entrou).toHaveBeenCalledOnce();
+    });
+
+    it('saída registrada em outro aparelho também avisa', async () => {
+      const { chegar } = await preparar(lida(1, 4, 'ABC1D23', 2));
+      const aviso = TestBed.inject(AvisoPassagemService);
+      expect(aviso.atual()).toBeNull();
+      chegar(lida(2, 4));
+      chegar(lida(2, 4, 'ABC1D23', 2));
+      expect(aviso.atual()).toMatchObject({ tipo: 'saida', placa: 'ABC1D23' });
     });
 
     it('bloqueada avisa em vermelho uma vez por veículo', async () => {

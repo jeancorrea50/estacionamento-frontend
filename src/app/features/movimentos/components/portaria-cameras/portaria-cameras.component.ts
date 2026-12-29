@@ -39,6 +39,7 @@ import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import {
   DecisaoLeitura,
+  ResultadoLeitura,
   SituacaoLeitura,
   TipoFonteCamera,
   type LeituraPlaca,
@@ -56,6 +57,7 @@ import {
   type CameraAmpliadaData,
   type FonteCamera,
 } from '../camera-ampliada-dialog/camera-ampliada-dialog.component';
+import { AvisoPassagemService } from '../aviso-passagem/aviso-passagem.service';
 import { LeiturasDialogComponent, leiturasDialogConfig } from '../leituras-dialog/leituras-dialog.component';
 import { sentidoLeitura } from '../leituras-dialog/leitura-texto.util';
 import { PlacaLidaDialogComponent, placaLidaDialogConfig } from '../placa-lida-dialog/placa-lida-dialog.component';
@@ -101,13 +103,14 @@ export class PortariaCamerasComponent implements OnInit {
   private readonly api = inject(VisionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toast = inject(ToastService);
+  private readonly aviso = inject(AvisoPassagemService);
   private readonly dialog = inject(MatDialog);
   private readonly acesso = inject(SessionAccessService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Fuso do pátio; sem ele, usa o do navegador. */
   readonly timeZoneId = input<string | null>(null);
-  /** Uma entrada foi registrada, pela câmera ou pelo operador nesta lista. */
+  /** Uma entrada ou saída foi registrada, pela câmera ou por um operador. */
   readonly entrou = output<void>();
   /** Perfil só de consulta acompanha as leituras, sem decidir. */
   readonly podeDecidir = input(true);
@@ -148,6 +151,8 @@ export class PortariaCamerasComponent implements OnInit {
   private readonly conexoes = new Map<number, boolean>();
   /** Leitura + situação já tratadas: a situação pode mudar depois da leitura. */
   private readonly avisadas = new Set<string>();
+  /** Leituras vistas antes de alguém registrar a entrada ou a saída. */
+  private readonly semResultado = new Set<number>();
   private readonly avisosPorPlaca = new Map<string, number>();
   /** Decisões que já abriram ou que já estavam na fila ao abrir a tela. */
   private readonly oferecidas = new Set<number>();
@@ -345,13 +350,20 @@ export class PortariaCamerasComponent implements OnInit {
 
   private avisarLeituras(cameras: VisionCamera[], recente: boolean): void {
     let entrou = false;
-    for (const { ultimaLeitura: l } of cameras) {
-      const chave = l && `${l.id}:${l.situacao}`;
+    for (const { ultimaLeitura: l, descricao } of cameras) {
+      const chave = l && `${l.id}:${l.situacao}:${l.resultado ?? ''}`;
       if (!chave || this.avisadas.has(chave)) continue;
       this.avisadas.add(chave);
+      const registradaAgora = !!l.resultado && this.semResultado.delete(l.id);
+      if (!l.resultado) this.semResultado.add(l.id);
       if (!recente) continue;
       if (l.situacao === SituacaoLeitura.EntradaAutomatica) {
-        this.toast.success('Entrada registrada pela câmera.', l.placa);
+        void this.aviso.mostrar({ tipo: 'entrada', placa: l.placa, detalhe: `${descricao} · automática` });
+        entrou = true;
+      } else if (registradaAgora) {
+        // Registrada por outro operador; a deste aparelho já foi avisada e não repete.
+        const tipo = l.resultado === ResultadoLeitura.Saida ? 'saida' : 'entrada';
+        void this.aviso.mostrar({ tipo, placa: l.placa, detalhe: descricao });
         entrou = true;
       } else if (l.situacao === SituacaoLeitura.Bloqueada && this.passouTempo(this.avisosPorPlaca, l.placa)) {
         this.avisosPorPlaca.set(l.placa, performance.now());
@@ -392,7 +404,7 @@ export class PortariaCamerasComponent implements OnInit {
 
   /** Abre sozinha a próxima decisão, uma por vez, sem interromper outra janela: a fila continua na tela. */
   private oferecerProxima(): void {
-    if (!this.podeDecidir() || this.ocupado() || this.decisaoAberta) return;
+    if (!this.podeDecidir() || this.ocupado() || this.decisaoAberta || this.aviso.atual()) return;
     // A câmera ampliada é só para olhar: dá lugar à decisão.
     if (this.dialog.openDialogs.some((d) => d !== this.ampliada)) return;
     const p = this.pendentes().find(
@@ -436,18 +448,29 @@ export class PortariaCamerasComponent implements OnInit {
       .subscribe((decisao) => {
         this.decisaoAberta = false;
         if (decisao?.acao === 'darEntrada') this.entradaRegistrada(p);
+        else if (decisao?.acao === 'recusar') this.entradaRecusada(p);
         else if (decisao) this.decidiu.emit(decisao);
         // A próxima da fila espera a tela terminar o que esta decisão abriu.
-        if (!decisao || decisao.acao === 'darEntrada') this.oferecerProxima();
+        if (!decisao || decisao.acao === 'recusar') this.oferecerProxima();
       });
   }
 
   private entradaRegistrada(p: PendenteCamera): void {
+    this.tirarDaFila(p);
+    void this.aviso.mostrar({ tipo: 'entrada', placa: p.placa, detalhe: p.camera }).then(() => this.oferecerProxima());
+    this.entrou.emit();
+    this.atualizar();
+  }
+
+  private entradaRecusada(p: PendenteCamera): void {
+    this.tirarDaFila(p);
+    this.toast.success('Entrada recusada.', p.placa);
+    this.atualizar();
+  }
+
+  private tirarDaFila(p: PendenteCamera): void {
     this.cameras.update((lista) =>
       lista.map((c) => ({ ...c, pendentes: c.pendentes?.filter((x) => x.leituraId !== p.leituraId) }))
     );
-    this.toast.success('Entrada registrada.', p.placa);
-    this.entrou.emit();
-    this.atualizar();
   }
 }

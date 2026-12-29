@@ -36,6 +36,9 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import { ApiError } from '../../../../core/api/models';
 import type { DecisaoPlaca } from '../../components/placa-lida-dialog/placa-lida.util';
+import { abrirConfirmacaoCadastro } from '../../../cadastro/components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
+import { AvisoPassagemComponent } from '../../components/aviso-passagem/aviso-passagem.component';
+import { AvisoPassagemService } from '../../components/aviso-passagem/aviso-passagem.service';
 import { PortariaCamerasComponent } from '../../components/portaria-cameras/portaria-cameras.component';
 import {
   SaidaPagamentoDialogComponent,
@@ -250,6 +253,7 @@ const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>
     CommonModule,
     FormsModule,
     PortariaCamerasComponent,
+    AvisoPassagemComponent,
     TelefoneFormatDirective,
     MovimentosFiltrosPanelComponent,
     AgGridAngular,
@@ -268,6 +272,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   private readonly transportadoraService = inject(TransportadoraService);
   private readonly motoristaService = inject(MotoristaService);
   private readonly toast = inject(ToastService);
+  private readonly avisoPassagem = inject(AvisoPassagemService);
   private readonly auth = inject(AuthService);
   private readonly sessionAccess = inject(SessionAccessService);
   private readonly router = inject(Router);
@@ -315,8 +320,9 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return this.canVisualizar && this.podeAcoesOperacionaisPatio;
   }
 
+  /** O servidor também confere. */
   get canExcluir(): boolean {
-    return this.canVisualizar && this.podeAcoesOperacionaisPatio;
+    return this.canVisualizar && this.auth.isAdmin();
   }
 
   private readonly viewMode = signal<MovimentosViewMode>('portaria');
@@ -1247,10 +1253,9 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => this.permanenciaProcessandoId.set(null)))
       .subscribe({
         next: () => {
-          this.toast.success(
-            retornar ? 'Retorno ao pátio realizado.' : 'Permanência suspensa com sucesso.'
-          );
           const placa = item.placaVeiculo?.trim() || 'não informada';
+          if (retornar) void this.avisoPassagem.mostrar({ tipo: 'retorno', placa });
+          else this.toast.success('Permanência suspensa com sucesso.');
           const transportadora = item.nomeTransportadora?.trim() || '—';
           this.portariaAlertas.push({
             id: `${retornar ? 'retorno' : 'suspensao'}-${item.id}-${Date.now()}`,
@@ -1399,14 +1404,29 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   }
 
   excluir(item: EntradaSaidaSearchOutput): void {
-    if (!this.canExcluir || !confirm(`Excluir o registro da placa ${item.placaVeiculo}?`)) return;
-    this.service.excluir(item.id).subscribe({
-      next: () => {
-        this.toast.success('Registro excluído.');
-        this.buscar();
-      },
-      error: (err: ApiError) => this.handleApiError(err, 'Erro ao excluir registro.')
-    });
+    if (!this.canExcluir) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: 'Excluir movimento',
+      mensagem:
+        `Excluir o movimento da placa ${this.formatarPlaca(item.placaVeiculo)}?\n\n` +
+        'A vaga volta a ficar livre. O registro e as fotos somem das telas e dos relatórios, e não dá para desfazer por aqui.',
+      confirmLabel: 'Excluir',
+    })
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.service.excluir(item.id))
+      )
+      .subscribe({
+        next: () => {
+          this.toast.success('Movimento excluído.', item.placaVeiculo);
+          if (this.resumoMovimentoId() === item.id) {
+            this.resumoMovimentoId.set(null);
+            this.resumoDetalhe.set(null);
+          }
+          this.atualizarTela();
+        },
+        error: (err: ApiError) => this.handleApiError(err, 'Não foi possível excluir o movimento.')
+      });
   }
 
   irParaPagina(pagina: number): void {
@@ -1665,6 +1685,18 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           run: (r) => {
             const m = movimentoDaLinha(r);
             if (m) this.executarSuspensaoOuRetorno(m);
+          }
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          overflow: true,
+          variant: 'danger',
+          hidden: () => !this.canExcluir,
+          run: (r) => {
+            const m = movimentoDaLinha(r);
+            if (m) this.excluir(m);
           }
         }
       ]
@@ -2349,7 +2381,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
         this.service.create(payload).subscribe({
           next: (criado) => {
             this.processandoRegistroRapido.set(false);
-            // Confirmação imediata no retorno do POST (antes de buscar/limpar).
             void this.ofertarReciboAposOperacao({
               id: criado?.id ?? 0,
               modo: ModoRecibo.Entrada,
@@ -2358,7 +2389,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
               acordoCobrancaId: criado?.acordoCobrancaId ?? null,
               mensagem: 'Entrada registrada. Deseja visualizar o recibo de entrada?'
             });
-            this.toast.success('Entrada registrada com sucesso.', placaNorm);
             this.entradaModalOpen.set(false);
             this.atualizarTela();
             this.limparRegistroRapido();
@@ -2457,7 +2487,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.service.saida(placaNorm, this.registroRapidoEntradaId).subscribe({
       next: () => {
         this.processandoRegistroRapido.set(false);
-        this.toast.success('Saída registrada com sucesso.');
+        void this.avisoPassagem.mostrar({ tipo: 'saida', placa: placaNorm });
         this.atualizarTela();
         this.limparRegistroRapido();
       },
@@ -2689,6 +2719,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     avulso?: boolean | null;
     acordoCobrancaId?: number | null;
   }): Promise<void> {
+    // O aviso confirma o registro; a pergunta do recibo vem depois, sem ficar atrás dele.
+    await this.avisoPassagem.mostrar({
+      tipo: opts.modo === ModoRecibo.Saida ? 'saida' : 'entrada',
+      placa: opts.placa
+    });
     const aceitar = await this.perguntarImprimirRecibo(opts.mensagem);
     if (!aceitar) return;
 
@@ -2861,8 +2896,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return veiculo?.placa ?? veiculo?.Placa ?? '—';
   }
 
-  private finalizarAcaoPermanencia(msg: string): void {
-    this.toast.success(msg);
+  private finalizarAcaoPermanencia(): void {
     this.permanenciaOpen.set(false);
     this.resetSaidaValorState();
     this.atualizarTela();
@@ -3007,7 +3041,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
             acordoCobrancaId: item.acordoCobrancaId ?? null,
             mensagem: 'Saída registrada. Deseja visualizar o recibo de saída?'
           });
-          this.finalizarAcaoPermanencia('Saída registrada com sucesso.');
+          this.finalizarAcaoPermanencia();
           this.limparRegistroRapido();
         },
         error: (err: ApiError) => this.handleApiError(err, 'Erro ao registrar saída.')

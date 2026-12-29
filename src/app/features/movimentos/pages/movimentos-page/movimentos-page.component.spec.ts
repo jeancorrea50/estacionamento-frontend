@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { FaturaService } from '../../../financeiro/services/fatura.service';
 import { signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -597,6 +598,26 @@ describe('MovimentosPageComponent', () => {
       descricao: 'Placa ABC-1D23 - Trans Sul'
     });
     expect(suspensas()).toHaveLength(1);
+  });
+
+  it('excluir é só do administrador, pede confirmação e atualiza a lista', () => {
+    const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
+    const item = { id: 7, placaVeiculo: 'QTP3B77' } as never;
+    const confirmado = new Subject<boolean>();
+    const abrir = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => confirmado } as never);
+    c.excluir(item);
+    expect(abrir).not.toHaveBeenCalled();
+
+    authServiceMock.isAdmin.mockReturnValue(true);
+    const atualizar = vi.spyOn(c, 'atualizarTela').mockImplementation(() => undefined);
+    c.excluir(item);
+    expect(entradaSaidaServiceMock.excluir).not.toHaveBeenCalled();
+    confirmado.next(true);
+    expect(entradaSaidaServiceMock.excluir).toHaveBeenCalledWith(7);
+    expect(atualizar).toHaveBeenCalledOnce();
+    authServiceMock.isAdmin.mockReturnValue(false);
   });
 
   it('placa lida sem agendamento abre a entrada preenchida e não troca a que já está aberta', () => {

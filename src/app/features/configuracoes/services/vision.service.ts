@@ -83,6 +83,11 @@ export class VisionService {
     return this.http.get<unknown>(`${API}/leituras`, { params }).pipe(map((b) => unwrapServiceResult<LeituraPlacaPagina>(b)));
   }
 
+  /** O veículo não vai entrar: sai da fila de todos os aparelhos. O agendamento continua valendo. */
+  recusarEntrada(leituraId: number): Observable<void> {
+    return this.http.post<unknown>(`${API}/leituras/${leituraId}/recusar`, {}).pipe(map((b) => throwIfServiceFailure(b)));
+  }
+
   /** URL temporária da foto no armazenamento. */
   obterFoto(leituraId: number): Observable<string> {
     return this.http.get<unknown>(`${API}/leituras/${leituraId}/foto`).pipe(map((b) => unwrapServiceResult<{ url: string }>(b).url));

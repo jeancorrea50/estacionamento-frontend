@@ -62,6 +62,14 @@
           </span>
           <span class="cfg-selo" [class]="'cfg-selo--' + st.tom" [title]="st.detalhe">{{ st.texto }}</span>
         </div>
+        <button
+          type="button"
+          class="ocr-camera__fotos"
+          [attr.aria-label]="'Histórico de fotos da câmera ' + c.descricao"
+          (click)="verRegistros(c.id)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>Histórico de fotos
+        </button>
         @if (andamento()[c.id]; as a) {
           <p class="ocr-camera__andamento" role="status"><app-placa [valor]="a.placa" /> {{ a.texto }}</p>
         }

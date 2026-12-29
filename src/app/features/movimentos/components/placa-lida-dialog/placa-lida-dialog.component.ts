@@ -69,6 +69,9 @@ export class PlacaLidaDialogComponent implements OnInit {
   readonly falha = signal<string | null>(null);
   readonly erro = signal<string | null>(null);
   readonly registrando = signal(false);
+  /** O operador pediu para recusar; falta confirmar. */
+  readonly recusando = signal(false);
+  readonly agendado = this.p.decisao === DecisaoLeitura.EntradaAgendada;
   readonly foto = signal<string | null>(null);
   readonly buscandoFoto = signal(true);
   readonly cientes = signal<ReadonlySet<number>>(new Set());
@@ -114,6 +117,10 @@ export class PlacaLidaDialogComponent implements OnInit {
       case 'darEntrada':
         this.darEntrada();
         return;
+      case 'recusar':
+        this.erro.set(null);
+        this.recusando.set(true);
+        return;
       default:
         this.concluir(acao);
     }
@@ -128,12 +135,20 @@ export class PlacaLidaDialogComponent implements OnInit {
       this.erro.set('Marque os avisos para dar a entrada.');
       return;
     }
+    this.registrar(this.movimentos.entrarPeloAgendamento(this.p.entradaSaidaId), 'darEntrada', 'Não foi possível registrar a entrada.');
+  }
+
+  confirmarRecusa(): void {
+    if (this.registrando()) return;
+    this.registrar(this.vision.recusarEntrada(this.p.leituraId), 'recusar', 'Não foi possível recusar a entrada.');
+  }
+
+  private registrar(pedido: Observable<unknown>, acao: DecisaoPlaca['acao'], falha: string): void {
     this.erro.set(null);
     this.registrando.set(true);
     // Fechar no meio esconderia o resultado do operador.
     this.ref.disableClose = true;
-    this.movimentos
-      .entrarPeloAgendamento(this.p.entradaSaidaId)
+    pedido
       .pipe(
         finalize(() => {
           this.registrando.set(false);
@@ -141,8 +156,8 @@ export class PlacaLidaDialogComponent implements OnInit {
         })
       )
       .subscribe({
-        next: () => this.concluir('darEntrada'),
-        error: (err: unknown) => this.erro.set(mensagemErroApi(err, 'Não foi possível registrar a entrada.')),
+        next: () => this.concluir(acao),
+        error: (err: unknown) => this.erro.set(mensagemErroApi(err, falha)),
       });
   }
 

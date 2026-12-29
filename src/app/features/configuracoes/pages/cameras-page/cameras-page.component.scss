@@ -300,6 +300,8 @@
   flex-direction: column;
   gap: 14px;
   padding: 16px 20px 20px;
+  /* Ao receber o foco, a rolagem não encosta o cartão no cabeçalho. */
+  scroll-margin-block: 16px;
 
   &:focus {
     outline: none;

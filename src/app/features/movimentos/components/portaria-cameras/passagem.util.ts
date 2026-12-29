@@ -24,6 +24,8 @@ export function textoPassagem(l: LeituraPlaca): PassagemTexto {
   switch (l.situacao) {
     case SituacaoLeitura.Bloqueada:
       return { titulo: 'Sem agendamento, entrada bloqueada', selo: 'Bloqueada', tom: 'erro' };
+    case SituacaoLeitura.Recusada:
+      return { titulo: 'Entrada recusada pelo operador', selo: 'Recusada', tom: 'erro' };
     case SituacaoLeitura.NoPatio:
       return saindo
         ? { titulo: 'Passou na saída, sem saída registrada', selo: 'No pátio', tom: 'alerta' }

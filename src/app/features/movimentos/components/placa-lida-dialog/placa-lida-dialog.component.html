@@ -65,14 +65,27 @@
           <span>{{ aviso }}</span>
         </label>
       }
-      <p class="pl__erro" role="alert">{{ erro() }}</p>
     }
   </div>
 
   <footer class="pl__acoes">
+    <p class="pl__erro" role="alert">{{ erro() }}</p>
+    @if (recusando()) {
+      <p class="pl__nota pl__nota--erro" role="alert">
+        O veículo sai da fila e nada é registrado no pátio.
+        @if (agendado) {
+          O agendamento continua valendo.
+        }
+      </p>
+    }
     @if (falha()) {
       <button type="button" class="btn btn--secondary" (click)="fechar()">Decidir depois</button>
       <button type="button" class="btn btn--primary" (click)="carregar()">Tentar de novo</button>
+    } @else if (recusando()) {
+      <button type="button" class="btn btn--secondary" [disabled]="registrando()" (click)="recusando.set(false)">Voltar</button>
+      <button type="button" class="btn btn--primary pl__confirmar" [disabled]="registrando()" (click)="confirmarRecusa()">
+        {{ registrando() ? 'Recusando...' : 'Confirmar recusa' }}
+      </button>
     } @else {
       @for (o of t?.opcoes; track o.acao; let ultima = $last) {
         <button
@@ -80,6 +93,7 @@
           class="btn"
           [class.btn--primary]="ultima && o.acao !== 'depois'"
           [class.btn--secondary]="!ultima || o.acao === 'depois'"
+          [class.pl__recusar]="o.acao === 'recusar'"
           [disabled]="registrando()"
           (click)="escolher(o)"
         >

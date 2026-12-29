@@ -5,6 +5,11 @@
   min-width: 0;
 }
 
+/* Fila vazia não pode deixar espaço em branco na coluna. */
+:host(:empty) {
+  display: none;
+}
+
 .lst {
   padding: 14px 18px;
   border: 1px solid var(--border-subtle);
@@ -68,15 +73,16 @@
   }
 }
 
-.lst__link {
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--primary);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
+.lst__fotos {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
 }
 
 .lst li.lst__vazia {

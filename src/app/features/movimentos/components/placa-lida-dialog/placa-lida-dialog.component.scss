@@ -193,9 +193,30 @@
   gap: 8px;
   border-top: 1px solid var(--border-subtle);
 
+  > p {
+    flex: 1 1 100%;
+  }
+
   &:not(:has(button)) {
     min-height: 68px;
   }
+}
+
+/* Longe do botão principal, para não ser tocado por engano. */
+.pl__acoes .pl__recusar {
+  margin-right: auto;
+  border-color: #dc2626 !important;
+  color: #b91c1c !important;
+}
+
+.pl__acoes .pl__confirmar {
+  border-color: #b91c1c !important;
+  background: #b91c1c !important;
+  color: #fff !important;
+}
+
+:host-context(html.theme-dark) .pl__acoes .pl__recusar {
+  color: #ffa9ab !important;
 }
 
 @media (max-width: 640px) {
@@ -207,8 +228,30 @@
     flex: 1;
   }
 
+  /* O que precisa ser lido ou marcado antes de decidir cabe sem rolar. */
+  .pl__foto {
+    height: clamp(120px, 22dvh, 190px);
+  }
+
   .pl__acoes {
-    flex-direction: column-reverse;
-    align-items: stretch;
+    /* O principal vem primeiro, os neutros lado a lado e a recusa por último. */
+    .btn {
+      flex: 1 1 40%;
+      order: 1;
+    }
+
+    .btn:last-child,
+    .pl__recusar {
+      flex-basis: 100%;
+    }
+
+    .btn:last-child {
+      order: 0;
+    }
+
+    .pl__recusar {
+      order: 2;
+      margin-right: 0;
+    }
   }
 }

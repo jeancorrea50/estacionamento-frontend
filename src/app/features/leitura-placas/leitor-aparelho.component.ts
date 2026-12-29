@@ -108,7 +108,6 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
   private telaLigada: WakeLockSentinel | null = null;
   private soltarTrava: (() => void) | null = null;
   private abrindo = false;
-  private jaMostrada = false;
   private encerrado = false;
   private timerTentativa: ReturnType<typeof setTimeout> | undefined;
   private timerStatus: ReturnType<typeof setInterval> | undefined;
@@ -169,7 +168,6 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
         if (this.encerrado) return;
       }
       this.mensagem.set('');
-      this.mostrarNoCelular();
       void this.manterTelaLigada();
       this.avisarServidor();
       this.agendarQuadro(0);
@@ -258,13 +256,6 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
     if (this.encerrado) return;
     if (r.tipo === 'erro') throw new Error(`A leitura parou. (${r.mensagem})`);
     if (r.tipo === 'quadro') r.passagens.forEach((p) => this.fila.adicionar(c.id, p));
-  }
-
-  /** No celular a câmera fica no fim da página; sem vê-la não dá para enquadrar a placa. */
-  private mostrarNoCelular(): void {
-    if (this.jaMostrada || !matchMedia('(pointer: coarse)').matches) return;
-    this.jaMostrada = true;
-    this.video().nativeElement.scrollIntoView({ block: 'center' });
   }
 
   private avisarServidor(conectada = !this.falhou() && !this.mensagem()): void {

@@ -23,6 +23,8 @@ export function situacaoLeitura(l: LeituraPlaca): string {
       return 'Veículo cadastrado';
     case SituacaoLeitura.Bloqueada:
       return 'Bloqueada';
+    case SituacaoLeitura.Recusada:
+      return 'Recusada';
     default:
       return 'Sem cadastro';
   }

@@ -20,6 +20,7 @@ describe('ReportarDialogComponent', () => {
   const api = {
     criar: vi.fn(),
     similares: vi.fn(() => of([])),
+    contato: vi.fn(),
     iniciarAnexo: vi.fn(),
     confirmarAnexo: vi.fn(() => of(true)),
   };
@@ -27,6 +28,7 @@ describe('ReportarDialogComponent', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    api.contato.mockReturnValue(of({ email: 'ana@x.com', celular: '11987654321' }));
     rascunho.set({
       ...novoRascunho('/app/gerenciamento/erros', 'gtsistema.com', []),
       titulo: 'Tela não abre',
@@ -102,6 +104,62 @@ describe('ReportarDialogComponent', () => {
     expect(api.confirmarAnexo).toHaveBeenCalledWith(9, 1);
     expect(reportar.concluir).toHaveBeenCalled();
     envio.mockRestore();
+  });
+
+  const inputs = (f: { nativeElement: HTMLElement }) =>
+    [...f.nativeElement.querySelectorAll<HTMLInputElement>('app-contato-campos input')].map(
+      (i) => i.type,
+    );
+
+  it('contato completo no cadastro: mostra e não pede nada', async () => {
+    const f = await criar();
+    expect(f.nativeElement.textContent).toContain('(11) 98765-4321 · ana@x.com');
+    expect(inputs(f)).toEqual([]);
+  });
+
+  it('só com e-mail no cadastro: celular é opcional e vai só com dígitos', async () => {
+    api.contato.mockReturnValue(of({ email: 'ana@x.com', celular: null }));
+    api.criar.mockReturnValue(of({ id: 1, aceitaAnexos: true }));
+    const f = await criar();
+    expect(inputs(f)).toEqual(['tel']);
+
+    const campo = f.nativeElement.querySelector('input[type=tel]') as HTMLInputElement;
+    campo.value = '1198';
+    campo.dispatchEvent(new Event('input'));
+    await f.componentInstance.enviar();
+    expect(f.componentInstance.erro()).toContain('Celular inválido');
+    expect(api.criar).not.toHaveBeenCalled();
+
+    campo.value = '11987654321';
+    campo.dispatchEvent(new Event('input'));
+    expect(rascunho()?.contatoCelular).toBe('(11) 98765-4321');
+    await f.componentInstance.enviar();
+    const enviado = api.criar.mock.calls[0][0] as ChamadoCriar;
+    expect(enviado.contatoCelular).toBe('11987654321');
+    expect(enviado.contatoEmail).toBeNull();
+  });
+
+  it('sem contato no cadastro: exige celular ou e-mail', async () => {
+    api.contato.mockReturnValue(of({ email: null, celular: null }));
+    api.criar.mockReturnValue(of({ id: 1, aceitaAnexos: true }));
+    const f = await criar();
+    expect(inputs(f)).toEqual(['tel', 'text']);
+    await f.componentInstance.enviar();
+    expect(f.componentInstance.erro()).toBe('Informe um celular ou e-mail para contato.');
+    expect(api.criar).not.toHaveBeenCalled();
+
+    reportar.alterar({ contatoEmail: ' bia@x.com ' });
+    await f.componentInstance.enviar();
+    expect((api.criar.mock.calls[0][0] as ChamadoCriar).contatoEmail).toBe('bia@x.com');
+  });
+
+  it('consulta do contato falhou: não bloqueia e deixa a API decidir', async () => {
+    api.contato.mockReturnValue(throwError(() => new Error('rede')));
+    api.criar.mockReturnValue(of({ id: 1, aceitaAnexos: true }));
+    const f = await criar();
+    expect(inputs(f)).toEqual(['tel', 'text']);
+    await f.componentInstance.enviar();
+    expect(api.criar).toHaveBeenCalledTimes(1);
   });
 
   it('não envia só com o modelo em branco', async () => {

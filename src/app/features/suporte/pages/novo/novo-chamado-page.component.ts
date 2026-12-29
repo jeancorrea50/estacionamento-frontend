@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../../../core/services/auth.service';
+import { ContatoCamposComponent } from '../../../backlog/components/contato-campos.component';
 import { ReportarFormulario } from '../../../backlog/components/reportar-formulario';
 import type { TipoChamado } from '../../../backlog/models/chamado.models';
 import { telasDoSistema } from '../../../backlog/utils/telas-sistema.util';
@@ -22,7 +23,7 @@ import { ASSUNTOS } from '../../utils/situacao-cliente.util';
 @Component({
   selector: 'app-novo-chamado-page',
   standalone: true,
-  imports: [FormsModule],
+  imports: [ContatoCamposComponent, FormsModule],
   templateUrl: './novo-chamado-page.component.html',
   styleUrl: './novo-chamado-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

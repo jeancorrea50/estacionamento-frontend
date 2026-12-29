@@ -32,6 +32,7 @@ import {
 } from '../../models/chamado.models';
 import { ChamadoApiService } from '../../services/chamado-api.service';
 import { ReportarService } from '../../services/reportar.service';
+import { contatoTexto } from '../../utils/contato.util';
 import { telasDoSistema } from '../../utils/telas-sistema.util';
 import { duracao } from '../../utils/tempo.util';
 
@@ -79,6 +80,8 @@ export class BacklogPageComponent {
   readonly Critica = PrioridadeChamado.Critica;
   readonly rotuloPrioridade = (c: ChamadoCard) => rotuloDe(PRIORIDADES, c.prioridade);
   readonly rotuloAmbiente = (c: ChamadoCard) => rotuloDe(AMBIENTES, c.ambiente);
+  readonly contato = (c: ChamadoCard) =>
+    contatoTexto(c.contatoEmail, c.contatoCelular) || 'Contato não informado';
   readonly extras = (c: ChamadoCard) =>
     [
       c.responsavel,

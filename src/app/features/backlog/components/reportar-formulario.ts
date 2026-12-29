@@ -18,11 +18,13 @@ import {
   TIPOS,
   TipoChamado,
   rotuloDe,
+  type ChamadoContato,
   type ChamadoCriar,
   type ChamadoSimilar,
 } from '../models/chamado.models';
 import { ChamadoApiService } from '../services/chamado-api.service';
 import { ReportarService, modeloDe } from '../services/reportar.service';
+import { erroContato } from '../utils/contato.util';
 import { formatar, markdownParaHtml, type Formato } from '../utils/markdown.util';
 import {
   MAX_ARQUIVOS,
@@ -81,6 +83,8 @@ export abstract class ReportarFormulario {
   readonly registrarDuplicado = signal(false);
   /** Preenchido quando o chamado foi gravado e falta enviar arquivo. */
   readonly criadoId = signal<number | null>(null);
+  /** Contato do cadastro; undefined durante a consulta, null se ela falhar. */
+  readonly contato = signal<ChamadoContato | null | undefined>(undefined);
   private readonly enviados = new Set<string>();
 
   readonly html = computed(() => markdownParaHtml(this.r()?.descricao ?? ''));
@@ -105,6 +109,15 @@ export abstract class ReportarFormulario {
   });
 
   constructor() {
+    this.api
+      .contato()
+      .pipe(
+        // Sem resposta, os campos ficam abertos e a API confere no envio.
+        catchError(() => of(null)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((c) => this.contato.set(c));
+
     toObservable(this.r)
       .pipe(
         map((r) => JSON.stringify([r?.titulo.trim() ?? '', r?.telaRota ?? ''])),
@@ -220,6 +233,11 @@ export abstract class ReportarFormulario {
     // Primeira linha contra duplo clique; a ChaveEnvio garante o resto na API.
     if (!r || this.enviando() || this.tratando()) return;
     if (!this.relatoValido()) return;
+    // Já registrado e só faltando arquivo: o contato não vai de novo.
+    if (this.criadoId() === null) {
+      this.erro.set(erroContato(this.contato() ?? null, r.contatoEmail, r.contatoCelular));
+      if (this.erro()) return;
+    }
 
     this.enviando.set(true);
     try {
@@ -322,6 +340,8 @@ export abstract class ReportarFormulario {
       },
       payload: this.payload().trim() || null,
       registrarDuplicado: this.registrarDuplicado(),
+      contatoEmail: (!this.contato()?.email && r.contatoEmail.trim()) || null,
+      contatoCelular: (!this.contato()?.celular && r.contatoCelular.replace(/\D/g, '')) || null,
     };
   }
 }

@@ -187,6 +187,11 @@
   cursor: pointer;
 }
 
+.ch__contato {
+  color: var(--gts-primary);
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 800px) {
   .ch__corpo {
     grid-template-columns: minmax(0, 1fr);

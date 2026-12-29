@@ -1,3 +1,4 @@
+import { formatTelefone } from '../../../cadastro/directives/telefone-format.directive';
 import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -42,6 +43,7 @@ export class ChamadoDialogComponent {
   readonly Recusado = StatusChamado.Recusado;
   readonly ehVideo = ehVideo;
   readonly duracao = duracao;
+  readonly formatTelefone = formatTelefone;
 
   readonly c = signal<ChamadoDetalhe | null>(null);
   readonly carregando = signal(true);

@@ -18,6 +18,7 @@ import { SignalrNotificationService } from '../../../../core/services/signalr-no
 import { StatusChamado, type ChamadoDetalhe } from '../../../backlog/models/chamado.models';
 import { ChamadoApiService } from '../../../backlog/services/chamado-api.service';
 import { chamadoIdDoAviso } from '../../../backlog/utils/aviso-chamado.util';
+import { contatoTexto } from '../../../backlog/utils/contato.util';
 import { markdownParaHtml } from '../../../backlog/utils/markdown.util';
 import { ehVideo } from '../../../backlog/utils/midia.util';
 import { SUPORTE_CHAMADOS_ROUTE } from '../../suporte-rotas';
@@ -45,6 +46,7 @@ export class AcompanharChamadoPageComponent {
   readonly lista = SUPORTE_CHAMADOS_ROUTE;
   readonly etapas = ETAPAS;
   readonly ehVideo = ehVideo;
+  readonly contatoTexto = contatoTexto;
   readonly id = signal(0);
   readonly c = signal<ChamadoDetalhe | null>(null);
   readonly falhou = signal(false);

@@ -97,6 +97,22 @@
           <dd>{{ d.estacionamentoNome ?? 'Nenhum na sessão' }}</dd>
           <dt>Aberto por</dt>
           <dd>{{ d.usuarioNome }}, {{ d.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          <dt>Contato</dt>
+          @if (d.contatoCelular) {
+            <dd>
+              <a class="ch__contato" [href]="'tel:+55' + d.contatoCelular">{{
+                formatTelefone(d.contatoCelular)
+              }}</a>
+            </dd>
+          }
+          @if (d.contatoEmail) {
+            <dd>
+              <a class="ch__contato" [href]="'mailto:' + d.contatoEmail">{{ d.contatoEmail }}</a>
+            </dd>
+          }
+          @if (!d.contatoCelular && !d.contatoEmail) {
+            <dd>Não informado</dd>
+          }
           @if (!d.podeGerenciar) {
             <dt>Prazo previsto</dt>
             <dd>{{ (d.prazo | date: 'dd/MM/yyyy') ?? 'A definir' }}</dd>

@@ -32,6 +32,7 @@ import {
   type ChamadoRelatorioFiltro,
 } from '../../models/chamado.models';
 import { ChamadoApiService } from '../../services/chamado-api.service';
+import { contatoTexto } from '../../utils/contato.util';
 import { telasDoSistema } from '../../utils/telas-sistema.util';
 import { duracao } from '../../utils/tempo.util';
 
@@ -127,6 +128,16 @@ export class BacklogRelatorioPageComponent {
       width: 150,
       minWidth: 120,
       valueFormatter: (p) => gtsDash(p.value),
+    },
+    {
+      headerName: 'Contato',
+      width: 260,
+      minWidth: 180,
+      valueGetter: (p) =>
+        p.data
+          ? contatoTexto(p.data.contatoEmail, p.data.contatoCelular) || 'Não informado'
+          : '',
+      tooltipValueGetter: (p) => p.value,
     },
     {
       headerName: 'Estacionamento',

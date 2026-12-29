@@ -4,7 +4,8 @@
       <h1>Backlog</h1>
       <p aria-live="polite">
         @if (quadro(); as q) {
-          {{ q.itens.length }} {{ q.podeVerTodos ? 'chamados' : 'chamados seus' }}
+          {{ q.itens.length }} {{ q.itens.length === 1 ? 'chamado' : 'chamados' }}
+          {{ q.podeVerTodos ? '' : q.itens.length === 1 ? 'seu' : 'seus' }}
           @if (atrasados()) {
             ·
             <strong class="bl__atraso"

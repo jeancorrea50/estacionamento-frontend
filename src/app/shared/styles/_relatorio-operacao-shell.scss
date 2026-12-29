@@ -140,6 +140,13 @@
   font-size: 0.875rem;
 }
 
+/* Tema claro: fundo branco; misturado com preto o campo parecia bloqueado. */
+:host-context(html.theme-light) .rel-field__control,
+:host-context(html.theme-light) .rel-field input,
+:host-context(html.theme-light) .rel-field select {
+  background: var(--surface, #fff);
+}
+
 .rel-filters__actions {
   display: flex;
   flex-wrap: wrap;

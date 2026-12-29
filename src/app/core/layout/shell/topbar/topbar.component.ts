@@ -15,6 +15,7 @@ import { SUPORTE_ROUTE } from '../../../../features/suporte/suporte-rotas';
 import { ThemeService } from '../../../services/theme.service';
 import { NotificationBellComponent } from '../../notification-bell/notification-bell.component';
 import { NavService } from '../nav.service';
+import { NomePalavrasInteirasDirective } from './nome-palavras-inteiras.directive';
 
 export interface TopbarPatio {
   nome: string;
@@ -40,6 +41,7 @@ export interface TopbarContexto {
     CdkMenuGroup,
     CdkMenuTrigger,
     MatTooltip,
+    NomePalavrasInteirasDirective,
     NotificationBellComponent,
   ],
   templateUrl: './topbar.component.html',

@@ -1,5 +1,5 @@
 <div class="periodo-data-picker" (click)="$event.stopPropagation()">
-  <div class="rec-data-picker periodo-data-picker__control">
+  <div class="rec-data-picker periodo-data-picker__control" [class.periodo-data-picker__control--limpar]="mostraLimpar()">
     <button
       type="button"
       class="rec-data-picker__trigger"
@@ -9,7 +9,10 @@
       [attr.aria-expanded]="panelAberto()"
     >
       <span class="rec-data-picker__label">{{ periodoLabel() }}</span>
-      <span class="material-symbols-outlined rec-data-picker__ico" aria-hidden="true">calendar_month</span>
+      <!-- Preenchido, o "X" de limpar ocupa o lugar do calendário: um ícone só. -->
+      @if (!mostraLimpar()) {
+        <span class="material-symbols-outlined rec-data-picker__ico" aria-hidden="true">calendar_month</span>
+      }
     </button>
 
     @if (panelAberto()) {
@@ -127,7 +130,7 @@
     }
   </div>
 
-  @if (periodoAtivo() && permiteLimpar()) {
+  @if (mostraLimpar()) {
     <button type="button" class="periodo-data-picker__clear" (click)="limparPeriodo($event)" aria-label="Remover período">
       <span class="material-symbols-outlined" aria-hidden="true">close</span>
     </button>

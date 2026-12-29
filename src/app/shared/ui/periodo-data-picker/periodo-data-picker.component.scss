@@ -104,16 +104,26 @@
   outline-offset: 2px;
 }
 
+/* Reserva do "X" dentro do campo: o rótulo nunca passa por baixo dele. */
+:host .periodo-data-picker__control--limpar .rec-data-picker__trigger {
+  padding-right: 40px;
+}
+
 .periodo-data-picker__clear {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--surface-2) 90%, #000);
+  width: 40px;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   color: var(--muted);
   cursor: pointer;
 
@@ -123,6 +133,10 @@
 
   &:hover {
     color: var(--text);
-    border-color: color-mix(in srgb, var(--primary, #3d8bff) 40%, var(--border-subtle));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary, #3d8bff);
+    outline-offset: -4px;
   }
 }

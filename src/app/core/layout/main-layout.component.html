@@ -58,8 +58,8 @@
       <a
         class="shell__tab"
         [routerLink]="d.item.route"
-        routerLinkActive="is-active"
-        ariaCurrentWhenActive="page"
+        [class.is-active]="nav.ehAtivo(d.item)"
+        [attr.aria-current]="nav.ehAtivo(d.item) ? 'page' : null"
       >
         <span class="material-symbols-outlined" aria-hidden="true">{{ d.item.icon }}</span>
         <span>{{ d.item.curto ?? d.item.label }}</span>

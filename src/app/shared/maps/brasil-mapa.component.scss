@@ -57,6 +57,21 @@
   border: 0;
 }
 
+/*
+ * O Leaflet marca o pino como botão, e o mínimo global de toque (40px) o esticaria no celular.
+ * O pino fica no tamanho do ícone; a área de toque cresce em volta, sem aparecer.
+ */
+:host ::ng-deep .br-pin.leaflet-marker-icon {
+  min-width: 0;
+  min-height: 0;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+}
+
 :host ::ng-deep .br-cluster,
 :host ::ng-deep .br-dot {
   display: flex;
@@ -95,6 +110,18 @@
   background: #f59e0b;
   box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.4);
   border: 2px solid #fff;
+}
+
+/* Celular: pinos menores. A escala mantém o centro no ponto exato do mapa. */
+@media (max-width: 768px) {
+  :host ::ng-deep .br-dot {
+    transform: scale(0.7);
+  }
+
+  :host ::ng-deep .br-cluster {
+    transform: scale(0.7);
+    font-size: 16px;
+  }
 }
 
 :host ::ng-deep .mapa-popup__linha {

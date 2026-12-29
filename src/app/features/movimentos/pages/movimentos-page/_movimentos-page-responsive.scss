@@ -110,3 +110,34 @@
     font-size: 0.9375rem;
   }
 }
+
+@media (max-width: 640px) {
+  /* Portaria: Entrada e Saída lado a lado, só com ícone e nome. */
+  .portaria-cta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .portaria-cta__btn {
+    min-height: 52px;
+    padding: 8px 12px;
+  }
+
+  .portaria-cta__sub {
+    display: none;
+  }
+
+  /* Movimentações: linhas cheias, em vez de botões soltos à direita. */
+  .resumo-chips {
+    justify-content: flex-start;
+  }
+
+  .operacao-toolbar--compact .operacao-actions__busca {
+    justify-content: space-between;
+  }
+
+  .operacao-busca__export {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}

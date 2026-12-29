@@ -1,0 +1,85 @@
+@use '../../../configuracoes/cfg-form';
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.lst {
+  padding: 14px 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+
+  &--fila {
+    border: 2px solid #d97706;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  app-placa {
+    font-size: 15px;
+  }
+}
+
+.lst__texto {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+.lst__link {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lst li.lst__vazia {
+  color: var(--muted);
+  font-size: 0.875rem;
+}

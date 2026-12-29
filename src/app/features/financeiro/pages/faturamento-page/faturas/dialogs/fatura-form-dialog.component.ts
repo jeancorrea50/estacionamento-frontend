@@ -25,6 +25,7 @@ import {
   injectGtsGridTheme
 } from '../../../../../../shared/grid';
 import { MatDatepickerModule } from '@angular/material/datepicker';
+import { gtsPlacaRenderer } from '../../../../../../shared/grid/gts-grid-placa.renderer';
 
 /** Até este total de movimentos a grade do diálogo mostra tudo sem paginação. */
 const ITENS_SEM_PAGINACAO = 10;
@@ -187,9 +188,10 @@ export class FaturaFormDialogComponent {
     return [
       {
         headerName: 'Placa',
+        cellRenderer: gtsPlacaRenderer,
         field: 'placa',
-        width: 110,
-        minWidth: 100,
+        width: 130,
+        minWidth: 124,
         cellClass: 'gts-grid__key',
         valueFormatter: (p) => gtsDash(p.value ? this.formatPlaca(p.value) : '')
       },

@@ -2,11 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, effect, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PaginatedSearchItem } from '../../models/paginated-search.models';
+import { PlacaComponent } from '../../ui/placa/placa.component';
 
 @Component({
   selector: 'app-paginated-search-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [PlacaComponent, CommonModule, FormsModule],
   templateUrl: './paginated-search-modal.component.html',
   styleUrl: './paginated-search-modal.component.scss'
 })

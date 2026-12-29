@@ -12,7 +12,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import {
   Observable,
@@ -35,12 +35,12 @@ import {
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import {
-  HorarioAgendamento,
+  DecisaoLeitura,
   SituacaoLeitura,
   TipoFonteCamera,
-  type LeituraAgendada,
   type LeituraPlaca,
   type VisionCamera,
 } from '../../../configuracoes/models/vision.models';
@@ -50,18 +50,16 @@ import { camerasDoAparelho } from '../../../leitura-placas/aparelho';
 import type { AndamentoLeitura } from '../../../leitura-placas/fila-leituras';
 import { LeitorAparelhoComponent } from '../../../leitura-placas/leitor-aparelho.component';
 import { JANELAS_ROUTE } from '../../../agendamento/agendamento-rotas';
-import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
-import { ANDAMENTO, resultadoLeitura, type ProcessoLeitura } from './processo-leitura.util';
-import { horaLeitura, sentidoLeitura } from '../leituras-dialog/leitura-texto.util';
-import { PlacaLidaDialogComponent, placaLidaDialogConfig } from '../placa-lida-dialog/placa-lida-dialog.component';
 import {
-  casoDaLeitura,
-  dataHoraPatio,
-  type CasoPlaca,
-  type DecisaoPlaca,
-  type PlacaLidaDialogData,
-} from '../placa-lida-dialog/placa-lida.util';
+  CameraAmpliadaDialogComponent,
+  cameraAmpliadaConfig,
+  type CameraAmpliadaData,
+  type FonteCamera,
+} from '../camera-ampliada-dialog/camera-ampliada-dialog.component';
 import { LeiturasDialogComponent, leiturasDialogConfig } from '../leituras-dialog/leituras-dialog.component';
+import { sentidoLeitura } from '../leituras-dialog/leitura-texto.util';
+import { PlacaLidaDialogComponent, placaLidaDialogConfig } from '../placa-lida-dialog/placa-lida-dialog.component';
+import type { DecisaoPlaca, PendenteCamera, PlacaLidaDialogData } from '../placa-lida-dialog/placa-lida.util';
 
 /** Enquanto alguém está lendo placas ou há veículo esperando a decisão do operador. */
 const INTERVALO_LENDO_MS = 5_000;
@@ -70,24 +68,38 @@ const INTERVALO_PARADA_MS = 15_000;
 const INTERVALO_SEM_CAMERA_MS = 60_000;
 /** Acima disso, uma leitura nova não abre a janela sozinha; fica o botão. */
 const CONSULTA_RECENTE_MS = 60_000;
-const REABRIR_MS = 5 * 60_000;
+/** O veículo parado é lido várias vezes: a mesma placa não abre a janela nem avisa de novo antes disso. */
+const REPETIR_MS = 5 * 60_000;
+/** Tempo para a câmera terminar a entrada automática antes de perguntar ao operador. */
+const ESPERA_AUTOMATICA_MS = 4_000;
+const PASSAGENS = 5;
 /** O computador da leitura avisa a cada 15 s e o navegador a cada 30 s; o limite dá folga para isso. */
 const VERIFICAR_LIMITE_MS = 45_000;
 const VERIFICAR_INTERVALO_MS = 2_500;
 const ROTA_CONFIGURACAO = '/app/configuracoes/cameras';
 
-/** Câmeras da Portaria. Sem câmera configurada, não mostra nada: o cadastro fica em Configurações → Câmeras. */
+/** O que mostrar enquanto a leitura deste aparelho não chega ao servidor. */
+const ANDAMENTO: Record<Exclude<AndamentoLeitura['etapa'], 'registrada'>, string> = {
+  lida: 'Consultando...',
+  semInternet: 'Aguardando a internet para enviar.',
+  recusada: 'Leitura não aceita. Registre pela entrada manual.',
+};
+
+/**
+ * Câmeras de Entrada e saída: consulta o servidor, avisa o que aconteceu e abre a decisão do operador.
+ * A fila e as últimas passagens são desenhadas pela tela. O cadastro fica em Configurações → Câmeras.
+ */
 @Component({
   selector: 'app-portaria-cameras',
   standalone: true,
-  imports: [LeitorAparelhoComponent, RouterLink],
+  imports: [LeitorAparelhoComponent, PlacaComponent, RouterLink],
   templateUrl: './portaria-cameras.component.html',
   styleUrls: ['./portaria-cameras.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PortariaCamerasComponent implements OnInit {
   private readonly api = inject(VisionService);
-  private readonly movimentos = inject(EntradaSaidaService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
   private readonly acesso = inject(SessionAccessService);
@@ -113,8 +125,13 @@ export class PortariaCamerasComponent implements OnInit {
   readonly semComunicacao = signal(false);
   /** `videoUrl` que não abriu: o token muda quando o agente reinicia, e aí a tela tenta de novo sozinha. */
   readonly videosComFalha = signal<ReadonlySet<string>>(new Set());
-  readonly pendentes = computed(() => this.cameras().flatMap((c) => c.pendentes ?? []));
-  readonly temEntradaAutomatica = computed(() => this.cameras().some((c) => c.entradaAutomatica));
+  /** Fila do operador, do que espera há mais tempo ao mais recente. */
+  readonly pendentes = computed<PendenteCamera[]>(() =>
+    this.cameras()
+      .flatMap((c) => (c.pendentes ?? []).map((p) => ({ ...p, cameraId: c.id, camera: c.descricao })))
+      .sort((a, b) => a.dataHoraUtc.localeCompare(b.dataHoraUtc) || a.leituraId - b.leituraId)
+  );
+  readonly passagens = signal<LeituraPlaca[]>([]);
   /** Câmera cuja conexão está sendo verificada. */
   readonly verificandoId = signal<number | null>(null);
 
@@ -122,14 +139,24 @@ export class PortariaCamerasComponent implements OnInit {
   private readonly doAparelho = camerasDoAparelho();
 
   private readonly videos = viewChildren<ElementRef<HTMLImageElement>>('video');
+  private readonly leitores = viewChildren(LeitorAparelhoComponent);
   private falhou = false;
 
-  /** Última placa de cada câmera, passo a passo, desde que a tela abriu. */
-  readonly processos = signal<Record<number, ProcessoLeitura | undefined>>({});
-  /** Maior leitura já tratada em cada câmera. */
-  private readonly vistas = new Map<number, number>();
+  /** Placa lida neste aparelho que o servidor ainda não respondeu. */
+  readonly andamento = signal<Record<number, { placa: string; texto: string } | undefined>>({});
+  /** Câmeras que já estavam na lista, com o último estado da conexão. */
+  private readonly conexoes = new Map<number, boolean>();
+  /** Leitura + situação já tratadas: a situação pode mudar depois da leitura. */
+  private readonly avisadas = new Set<string>();
+  private readonly avisosPorPlaca = new Map<string, number>();
+  /** Decisões que já abriram ou que já estavam na fila ao abrir a tela. */
+  private readonly oferecidas = new Set<number>();
   private readonly abertas = new Map<string, number>();
-  private ultimaConsulta = 0;
+  private readonly vistaDesde = new Map<number, number>();
+  private ultimaConsulta: number | null = null;
+  private assinaturaPassagens = '';
+  private decisaoAberta = false;
+  private ampliada: MatDialogRef<CameraAmpliadaDialogComponent, number> | null = null;
 
   constructor() {
     // Sem isto o navegador mantém aberta a conexão do vídeo depois de sair da tela.
@@ -149,12 +176,48 @@ export class PortariaCamerasComponent implements OnInit {
       });
   }
 
-  verRegistros(cameraId: number): void {
+  verRegistros(cameraId: number | null = null): void {
     const cameras = this.cameras().map(({ id, descricao }) => ({ id, descricao }));
     this.dialog.open(
       LeiturasDialogComponent,
       leiturasDialogConfig({ cameras, cameraId, timeZoneId: this.timeZoneId() })
     );
+  }
+
+  /** Abre em tamanho grande a mesma imagem que a tela já mostra. */
+  ampliar(c: VisionCamera): void {
+    const data: CameraAmpliadaData = {
+      cameraId: c.id,
+      cameras: this.cameras,
+      fonte: (x) => this.fonte(x),
+      quadro: (id) => this.quadro(id),
+      timeZoneId: this.timeZoneId(),
+    };
+    const ref = this.dialog.open<CameraAmpliadaDialogComponent, CameraAmpliadaData, number>(
+      CameraAmpliadaDialogComponent,
+      cameraAmpliadaConfig(data)
+    );
+    this.ampliada = ref;
+    ref.afterClosed().subscribe((cameraId) => {
+      this.ampliada = null;
+      if (cameraId) this.verRegistros(cameraId);
+    });
+  }
+
+  private fonte(c: VisionCamera): FonteCamera {
+    if (this.nesteAparelho(c)) {
+      const stream = this.leitores().find((l) => l.camera().id === c.id)?.imagem();
+      return stream ? { stream } : null;
+    }
+    return this.temVideo(c) ? { url: c.videoUrl! } : null;
+  }
+
+  private quadro(cameraId: number): HTMLVideoElement | HTMLImageElement | null {
+    return this.host.nativeElement.querySelector(`[data-camera="${cameraId}"] :is(video, img)`);
+  }
+
+  temVideo(c: VisionCamera): boolean {
+    return c.agenteOnline && c.conectada && !!c.videoUrl && !this.videosComFalha().has(c.videoUrl);
   }
 
   noNavegador(c: VisionCamera): boolean {
@@ -164,52 +227,6 @@ export class PortariaCamerasComponent implements OnInit {
   nesteAparelho(c: VisionCamera): boolean {
     return this.noNavegador(c) && c.enderecoExibicao in this.doAparelho;
   }
-
-  decidirPendente(p: LeituraAgendada): void {
-    const camera = this.cameras().find((c) => c.pendentes?.includes(p));
-    if (!camera) return;
-    const lida = camera.ultimaLeitura?.entradaSaidaId === p.entradaSaidaId ? camera.ultimaLeitura : null;
-    this.abrirDecisao({
-      caso: 'agendado',
-      placa: lida?.placa ?? p.placa,
-      cameraId: camera.id,
-      leituraId: lida?.id ?? null,
-      placaCadastro: lida?.placaCadastro ?? null,
-      entradaSaidaId: p.entradaSaidaId,
-      veiculoCadastrado: true,
-      soAgendado: false,
-      agendado: p,
-      podeMudarJanela: this.podeMudarJanela,
-    });
-  }
-
-  decidirLeitura(l: LeituraPlaca, caso: CasoPlaca | null = casoDaLeitura(l)): void {
-    if (!caso || caso === 'agendado') return;
-    this.abrirDecisao({
-      caso,
-      placa: l.placa,
-      cameraId: l.cameraId,
-      leituraId: l.id,
-      placaCadastro: l.placaCadastro,
-      entradaSaidaId: l.entradaSaidaId,
-      veiculoCadastrado: l.situacao !== SituacaoLeitura.SemCadastro,
-      soAgendado: l.situacao === SituacaoLeitura.Agendado,
-      agendado: null,
-      podeMudarJanela: this.podeMudarJanela,
-    });
-  }
-
-  antecipado(p: LeituraAgendada): boolean {
-    return p.horario === HorarioAgendamento.Antecipado;
-  }
-
-  explicacao(p: LeituraAgendada): string {
-    if (p.motivo) return p.motivo;
-    if (p.horario === HorarioAgendamento.NoHorario) return 'Está no horário agendado.';
-    return this.antecipado(p) ? 'Chegou antes do horário agendado.' : 'O horário agendado já passou.';
-  }
-
-  readonly horaAgendada = dataHoraPatio;
 
   videoFalhou(url: string): void {
     this.videosComFalha.update((s) => new Set(s).add(url));
@@ -224,10 +241,6 @@ export class PortariaCamerasComponent implements OnInit {
   }
 
   readonly estado = estadoCamera;
-
-  hora(utc: string | null | undefined): string {
-    return utc ? horaLeitura(utc, this.timeZoneId(), false) : 'ainda não houve';
-  }
 
   /**
    * Espera o próximo aviso de quem lê a câmera, em vez de repetir o último estado gravado: ele diz
@@ -287,20 +300,15 @@ export class PortariaCamerasComponent implements OnInit {
     );
   }
 
-  /** Placa lida neste aparelho: mostra cada passo e, ao registrar, busca o resultado na hora. */
+  /** Placa lida neste aparelho: mostra que está em andamento e, ao registrar, busca o resultado na hora. */
   acompanhar({ cameraId, placa, etapa }: AndamentoLeitura): void {
-    if (etapa === 'registrada') {
-      this.atualizarCameras();
-      return;
-    }
-    this.mostrar(cameraId, {
-      placa,
-      concluido: etapa === 'recusada',
-      ...ANDAMENTO[etapa],
-    });
+    const andamento = etapa === 'registrada' ? undefined : { placa, texto: ANDAMENTO[etapa] };
+    this.andamento.update((a) => ({ ...a, [cameraId]: andamento }));
+    if (etapa === 'registrada') this.atualizar();
   }
 
-  private atualizarCameras(): void {
+  /** Consulta agora, sem esperar o próximo intervalo. */
+  atualizar(): void {
     this.api
       .listarCameras()
       .pipe(
@@ -312,91 +320,113 @@ export class PortariaCamerasComponent implements OnInit {
       });
   }
 
-  private mostrar(cameraId: number, processo: ProcessoLeitura): void {
-    this.processos.update((p) => ({ ...p, [cameraId]: processo }));
-  }
-
   private aplicar(cameras: VisionCamera[]): void {
     this.cameras.set(cameras);
-    // Muito tempo sem consultar (aba escondida, sem internet): o veículo pode já ter saído dali.
     const agora = performance.now();
-    const recente = agora - this.ultimaConsulta < CONSULTA_RECENTE_MS;
+    // Tela recém-aberta ou muito tempo sem consultar (aba escondida, sem internet): o que já estava lá não avisa.
+    const recente = this.ultimaConsulta !== null && agora - this.ultimaConsulta < CONSULTA_RECENTE_MS;
     this.ultimaConsulta = agora;
 
-    let entrou = false;
-    for (const c of cameras) {
-      const id = c.ultimaLeitura?.id ?? 0;
-      const vista = this.vistas.get(c.id);
-      // A câmera ainda está registrando esta entrada: o resultado vem na próxima consulta.
-      if (vista !== undefined && id > vista && this.registrandoSozinha(c)) continue;
-      this.vistas.set(c.id, Math.max(id, vista ?? 0));
-      // Câmera que não estava na lista: a tela acabou de abrir, e a leitura pode ser antiga.
-      if (vista === undefined || id <= vista) continue;
+    this.avisarConexoes(cameras, recente);
+    this.avisarLeituras(cameras, recente);
+    this.carregarPassagens(cameras);
+    this.atualizarFila(recente);
+  }
 
-      const leitura = c.ultimaLeitura!;
-      this.mostrar(c.id, resultadoLeitura(leitura));
-      if (leitura.situacao === SituacaoLeitura.EntradaAutomatica) {
-        this.toast.success(`Entrada de ${leitura.placa} registrada pela câmera.`);
+  /** Avisa só na queda. */
+  private avisarConexoes(cameras: VisionCamera[], recente: boolean): void {
+    for (const c of cameras) {
+      const conectada = c.agenteOnline && c.conectada;
+      if (recente && !conectada && this.conexoes.get(c.id))
+        this.toast.show(`Câmera ${c.descricao} desconectada. ${estadoCamera(c).detalhe}`, 'warning');
+      this.conexoes.set(c.id, conectada);
+    }
+  }
+
+  private avisarLeituras(cameras: VisionCamera[], recente: boolean): void {
+    let entrou = false;
+    for (const { ultimaLeitura: l } of cameras) {
+      const chave = l && `${l.id}:${l.situacao}`;
+      if (!chave || this.avisadas.has(chave)) continue;
+      this.avisadas.add(chave);
+      if (!recente) continue;
+      if (l.situacao === SituacaoLeitura.EntradaAutomatica) {
+        this.toast.success('Entrada registrada pela câmera.', l.placa);
         entrou = true;
+      } else if (l.situacao === SituacaoLeitura.Bloqueada && this.passouTempo(this.avisosPorPlaca, l.placa)) {
+        this.avisosPorPlaca.set(l.placa, performance.now());
+        this.toast.error('Entrada bloqueada: este pátio só recebe veículos agendados.', l.placa);
       }
-      if (recente) this.oferecerDecisao(leitura);
     }
     if (entrou) this.entrou.emit();
   }
 
-  private registrandoSozinha(c: VisionCamera): boolean {
-    const l = c.ultimaLeitura!;
-    if (!c.entradaAutomatica || l.situacao !== SituacaoLeitura.Agendado) return false;
-    const p = this.pendentes().find((x) => x.entradaSaidaId === l.entradaSaidaId);
-    return p?.horario === HorarioAgendamento.NoHorario && !p.motivo;
-  }
-
-  /** Abre a decisão sozinha, sem interromper outra janela: nesse caso a placa continua no painel, com o botão. */
-  private oferecerDecisao(l: LeituraPlaca): void {
-    if (!this.podeAbrirSozinha(l.placa)) return;
-    const caso = casoDaLeitura(l);
-    if (caso === 'agendado') {
-      const p = this.pendentes().find((x) => x.entradaSaidaId === l.entradaSaidaId);
-      if (p) this.decidirPendente(p);
-    } else if (caso) {
-      this.decidirLeitura(l);
-    } else if (l.situacao === SituacaoLeitura.NoPatio && l.entradaSaidaId) {
-      this.oferecerRetorno(l, l.entradaSaidaId);
-    }
-  }
-
-  /** Lido na entrada e já no pátio: só há o que decidir se a permanência estiver suspensa. */
-  private oferecerRetorno(l: LeituraPlaca, entradaSaidaId: number): void {
-    this.movimentos
-      .getById(entradaSaidaId)
-      .pipe(
-        catchError(() => of(null)),
-        takeUntilDestroyed(this.destroyRef)
+  /** Só busca a lista quando algo mudou nas câmeras ou na fila. */
+  private carregarPassagens(cameras: VisionCamera[]): void {
+    const assinatura = cameras
+      .map(({ ultimaLeitura: l, pendentes }) =>
+        [l?.id, l?.situacao, l?.resultado, ...(pendentes ?? []).map((p) => p.leituraId)].join()
       )
-      .subscribe((d) => {
-        if (!d?.permanenciaSuspensa || d.finalizado) return;
-        this.mostrar(l.cameraId, {
-          placa: l.placa,
-          concluido: true,
-          tom: 'alerta',
-          titulo: 'Permanência suspensa',
-          detalhe: 'O veículo está voltando ao pátio.',
-          leitura: l,
-          caso: 'suspenso',
-        });
-        if (this.podeAbrirSozinha(l.placa)) this.decidirLeitura(l, 'suspenso');
+      .join('|');
+    if (!cameras.length || assinatura === this.assinaturaPassagens) return;
+    this.assinaturaPassagens = assinatura;
+    this.api
+      .listarLeituras({ numeroPagina: 1, tamanhoPagina: PASSAGENS })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data }) => this.passagens.set(data),
+        // Tenta de novo na próxima consulta.
+        error: () => (this.assinaturaPassagens = ''),
       });
   }
 
-  /** O veículo parado na câmera é lido várias vezes: a janela não reabre depois que o operador a fecha. */
-  private podeAbrirSozinha(placa: string): boolean {
-    if (!this.podeDecidir() || this.ocupado() || this.dialog.openDialogs.length > 0) return false;
-    const anterior = this.abertas.get(placa);
-    return anterior === undefined || performance.now() - anterior > REABRIR_MS;
+  private atualizarFila(recente: boolean): void {
+    const fila = this.pendentes();
+    const agora = performance.now();
+    for (const p of fila) {
+      if (!this.vistaDesde.has(p.leituraId)) this.vistaDesde.set(p.leituraId, agora);
+      if (!recente) this.oferecidas.add(p.leituraId);
+    }
+    this.oferecerProxima();
   }
 
-  private abrirDecisao(data: PlacaLidaDialogData): void {
-    this.abertas.set(data.placa, performance.now());
+  /** Abre sozinha a próxima decisão, uma por vez, sem interromper outra janela: a fila continua na tela. */
+  private oferecerProxima(): void {
+    if (!this.podeDecidir() || this.ocupado() || this.decisaoAberta) return;
+    // A câmera ampliada é só para olhar: dá lugar à decisão.
+    if (this.dialog.openDialogs.some((d) => d !== this.ampliada)) return;
+    const p = this.pendentes().find(
+      (x) =>
+        !this.oferecidas.has(x.leituraId) && this.passouTempo(this.abertas, x.placa) && !this.cameraRegistrando(x)
+    );
+    if (p) this.decidirPendente(p);
+  }
+
+  private cameraRegistrando(p: PendenteCamera): boolean {
+    if (p.motivo || p.decisao === DecisaoLeitura.Saida || p.decisao === DecisaoLeitura.Retorno) return false;
+    const automatica = this.cameras().some((c) => c.id === p.cameraId && c.entradaAutomatica);
+    return automatica && performance.now() - (this.vistaDesde.get(p.leituraId) ?? 0) < ESPERA_AUTOMATICA_MS;
+  }
+
+  private passouTempo(quando: Map<string, number>, placa: string): boolean {
+    const antes = quando.get(placa);
+    return antes === undefined || performance.now() - antes > REPETIR_MS;
+  }
+
+  decidirPendente(p: PendenteCamera): void {
+    if (this.decisaoAberta) return;
+    this.ampliada?.close();
+    this.decisaoAberta = true;
+    this.oferecidas.add(p.leituraId);
+    this.abertas.set(p.placa, performance.now());
+    const fila = this.pendentes();
+    const data: PlacaLidaDialogData = {
+      pendente: p,
+      posicao: Math.max(1, fila.findIndex((x) => x.leituraId === p.leituraId) + 1),
+      total: Math.max(1, fila.length),
+      timeZoneId: this.timeZoneId(),
+      podeMudarJanela: this.podeMudarJanela,
+    };
     this.dialog
       .open<PlacaLidaDialogComponent, PlacaLidaDialogData, DecisaoPlaca>(
         PlacaLidaDialogComponent,
@@ -404,27 +434,20 @@ export class PortariaCamerasComponent implements OnInit {
       )
       .afterClosed()
       .subscribe((decisao) => {
-        if (!decisao) return;
-        if (decisao.acao === 'darEntrada') this.entradaRegistrada(data);
-        else this.decidiu.emit(decisao);
+        this.decisaoAberta = false;
+        if (decisao?.acao === 'darEntrada') this.entradaRegistrada(p);
+        else if (decisao) this.decidiu.emit(decisao);
+        // A próxima da fila espera a tela terminar o que esta decisão abriu.
+        if (!decisao || decisao.acao === 'darEntrada') this.oferecerProxima();
       });
   }
 
-  private entradaRegistrada({ entradaSaidaId, placa, cameraId }: PlacaLidaDialogData): void {
+  private entradaRegistrada(p: PendenteCamera): void {
     this.cameras.update((lista) =>
-      lista.map((c) => ({
-        ...c,
-        pendentes: c.pendentes?.filter((x) => x.entradaSaidaId !== entradaSaidaId),
-      }))
+      lista.map((c) => ({ ...c, pendentes: c.pendentes?.filter((x) => x.leituraId !== p.leituraId) }))
     );
-    this.mostrar(cameraId, {
-      placa,
-      concluido: true,
-      tom: 'ok',
-      titulo: 'Entrada registrada',
-      detalhe: 'O operador registrou a entrada.',
-    });
-    this.toast.success(`Entrada de ${placa} registrada.`);
+    this.toast.success('Entrada registrada.', p.placa);
     this.entrou.emit();
+    this.atualizar();
   }
 }

@@ -54,7 +54,13 @@
                   />
                 </span>
               }
-              <span class="linha__col linha__col--titulo">{{ item.titulo }}</span>
+              <span class="linha__col linha__col--titulo">
+                @if (coluna1Label() === 'Placa') {
+                  <app-placa [valor]="item.titulo" />
+                } @else {
+                  {{ item.titulo }}
+                }
+              </span>
               <span class="linha__col">{{ item.campo2 ?? item.subtitulo ?? '—' }}</span>
               <span class="linha__col">{{ item.campo3 ?? '—' }}</span>
               @if (mostrarColuna4()) {

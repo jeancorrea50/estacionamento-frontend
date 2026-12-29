@@ -6,6 +6,8 @@ export type ToastLevel = 'success' | 'error' | 'warning' | 'info';
 export interface ToastMessage {
   message: string;
   level?: ToastLevel;
+  /** Placa desenhada antes do texto. */
+  placa?: string;
 }
 
 /**
@@ -26,19 +28,19 @@ export class ToastService {
     private appRef: ApplicationRef
   ) {}
 
-  show(message: string, level: ToastLevel = 'info'): void {
+  show(message: string, level: ToastLevel = 'info', placa?: string): void {
     this.ngZone.run(() => {
-      this.toasts.next({ message, level });
+      this.toasts.next({ message, level, placa });
       this.appRef.tick();
     });
   }
 
-  error(message: string): void {
-    this.show(message, 'error');
+  error(message: string, placa?: string): void {
+    this.show(message, 'error', placa);
   }
 
-  success(message: string): void {
-    this.show(message, 'success');
+  success(message: string, placa?: string): void {
+    this.show(message, 'success', placa);
   }
 
   warning(message: string): void {

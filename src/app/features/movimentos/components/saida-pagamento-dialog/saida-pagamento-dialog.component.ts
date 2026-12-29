@@ -6,6 +6,7 @@ import { EstacionamentoService } from '../../../cadastro/services/estacionamento
 import { ModalidadeRecebimento } from '../../../financeiro/models/fatura.models';
 import { formatarBrl } from '../../../financeiro/pages/faturamento-page/config-cobranca/config-cobranca-moeda.util';
 import { formatPlacaDisplay } from '../../../cadastro/utils/placa-br';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 
 export interface SaidaPagamentoDialogData {
   placa: string;
@@ -26,7 +27,7 @@ type FormaOpcao = {
 @Component({
   selector: 'app-saida-pagamento-dialog',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatButtonModule],
+  imports: [PlacaComponent, CommonModule, MatDialogModule, MatButtonModule],
   templateUrl: './saida-pagamento-dialog.component.html',
   styleUrl: './saida-pagamento-dialog.component.scss'
 })

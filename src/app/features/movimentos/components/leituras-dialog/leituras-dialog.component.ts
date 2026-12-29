@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, type MatDialogConfig } from '@angular/material/dialog';
 import { catchError, of, switchMap, tap } from 'rxjs';
 
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 import { formatPlacaDisplay } from '../../../cadastro/utils/placa-br';
 import { SituacaoLeitura, type LeituraPlaca } from '../../../configuracoes/models/vision.models';
 import { VisionService } from '../../../configuracoes/services/vision.service';
@@ -47,7 +48,7 @@ export function leiturasDialogConfig(data: LeiturasDialogData): MatDialogConfig<
 @Component({
   selector: 'app-leituras-dialog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, PlacaComponent],
   templateUrl: './leituras-dialog.component.html',
   styleUrl: './leituras-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -194,6 +195,7 @@ export class LeiturasDialogComponent {
   }
 
   tom(l: LeituraPlaca): string {
+    if (l.resultado) return 'ok';
     switch (l.situacao) {
       case SituacaoLeitura.EntradaAutomatica:
       case SituacaoLeitura.NoPatio:

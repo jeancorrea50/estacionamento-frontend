@@ -29,7 +29,7 @@ describe('VisionService', () => {
   it('cria com POST, altera com PUT e trata recusa em resposta 200', () => {
     const input = {} as never;
     service.salvarCamera(null, input).subscribe();
-    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/vision/cameras')).flush({ success: true });
+    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/vision/cameras')).flush({ success: true, result: { id: 1 } });
 
     let erro = '';
     service.salvarCamera(5, input).subscribe({ error: (e: { message: string }) => (erro = e.message) });

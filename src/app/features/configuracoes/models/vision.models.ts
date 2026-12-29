@@ -1,5 +1,5 @@
 /** Contratos de `/api/vision` (leitura de placas). */
-export const SentidoCamera = { Entrada: 1, Saida: 2 } as const;
+export const SentidoCamera = { Entrada: 1, Saida: 2, EntradaSaida: 3 } as const;
 export const TipoFonteCamera = { Usb: 1, Rtsp: 2, Navegador: 3 } as const;
 export const SituacaoLeitura = {
   SemCadastro: 1,
@@ -8,7 +8,13 @@ export const SituacaoLeitura = {
   NoPatio: 4,
   SaidaSemEntrada: 5,
   EntradaAutomatica: 6,
+  /** Pátio só com agendamento e veículo sem agendamento. */
+  Bloqueada: 7,
 } as const;
+/** O que o operador precisa decidir sobre a placa lida. */
+export const DecisaoLeitura = { EntradaAgendada: 1, Saida: 2, Retorno: 3, EntradaSemAgendamento: 4 } as const;
+/** O que foi registrado para o veículo depois da leitura. */
+export const ResultadoLeitura = { Entrada: 1, Saida: 2 } as const;
 /** Chegada em relação ao horário agendado. */
 export const HorarioAgendamento = { NoHorario: 1, Antecipado: 2, Atrasado: 3 } as const;
 
@@ -44,6 +50,9 @@ export interface LeituraPlaca {
   dataHoraUtc: string;
   situacao: number;
   entradaSaidaId: number | null;
+  resultado?: number | null;
+  /** Por que a câmera não registrou a entrada sozinha. */
+  motivo?: string | null;
   temFoto: boolean;
   /** Endereço temporário; só vem na consulta com `incluirFoto`. */
   fotoUrl?: string | null;
@@ -68,7 +77,7 @@ export interface VisionCamera extends VisionAreaPista {
   /** Câmera do navegador: identificador do aparelho que lê por ela. */
   enderecoExibicao: string;
   ocrAtivo: boolean;
-  /** Registra sozinha a entrada de quem está agendado para o horário. */
+  /** Liberação automática: vale quando também está ligada em Parâmetros. */
   entradaAutomatica: boolean;
   confiancaMinima: number;
   conectada: boolean;
@@ -78,18 +87,26 @@ export interface VisionCamera extends VisionAreaPista {
   /** Abre só no computador onde o agente roda. */
   videoUrl: string | null;
   ultimaLeitura: LeituraPlaca | null;
-  /** Agendados que passaram há pouco pela câmera e ainda não entraram. */
-  pendentes?: LeituraAgendada[];
+  /** Veículos lidos há pouco que esperam o operador. */
+  pendentes?: LeituraPendente[];
 }
 
-export interface LeituraAgendada {
-  /** Id do agendamento. */
+export interface LeituraPendente {
+  leituraId: number;
+  decisao: number;
+  /** Sentido desta leitura: na câmera de entrada e saída, só Entrada ou Saída. */
+  sentido: number;
+  dataHoraUtc: string;
+  temFoto: boolean;
+  placaLida: string;
+  /** Agendamento ou movimento; 0 = sem agendamento. */
   entradaSaidaId: number;
+  /** Placa do cadastro; pode estar no outro padrão. */
   placa: string;
   motorista: string | null;
   transportadora: string | null;
-  /** Hora do pátio, sem fuso. */
-  dataHoraAgendada: string;
+  /** Hora do pátio, sem fuso. Na saída e no retorno, é a entrada. */
+  dataHoraAgendada: string | null;
   horario: number;
   /** Por que a câmera não registrou a entrada sozinha. */
   motivo: string | null;

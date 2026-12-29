@@ -2,6 +2,7 @@
 @import './app/shared/styles/dark-theme.css';
 @import './app/shared/styles/light-theme.css';
 @import './app/shared/grid/gts-grid.css';
+@import './app/shared/ui/placa/placa.css';
 
 /* Angular Material (tema pré-construído — ajuste ou troque por tema custom se necessário) */
 @import '@angular/material/prebuilt-themes/azure-blue.css';
@@ -2793,6 +2794,31 @@ html.theme-light .modal-content .btn--primary {
   .cdk-overlay-pane.gts-dialog-main .mat-mdc-dialog-surface {
     border: 0;
     border-radius: 0;
+  }
+}
+
+/* Câmera ampliada: a janela fica transparente para as setas ficarem fora da área da câmera. */
+.cdk-overlay-pane.gts-dialog-camera .mat-mdc-dialog-container {
+  --mat-dialog-container-max-width: none;
+}
+
+.cdk-overlay-pane.gts-dialog-camera :is(.mat-mdc-dialog-inner-container, .mat-mdc-dialog-surface) {
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .cdk-overlay-pane.gts-dialog-camera {
+    width: calc(100vw - 24px) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .cdk-overlay-pane.gts-dialog-camera {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
   }
 }
 

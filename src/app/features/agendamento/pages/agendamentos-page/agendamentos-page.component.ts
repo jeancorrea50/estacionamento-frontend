@@ -86,6 +86,7 @@ import {
   type PeriodoDataSelecionado,
 } from '../../../../shared/ui/periodo-data-picker/periodo-data-picker.component';
 import { EntradaSaidaService } from '../../../movimentos/entrada-saida/entrada-saida.service';
+import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
 
 /** Limite da API de disponibilidade por período. */
 const MAX_DIAS_PERIODO = 62;
@@ -458,9 +459,10 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     },
     {
       headerName: 'Placa',
+      cellRenderer: gtsPlacaRenderer,
       field: 'placaVeiculo',
-      width: 120,
-      minWidth: 110,
+      width: 130,
+      minWidth: 124,
       cellClass: 'gts-grid__key',
       valueFormatter: (p) => this.formatPlaca(p.value),
     },

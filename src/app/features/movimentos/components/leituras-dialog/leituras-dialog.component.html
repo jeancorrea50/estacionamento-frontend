@@ -65,7 +65,7 @@
       </div>
       <div class="lei-foto__dados">
         <div class="lei-foto__placa">
-          <span class="lei-placa lei-placa--g">{{ formatar(l.placa) }}</span>
+          <app-placa class="lei-placa lei-placa--g" [valor]="l.placa" />
           <span class="lei-situacao" [class]="'lei-situacao--' + tom(l)">{{ situacao(l) }}</span>
         </div>
         <dl>
@@ -88,7 +88,7 @@
           @if (l.placaCadastro) {
             <div>
               <dt>Placa no cadastro</dt>
-              <dd>{{ formatar(l.placaCadastro) }}</dd>
+              <dd><app-placa [valor]="l.placaCadastro" /></dd>
             </div>
           }
         </dl>
@@ -190,7 +190,7 @@
                   }
                 </span>
                 <span class="lei-card__dados">
-                  <span class="lei-placa">{{ formatar(l.placa) }}</span>
+                  <app-placa class="lei-placa" [valor]="l.placa" />
                   <span class="lei-situacao" [class]="'lei-situacao--' + tom(l)">{{ situacao(l) }}</span>
                   <span class="lei-card__info">{{ hora(l.dataHoraUtc) }}</span>
                   <span class="lei-card__info">{{ sentido(l.sentido) }} · {{ l.cameraDescricao }}</span>

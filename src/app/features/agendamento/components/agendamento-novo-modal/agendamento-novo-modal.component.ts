@@ -53,6 +53,7 @@ import { ConfiguracaoCobrancaService } from '../../../financeiro/services/config
 import { reservaCobreDia } from '../../pages/destinacao-page/destinar/destinacao.mapper';
 import { aplicarTransferenciaSaldo } from '../../pages/destinacao-page/destinar/transferencia-saldo.util';
 import type { VagaReservaTransportadoraItem } from '../../models/vaga-disponibilidade.models';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 
 /** Serviço do agendamento. Os dois juntos = modalidade Ambos (1 vaga de cada por placa). */
 export type ServicoAgendamento = 'estacionamento' | 'limpeza';
@@ -152,6 +153,7 @@ const SEMANA_LONGA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado
   selector: 'app-agendamento-novo-modal',
   standalone: true,
   imports: [
+    PlacaComponent,
     DatePipe,
     TransportadoraLookupFieldComponent,
     ResponsavelFaturamentoLookupFieldComponent,

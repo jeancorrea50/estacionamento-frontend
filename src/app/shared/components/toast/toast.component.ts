@@ -1,63 +1,57 @@
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Subscription, timer } from 'rxjs';
-import { ToastService, type ToastMessage, type ToastLevel } from '../../../core/api/services/toast.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ToastService, type ToastLevel, type ToastMessage } from '../../../core/api/services/toast.service';
+import { PlacaComponent } from '../../ui/placa/placa.component';
 
-const DISMISS_MS = 4500;
+const MAXIMO = 3;
+/** Problema fica mais tempo: o operador pode estar olhando para a pista. */
+const DURACAO_MS: Record<ToastLevel, number> = { success: 4_500, info: 4_500, warning: 8_000, error: 8_000 };
+const ICONES: Record<ToastLevel, string> = {
+  success: 'check_circle',
+  error: 'error',
+  warning: 'warning',
+  info: 'info',
+};
+
+interface ToastAberto extends ToastMessage {
+  id: number;
+  level: ToastLevel;
+}
 
 @Component({
   selector: 'app-toast',
   standalone: true,
-  imports: [CommonModule],
+  imports: [PlacaComponent],
   templateUrl: './toast.component.html',
-  styleUrls: ['./toast.component.scss']
+  styleUrls: ['./toast.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ToastComponent implements OnInit, OnDestroy {
-  private toastService = inject(ToastService);
-  private cdr = inject(ChangeDetectorRef);
-  private sub: Subscription | null = null;
-  private timerSub: Subscription | null = null;
+export class ToastComponent {
+  readonly abertos = signal<ToastAberto[]>([]);
+  readonly icones = ICONES;
+  private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
+  private proximo = 1;
 
-  message: ToastMessage | null = null;
-  visible = false;
-
-  ngOnInit(): void {
-    this.sub = this.toastService.messages$.subscribe((msg) => {
-      this.message = msg;
-      this.visible = true;
-      this.timerSub?.unsubscribe();
-      this.timerSub = timer(DISMISS_MS).subscribe(() => {
-        this.visible = false;
-        this.message = null;
-        this.cdr.markForCheck();
-      });
-      this.cdr.markForCheck();
-    });
+  constructor() {
+    inject(ToastService)
+      .messages$.pipe(takeUntilDestroyed())
+      .subscribe((m) => this.abrir(m));
+    inject(DestroyRef).onDestroy(() => this.timers.forEach((t) => clearTimeout(t)));
   }
 
-  ngOnDestroy(): void {
-    this.sub?.unsubscribe();
-    this.timerSub?.unsubscribe();
+  fechar(id: number): void {
+    clearTimeout(this.timers.get(id));
+    this.timers.delete(id);
+    this.abertos.update((lista) => lista.filter((t) => t.id !== id));
   }
 
-  close(): void {
-    this.timerSub?.unsubscribe();
-    this.visible = false;
-    this.message = null;
-  }
-
-  get levelClass(): string {
-    return this.message?.level ? `toast--${this.message.level}` : '';
-  }
-
-  get icon(): string {
-    const level = this.message?.level ?? 'info';
-    const icons: Record<ToastLevel, string> = {
-      success: 'check_circle',
-      error: 'error',
-      warning: 'warning',
-      info: 'info'
-    };
-    return icons[level];
+  private abrir(m: ToastMessage): void {
+    const novo: ToastAberto = { ...m, id: this.proximo++, level: m.level ?? 'info' };
+    // O mesmo aviso repetido renova o tempo em vez de encher a tela.
+    const igual = this.abertos().find((t) => t.message === m.message && t.placa === m.placa && t.level === novo.level);
+    if (igual) this.fechar(igual.id);
+    while (this.abertos().length >= MAXIMO) this.fechar(this.abertos()[0].id);
+    this.abertos.update((lista) => [...lista, novo]);
+    this.timers.set(novo.id, setTimeout(() => this.fechar(novo.id), DURACAO_MS[novo.level]));
   }
 }

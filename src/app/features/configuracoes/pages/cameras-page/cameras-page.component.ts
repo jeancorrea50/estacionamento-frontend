@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -7,6 +17,7 @@ import { catchError, exhaustMap, filter, finalize, forkJoin, map, of, switchMap,
 
 import { environment } from '../../../../../environments/environment';
 import { ToastService } from '../../../../core/api/services/toast.service';
+import { CabecalhoPaginaComponent } from '../../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import { abrirConfirmacaoCadastro } from '../../../cadastro/components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import {
@@ -17,18 +28,20 @@ import {
   type VisionCameraInput,
   type VisionFonteDetectada,
 } from '../../models/vision.models';
+import { avisoNomeRepetido } from '../../models/camera-nome.util';
 import { estadoCamera } from '../../models/estado-camera.util';
+import { sentidoLeitura } from '../../../movimentos/components/leituras-dialog/leitura-texto.util';
 import { camerasDoAparelho } from '../../../leitura-placas/aparelho';
 import { NovaCameraAparelhoComponent } from '../../../leitura-placas/nova-camera-aparelho.component';
 import { VisionService } from '../../services/vision.service';
 
 const INTERVALO_MS = 10_000;
 
-/** Configurações → Câmeras: computadores que leem as placas e as câmeras de cada um. */
+/** Configurações → Câmeras: só cadastro e ajustes. O acompanhamento fica em Entrada e saída. */
 @Component({
   selector: 'app-cameras-page',
   standalone: true,
-  imports: [NovaCameraAparelhoComponent, ReactiveFormsModule],
+  imports: [CabecalhoPaginaComponent, NovaCameraAparelhoComponent, ReactiveFormsModule],
   templateUrl: './cameras-page.component.html',
   styleUrls: ['./cameras-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,11 +64,14 @@ export class CamerasPageComponent implements OnInit {
   readonly salvando = signal(false);
   /** Agente recém-criado ou com chave nova: única vez em que a chave aparece. */
   readonly chaveNova = signal<VisionAgente | null>(null);
-  readonly usandoAparelho = signal(false);
+  readonly aba = signal<'cameras' | 'computadores'>('cameras');
+  /** Painel lateral; `null` = fechado. */
+  readonly painel = signal<'escolher' | 'aparelho' | 'nova' | 'editar' | null>(null);
+  private readonly painelLateral = viewChild<ElementRef<HTMLElement>>('painelLateral');
+  readonly sentidos = [SentidoCamera.Entrada, SentidoCamera.Saida, SentidoCamera.EntradaSaida];
+  readonly sentido = sentidoLeitura;
   /** Câmera do navegador que passa a ser lida por este aparelho. */
   readonly vinculandoId = signal<number | null>(null);
-  /** Câmera cuja leitura está sendo ligada ou desligada. */
-  readonly alternando = signal<number | null>(null);
   /** `null` = formulário fechado; id 0 = câmera nova. */
   readonly editandoId = signal<number | null>(null);
   readonly editando = computed(() => this.cameras().find((c) => c.id === this.editandoId()) ?? null);
@@ -169,10 +185,41 @@ export class CamerasPageComponent implements OnInit {
     void this.router.navigateByUrl('/app/patio/entrada-saida');
   }
 
+  adicionar(): void {
+    this.aba.set('cameras');
+    this.editandoId.set(null);
+    this.abrirPainel('escolher');
+  }
+
+  fecharPainel(): void {
+    this.painel.set(null);
+    this.editandoId.set(null);
+    this.vinculandoId.set(null);
+  }
+
+  icone(c: VisionCamera): string {
+    if (c.tipoFonte === TipoFonteCamera.Navegador) return 'tablet_android';
+    return c.tipoFonte === TipoFonteCamera.Usb ? 'photo_camera' : 'videocam';
+  }
+
+  origem(c: VisionCamera): string {
+    if (c.tipoFonte === TipoFonteCamera.Navegador)
+      return this.emOutroAparelho(c) ? 'Câmera de outro aparelho' : 'Câmera deste aparelho';
+    return `${c.tipoFonte === TipoFonteCamera.Usb ? 'Câmera USB' : 'Câmera de rede'} · ${c.agenteDescricao}`;
+  }
+
+  /** Câmera de rede ou USB precisa de um computador que a leia. */
   novaCamera(): void {
+    if (!this.agentes().length) {
+      this.fecharPainel();
+      this.aba.set('computadores');
+      this.toast.show('Adicione primeiro o computador que vai ler a câmera.');
+      return;
+    }
     this.form.controls.agenteId.enable();
     this.form.reset({ agenteId: this.agentes()[0]?.id ?? 0 });
     this.editandoId.set(0);
+    this.painel.set('nova');
   }
 
   editar(c: VisionCamera): void {
@@ -190,7 +237,9 @@ export class CamerasPageComponent implements OnInit {
       areaLargura: percentual(c.areaLargura),
       areaAltura: percentual(c.areaAltura),
     });
+    this.vinculandoId.set(null);
     this.editandoId.set(c.id);
+    this.abrirPainel('editar');
   }
 
   usarFonte(f: VisionFonteDetectada): void {
@@ -226,6 +275,7 @@ export class CamerasPageComponent implements OnInit {
     const input: VisionCameraInput = {
       ...v,
       descricao: v.descricao.trim(),
+      entradaAutomatica: v.entradaAutomatica && v.sentido !== SentidoCamera.Saida,
       enderecoFonte: endereco,
       confiancaMinima: v.confiancaMinima / 100,
       areaX: fracao(v.areaX),
@@ -238,9 +288,11 @@ export class CamerasPageComponent implements OnInit {
       .salvarCamera(id || null, input)
       .pipe(finalize(() => this.salvando.set(false)))
       .subscribe({
-        next: () => {
-          this.editandoId.set(null);
-          this.toast.success('Câmera salva.');
+        next: (salva) => {
+          this.fecharPainel();
+          const aviso = avisoNomeRepetido(input.descricao, salva?.descricao);
+          if (aviso) this.toast.show(aviso);
+          else this.toast.success('Câmera salva.');
           this.recarregar();
         },
         error: (err: unknown) => this.falhou(err, 'Não foi possível salvar a câmera.'),
@@ -251,26 +303,12 @@ export class CamerasPageComponent implements OnInit {
     return c.tipoFonte === TipoFonteCamera.Navegador && !(c.enderecoExibicao in camerasDoAparelho());
   }
 
-  alternarOcr(c: VisionCamera): void {
-    if (this.alternando() !== null) return;
-    const ativo = !c.ocrAtivo;
-    this.alternando.set(c.id);
-    this.api
-      .alternarOcr(c.id, ativo)
-      .pipe(finalize(() => this.alternando.set(null)))
-      .subscribe({
-        next: () =>
-          this.cameras.update((lista) => lista.map((x) => (x.id === c.id ? { ...x, ocrAtivo: ativo } : x))),
-        error: (err: unknown) => this.falhou(err, 'Não foi possível alterar a leitura desta câmera.'),
-      });
-  }
-
   removerCamera(c: VisionCamera): void {
     this.confirmar('Remover câmera?', `"${c.descricao}" deixa de ler placas. O histórico é mantido.`, 'Remover')
       .pipe(switchMap(() => this.api.removerCamera(c.id)))
       .subscribe({
         next: () => {
-          if (this.editandoId() === c.id) this.editandoId.set(null);
+          this.fecharPainel();
           this.toast.success('Câmera removida.');
           this.recarregar();
         },
@@ -279,6 +317,12 @@ export class CamerasPageComponent implements OnInit {
   }
 
   readonly estadoCamera = estadoCamera;
+
+  /** Em tela estreita o painel fica abaixo da lista: leva o foco até ele. */
+  private abrirPainel(modo: 'escolher' | 'editar'): void {
+    this.painel.set(modo);
+    setTimeout(() => this.painelLateral()?.nativeElement.focus());
+  }
 
   private buscar() {
     return forkJoin({ agentes: this.api.listarAgentes(), cameras: this.api.listarCameras() }).pipe(

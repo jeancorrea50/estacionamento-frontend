@@ -33,6 +33,7 @@ import {
   toIsoDateLocal,
   weekDaysIso,
 } from './destinacao-calendario.util';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 
 interface TransportadoraSlotVm {
   id: number;
@@ -62,7 +63,7 @@ interface SlotDiaVm {
 @Component({
   selector: 'app-destinacao-calendario-panel',
   standalone: true,
-  imports: [CommonModule, DatePipe, TransportadoraLookupFieldComponent],
+  imports: [PlacaComponent, CommonModule, DatePipe, TransportadoraLookupFieldComponent],
   templateUrl: './destinacao-calendario-panel.component.html',
   styleUrls: ['./destinacao-calendario-panel.component.scss'],
 })

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import type { VisionAgente, VisionCamera } from '../../models/vision.models';
@@ -24,6 +24,7 @@ describe('CamerasPageComponent', () => {
     const f = TestBed.createComponent(CamerasPageComponent);
     f.detectChanges();
     await new Promise((r) => setTimeout(r, 5));
+    f.componentInstance.aba.set('computadores');
     f.componentInstance.agenteForm.setValue({ descricao: 'PC' });
     f.componentInstance.adicionarAgente();
     f.detectChanges();
@@ -34,10 +35,18 @@ describe('CamerasPageComponent', () => {
     expect(comando).toMatch(/-ApiUrl '[^']+\/estac' -CodigoPatio 'PATIO01' -Chave 'gtv_abc'$/);
   });
 
-  it('liga e desliga a leitura na lista, e a recusa mantém como estava', async () => {
-    const camera = { id: 1, descricao: 'Pista 1', ocrAtivo: true, tipoFonte: 3, enderecoExibicao: 'outro' } as VisionCamera;
-    const api = { listarAgentes: () => of([]), listarCameras: () => of([camera]), alternarOcr: vi.fn(() => of(undefined)) };
-    const toast = { error: vi.fn() };
+  it('edita no painel e avisa quando o nome foi numerado', async () => {
+    const camera = {
+      id: 1, descricao: 'pista 1', ocrAtivo: true, entradaAutomatica: false, tipoFonte: 3, sentido: 1,
+      agenteId: null, enderecoExibicao: 'outro', confiancaMinima: 0.8, areaX: null,
+      areaY: null, areaLargura: null, areaAltura: null,
+    } as unknown as VisionCamera;
+    const api = {
+      listarAgentes: () => of([]),
+      listarCameras: () => of([camera]),
+      salvarCamera: vi.fn(() => of({ ...camera, descricao: 'portaria_1' })),
+    };
+    const toast = { show: vi.fn(), success: vi.fn(), error: vi.fn() };
     TestBed.configureTestingModule({
       imports: [CamerasPageComponent],
       providers: [
@@ -50,19 +59,17 @@ describe('CamerasPageComponent', () => {
     f.detectChanges();
     await new Promise((r) => setTimeout(r, 5));
     f.detectChanges();
-    const chave = () => f.nativeElement.querySelector('[role=switch]') as HTMLInputElement;
-    expect(f.nativeElement.textContent).toContain('Ler neste aparelho');
-    expect(chave().checked).toBe(true);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('aside')).toBeNull();
 
-    chave().click();
+    (el.querySelector('[aria-label="Editar câmera pista 1"]') as HTMLButtonElement).click();
     f.detectChanges();
-    expect(api.alternarOcr).toHaveBeenCalledWith(1, false);
-    expect(chave().checked).toBe(false);
-
-    api.alternarOcr.mockReturnValue(throwError(() => ({ message: 'Sem permissão.' })));
-    chave().click();
+    expect(el.querySelector('aside')!.textContent).toContain('Ler neste aparelho');
+    f.componentInstance.form.patchValue({ descricao: 'Portaria', sentido: 3 });
+    f.componentInstance.salvar();
     f.detectChanges();
-    expect(toast.error).toHaveBeenCalledWith('Sem permissão.');
-    expect(chave().checked).toBe(false);
+    expect(api.salvarCamera).toHaveBeenCalledWith(1, expect.objectContaining({ sentido: 3 }));
+    expect(toast.show).toHaveBeenCalledWith('Já existe uma câmera com esse nome. Salva como "portaria_1".');
+    expect(el.querySelector('aside')).toBeNull();
   });
 });

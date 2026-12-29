@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 
 export interface CadastroViewLinha {
   label: string;
@@ -16,7 +17,7 @@ export interface CadastroViewDialogData {
 @Component({
   selector: 'app-cadastro-view-dialog',
   standalone: true,
-  imports: [MatDialogModule],
+  imports: [PlacaComponent, MatDialogModule],
   template: `
     <div class="trn-view">
       <header class="trn-view__header">
@@ -27,7 +28,13 @@ export interface CadastroViewDialogData {
           @for (linha of data.linhas; track linha.label) {
             <div class="trn-view__row">
               <dt>{{ linha.label }}</dt>
-              <dd>{{ linha.valor || '—' }}</dd>
+              <dd>
+                @if (linha.label === 'Placa') {
+                  <app-placa [valor]="linha.valor" />
+                } @else {
+                  {{ linha.valor || '—' }}
+                }
+              </dd>
             </div>
           }
         </dl>

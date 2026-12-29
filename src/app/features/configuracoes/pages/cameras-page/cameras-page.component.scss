@@ -1,53 +1,9 @@
+@use '../../cfg-form';
+
 :host {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 860px;
-}
-
-.cam-status {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.cam-aviso {
-  margin: 0;
-  color: var(--text);
-  font-weight: 600;
-}
-
-.cam-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.cam-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.cam-card__title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.cam-card__sub {
-  margin: -8px 0 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--muted);
 }
 
 .cam-chave {
@@ -232,4 +188,252 @@
 
 .cam-form__acoes {
   justify-content: flex-end;
+}
+
+.cam-status {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cam {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  &--painel {
+    grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+  }
+}
+
+.cam-itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+.cam-vazio {
+  padding: 24px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cam-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 20px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary) 5%, transparent);
+  }
+
+  &--atual {
+    border-left-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 9%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
+.cam-item__icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+.cam-item__dados {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+}
+
+.cam-item__selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.cam-pcs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.cam-painel {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px 20px;
+
+  &:focus {
+    outline: none;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .cam-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+}
+
+.cam-painel__fechar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cam-tipo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--primary);
+  }
+}
+
+.cam-nome {
+  text-transform: lowercase;
+}
+
+.cam-sentido {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  label + label {
+    border-left: 1px solid var(--border);
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  span {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    padding: 0 6px;
+    color: var(--text);
+    font-size: 0.8125rem;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  input:checked + span {
+    background: #2563eb;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--text);
+    outline-offset: -4px;
+  }
+}
+
+.cam-avancado {
+  summary {
+    padding: 8px 0;
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    small {
+      margin-left: 6px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+  }
+
+  > * + * {
+    margin-top: 12px;
+  }
+}
+
+.cam-remover {
+  margin-right: auto;
+}
+
+:host-context(html.theme-dark) .cam-ok {
+  color: #7ee2b8;
+}
+
+@media (max-width: 1100px) {
+  .cam--painel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cam-painel {
+    position: static;
+    /* Quem tocou em editar vê o formulário primeiro. */
+    order: -1;
+  }
 }

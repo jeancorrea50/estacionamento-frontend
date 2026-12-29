@@ -45,6 +45,9 @@
                     autocomplete="off"
                   />
                   <label class="es-float__label" for="placaVeiculo">Placa do veículo</label>
+                  @if (placaDigitada; as placa) {
+                    <app-placa [valor]="placa" />
+                  }
                   @if (consultandoPlaca) {
                     <span class="es-spinner es-spinner--field" aria-label="Consultando placa"></span>
                   }

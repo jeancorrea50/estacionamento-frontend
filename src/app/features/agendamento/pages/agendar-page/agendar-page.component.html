@@ -320,7 +320,7 @@
                       <strong>{{ a.hora }}</strong>
                     </td>
                     <td>
-                      <span class="placa mono">{{ formatPlaca(a.placa) }}</span>
+                      <app-placa class="placa" [valor]="a.placa" />
                     </td>
                     <td>{{ a.transportadora || '—' }}</td>
                     <td>{{ a.motorista || '—' }}</td>

@@ -1,0 +1,202 @@
+/* Peças comuns das telas Parâmetros e Câmeras. As cores vêm das variáveis do tema (claro e escuro). */
+.cfg-card {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.cfg-abas {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-subtle);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    .material-symbols-outlined {
+      font-size: 20px;
+    }
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &[aria-selected='true'] {
+      border-bottom-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+  }
+}
+
+.cfg-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-subtle);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.cfg-linha__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+}
+
+.cfg-chave {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 32%, var(--surface));
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: translate 0.15s;
+  }
+
+  &:checked {
+    background: var(--primary);
+
+    &::before {
+      translate: 18px 0;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.cfg-selo {
+  --tom: #475569;
+  --tom-texto: #334155;
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tom) 16%, var(--surface));
+  color: var(--tom-texto);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--ok {
+    --tom: #16a34a;
+    --tom-texto: #166534;
+  }
+
+  &--alerta {
+    --tom: #d97706;
+    --tom-texto: #854d0e;
+  }
+
+  &--erro {
+    --tom: #dc2626;
+    --tom-texto: #991b1b;
+  }
+
+  &--info {
+    --tom: #2563eb;
+    --tom-texto: #1e40af;
+  }
+}
+
+:host-context(html.theme-dark) .cfg-selo {
+  --tom: #94a3b8;
+  --tom-texto: #cbd5e1;
+
+  &--ok {
+    --tom: #36c98f;
+    --tom-texto: #7ee2b8;
+  }
+
+  &--alerta {
+    --tom: #e8a23a;
+    --tom-texto: #f5c67a;
+  }
+
+  &--erro {
+    --tom: #f06468;
+    --tom-texto: #ffa9ab;
+  }
+
+  &--info {
+    --tom: #3d8bff;
+    --tom-texto: #9cc4ff;
+  }
+}
+
+.cfg-aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #d97706;
+  border-radius: 8px;
+  background: color-mix(in srgb, #d97706 12%, var(--surface));
+  color: var(--text);
+  font-size: 0.875rem;
+
+  a {
+    color: inherit;
+    font-weight: 600;
+  }
+}
+
+.cfg-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

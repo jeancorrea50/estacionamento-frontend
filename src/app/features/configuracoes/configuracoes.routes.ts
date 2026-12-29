@@ -9,6 +9,13 @@ export const CONFIGURACOES_ROUTES: Routes = [
       { path: '', redirectTo: 'parametros', pathMatch: 'full' },
       {
         path: 'parametros',
+        data: {
+          cabecalho: {
+            titulo: 'Parâmetros',
+            descricao: 'Regras de funcionamento do pátio, separadas por tela.',
+            icone: 'tune',
+          },
+        },
         loadComponent: () =>
           import('./pages/parametros-page/parametros-page.component').then(
             (m) => m.ParametrosPageComponent
@@ -16,13 +23,7 @@ export const CONFIGURACOES_ROUTES: Routes = [
       },
       {
         path: 'cameras',
-        data: {
-          cabecalho: {
-            titulo: 'Câmeras',
-            descricao: 'Câmeras e computadores que leem as placas do pátio.',
-            icone: 'videocam',
-          },
-        },
+        // Cabeçalho na própria página: ele leva o botão Adicionar câmera.
         loadComponent: () =>
           import('./pages/cameras-page/cameras-page.component').then((m) => m.CamerasPageComponent),
       },

@@ -10,6 +10,7 @@ import { TransportadoraService } from '../../services/transportadora.service';
 import { MotoristaService } from '../../services/motorista.service';
 import { VeiculoDTO, VeiculoListItemDTO } from '../../models/veiculo.dto';
 import { TransportadoraListItemDTO } from '../../models/transportadora.dto';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 import { PlacaFormatDirective } from '../../directives/placa-format.directive';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -37,6 +38,7 @@ import {
 } from '../../../../shared/grid';
 import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
+import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
 
 type VeiculoSearchField = 'geral' | 'placa';
 
@@ -56,6 +58,7 @@ type MotoristaVinculoUi = {
     FormsModule,
     ReactiveFormsModule,
     PlacaFormatDirective,
+    PlacaComponent,
     ModalBuscaMotoristaComponent,
     EstSummaryMetricComponent,
     AgGridAngular,
@@ -105,6 +108,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
     { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Placa',
+      cellRenderer: gtsPlacaRenderer,
       colId: 'placa',
       width: 130,
       cellClass: 'gts-grid__key',

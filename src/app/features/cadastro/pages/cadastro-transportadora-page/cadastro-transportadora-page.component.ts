@@ -19,6 +19,7 @@ import { CnpjFormatDirective, formatCnpj } from '../../directives/cnpj-format.di
 import { TelefoneFormatDirective, formatTelefone } from '../../directives/telefone-format.directive';
 import { CpfFormatDirective, formatCpf } from '../../directives/cpf-format.directive';
 import { CepFormatDirective } from '../../directives/cep-format.directive';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 import { PlacaFormatDirective } from '../../directives/placa-format.directive';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -68,6 +69,7 @@ import {
   injectGtsGridTheme,
 } from '../../../../shared/grid';
 import { GtsGridTemplateRenderer, type GtsGridTemplateContext, type GtsGridTemplateParams } from '../../../../shared/grid';
+import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
 
 export type TransportadoraTab = 'cadastro' | 'frota' | 'motoristas';
 type ModalFrotaTab = 'veiculo' | 'motoristasVinculados';
@@ -104,6 +106,7 @@ const STATUS_CADASTRO_PILL: Record<StatusCadastroTransportadora, GtsPill> = {
     TelefoneFormatDirective,
     CepFormatDirective,
     PlacaFormatDirective,
+    PlacaComponent,
     ModalBuscaMotoristaComponent,
     EstSummaryMetricComponent,
     MatDialogModule,
@@ -332,6 +335,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     },
     {
       headerName: 'Placa',
+      cellRenderer: gtsPlacaRenderer,
       colId: 'placa',
       width: 130,
       cellClass: 'gts-grid__key',

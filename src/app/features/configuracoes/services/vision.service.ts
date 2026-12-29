@@ -39,11 +39,12 @@ export class VisionService {
     return this.http.get<unknown>(`${API}/cameras`).pipe(map((b) => unwrapServiceResult<VisionCamera[]>(b) ?? []));
   }
 
-  salvarCamera(id: number | null, input: VisionCameraInput): Observable<void> {
+  /** Devolve a câmera gravada: o servidor numera o nome quando ele já existe no pátio. */
+  salvarCamera(id: number | null, input: VisionCameraInput): Observable<VisionCamera> {
     const req = id
       ? this.http.put<unknown>(`${API}/cameras/${id}`, input)
       : this.http.post<unknown>(`${API}/cameras`, input);
-    return req.pipe(map((b) => throwIfServiceFailure(b)));
+    return req.pipe(map((b) => unwrapServiceResult<VisionCamera>(b)));
   }
 
   alternarOcr(id: number, ativo: boolean): Observable<void> {

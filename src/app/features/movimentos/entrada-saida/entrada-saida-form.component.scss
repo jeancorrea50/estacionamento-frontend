@@ -184,6 +184,15 @@
   position: relative;
 }
 
+.es-placa-wrap app-placa {
+  position: absolute;
+  right: 2.4rem;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 12px;
+  pointer-events: none;
+}
+
 .es-placa-wrap .es-spinner--field {
   position: absolute;
   right: 0.65rem;

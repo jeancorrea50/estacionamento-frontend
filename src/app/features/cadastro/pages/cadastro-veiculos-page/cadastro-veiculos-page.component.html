@@ -172,7 +172,9 @@
               <div class="frota-modal-grid">
                 <div class="frota-modal-grid__col">
                   <div class="form-row">
-                    <label for="frota-placa">Placa <span class="required">*</span></label>
+                    <label for="frota-placa">Placa <span class="required">*</span>
+                      <app-placa class="frota-placa-previa" [previa]="true" [valor]="veiculoForm.get('placa')?.value" />
+                    </label>
                     <input id="frota-placa" type="text" class="input-control" placeholder="Ex.: ABC-1D23" maxlength="8" formControlName="placa" appPlacaFormat (input)="formatarPlacaFrota($any($event.target).value)" (blur)="onPlacaBlur()" />
                   </div>
                   <div class="form-row">

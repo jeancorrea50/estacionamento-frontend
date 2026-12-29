@@ -53,7 +53,7 @@
             @for (p of rascunho(); track p.id) {
               <li class="avm-card" [class.avm-card--ok]="!!p.motoristaId" [class.avm-card--pendente]="!p.motoristaId">
                 <div class="avm-card__placa">
-                  <strong>{{ formatPlaca(p.placa) }}</strong>
+                  <app-placa [valor]="p.placa" />
                   @if (p.marcaModelo) {
                     <span>{{ p.marcaModelo }}</span>
                   }

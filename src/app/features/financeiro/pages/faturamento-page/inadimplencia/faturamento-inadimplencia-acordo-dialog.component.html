@@ -51,7 +51,9 @@
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fat-dlg__field">
             <mat-label>Novo vencimento</mat-label>
-            <input matInput type="date" [(ngModel)]="novoVenc" />
+            <input matInput [matDatepicker]="dp1" placeholder="dd/mm/aaaa" [ngModel]="novoVenc" (ngModelChange)="novoVenc = $event" />
+            <mat-datepicker-toggle matIconSuffix [for]="dp1" />
+            <mat-datepicker #dp1 />
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fat-dlg__field">
             <mat-label>Forma de pagamento</mat-label>

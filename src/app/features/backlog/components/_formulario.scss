@@ -1,5 +1,6 @@
 // Campos e botões dos diálogos e da página do backlog.
 @mixin campos {
+  app-campo-data,
   input:not([type='checkbox']):not([type='file']),
   select,
   textarea {
@@ -14,14 +15,6 @@
     font: inherit;
     font-size: 14px;
     font-weight: 400;
-  }
-
-  input[type='date'] {
-    color-scheme: dark;
-  }
-
-  :host-context(html.theme-light) & input[type='date'] {
-    color-scheme: light;
   }
 
   textarea {

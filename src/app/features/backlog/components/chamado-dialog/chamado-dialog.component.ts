@@ -1,3 +1,4 @@
+import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,7 +26,7 @@ import { duracao } from '../../utils/tempo.util';
 @Component({
   selector: 'app-chamado-dialog',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [CampoDataComponent, DatePipe, FormsModule],
   templateUrl: './chamado-dialog.component.html',
   styleUrl: './chamado-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

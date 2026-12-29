@@ -515,12 +515,13 @@
   display: flex;
   gap: 0.25rem;
   border-bottom: 1px solid var(--color-border, #363642);
-  overflow-x: auto;
+  overflow: auto hidden;
   scrollbar-width: thin;
 }
 
 .bd-abas__aba {
   position: relative;
+  flex: 0 0 auto;
   background: none;
   border: none;
   color: var(--muted, #94a3b8);

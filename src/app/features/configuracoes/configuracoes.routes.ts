@@ -16,6 +16,13 @@ export const CONFIGURACOES_ROUTES: Routes = [
       },
       {
         path: 'cameras',
+        data: {
+          cabecalho: {
+            titulo: 'Câmeras',
+            descricao: 'Câmeras e computadores que leem as placas do pátio.',
+            icone: 'videocam',
+          },
+        },
         loadComponent: () =>
           import('./pages/cameras-page/cameras-page.component').then((m) => m.CamerasPageComponent),
       },

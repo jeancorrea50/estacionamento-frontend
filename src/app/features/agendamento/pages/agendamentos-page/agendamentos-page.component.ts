@@ -58,15 +58,20 @@ import {
 } from '../../models/agendamento.models';
 import { baixarPdfReciboAgendamento } from '../../recibo/agendamento-recibo-pdf';
 import { AgendamentoNovoModalComponent } from '../../components/agendamento-novo-modal/agendamento-novo-modal.component';
+import type { JanelaDisponibilidade } from '../../models/janela-agendamento.models';
 import { JanelaAgendamentoService } from '../../services/janela-agendamento.service';
 import { JanelaDisponibilidadeRealtimeService } from '../../services/janela-disponibilidade-realtime.service';
 import { VagaDisponibilidadeService } from '../../services/vaga-disponibilidade.service';
 import {
+  diasDoPeriodo,
   formatIsoDateBr,
+  mapTimelineDias,
+  periodoSemOcupacao,
   mapTimelineSlots,
   modalidadeApi,
   parseIsoDateLocal,
   somarDestinacaoCifFob,
+  somarDiasIso,
   toIsoDateLocal,
   type AgendamentoModalidadeUi,
   type AgendamentoTimelineSlot,
@@ -76,6 +81,14 @@ import {
   exportarPainelAgendamentosPdf,
 } from './agendamento-painel-export';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
+import {
+  PeriodoDataPickerComponent,
+  type PeriodoDataSelecionado,
+} from '../../../../shared/ui/periodo-data-picker/periodo-data-picker.component';
+import { EntradaSaidaService } from '../../../movimentos/entrada-saida/entrada-saida.service';
+
+/** Limite da API de disponibilidade por período. */
+const MAX_DIAS_PERIODO = 62;
 
 type Nivel = 'ok' | 'warn' | 'danger';
 
@@ -88,9 +101,12 @@ interface TotaisDia {
 
 const TOTAIS_VAZIOS: TotaisDia = { capacidade: 0, ocupadas: 0, noPatio: 0, disponiveis: 0 };
 
-/** Uma linha da linha do tempo do dia (janela de horário). */
+/** Uma linha da linha do tempo: janela de horário ou, na consulta de vários dias, um dia. */
 interface LinhaTempo {
   key: string;
+  /** `yyyy-MM-dd` quando a linha é um dia. */
+  dia: string | null;
+  titulo: string;
   inicio: string;
   fim: string;
   capacidade: number;
@@ -125,6 +141,7 @@ const horaAtualHHmm = (): string => new Date().toTimeString().slice(0, 5);
     RouterLink,
     AgendamentoNovoModalComponent,
     TransportadoraLookupFieldComponent,
+    PeriodoDataPickerComponent,
     AgGridAngular,
   ],
   templateUrl: './agendamentos-page.component.html',
@@ -136,6 +153,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   private readonly permissions = inject(PermissionCacheService);
   private readonly router = inject(Router);
   private readonly api = inject(AgendamentoService);
+  private readonly movimentos = inject(EntradaSaidaService);
   private readonly estacionamentoService = inject(EstacionamentoService);
   private readonly janelasApi = inject(JanelaAgendamentoService);
   private readonly janelasRealtime = inject(JanelaDisponibilidadeRealtimeService);
@@ -145,6 +163,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   private readonly entradaAgendadaAvisos = inject(EntradaAgendadaAvisosService);
   private timelineSub?: Subscription;
   private destinacaoSub?: Subscription;
+  private patioSub?: Subscription;
 
   readonly isAdmin = this.auth.isAdmin();
   readonly isTransportadora = this.auth.isTransportadoraRole();
@@ -208,13 +227,22 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   readonly numeroPagina = signal(1);
   readonly tamanhoPagina = signal(20);
   readonly modalidadeUi = signal<AgendamentoModalidadeUi>('estacionamento');
+  readonly maxDiasPeriodo = MAX_DIAS_PERIODO;
+  /** Início do período; com um dia só, é igual a `dataFinalIso`. */
   readonly dataSelecionadaIso = signal(toIsoDateLocal(new Date()));
+  readonly dataFinalIso = signal(toIsoDateLocal(new Date()));
+  readonly variosDias = computed(() => this.dataFinalIso() !== this.dataSelecionadaIso());
   readonly timelineSlots = signal<AgendamentoTimelineSlot[]>([]);
   /**
    * Totais do dia (BE) da modalidade ativa — mesma fonte da linha do tempo.
    * `ocupadas` = agendados + no pátio; `noPatio` = já entraram (Entrada/Suspenso).
    */
   readonly totaisDia = signal<TotaisDia>(TOTAIS_VAZIOS);
+  /**
+   * Quem está fisicamente no pátio agora, com a mesma contagem da tela Entrada e saída.
+   * Não depende da data: `totaisDia.noPatio` só tem quem chegou no período consultado.
+   */
+  readonly patioAgora = signal<{ noPatio: number; suspensos: number } | null>(null);
   /** Destinação CIF/FOB — soma de reservas ativas no dia/filtro. */
   readonly kpiDestinacaoCifFob = signal<{ cif: number; fob: number }>({ cif: 0, fob: 0 });
   readonly loadingTimeline = signal(false);
@@ -230,9 +258,15 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   /** Transportadora do filtro (signal espelho para o contador de filtros ativos). */
   private readonly transportadoraFiltrada = signal(false);
 
-  readonly dataSelecionadaLabel = computed(() => formatIsoDateBr(this.dataSelecionadaIso()));
-  readonly ehHoje = computed(() => this.dataSelecionadaIso() === toIsoDateLocal(new Date()));
+  readonly dataSelecionadaLabel = computed(() => {
+    const inicio = formatIsoDateBr(this.dataSelecionadaIso());
+    return this.variosDias() ? `${inicio} a ${formatIsoDateBr(this.dataFinalIso())}` : inicio;
+  });
+  readonly ehHoje = computed(
+    () => !this.variosDias() && this.dataSelecionadaIso() === toIsoDateLocal(new Date())
+  );
   readonly dataPorExtenso = computed(() => {
+    if (this.variosDias()) return this.dataSelecionadaLabel();
     const d = parseIsoDateLocal(this.dataSelecionadaIso());
     const txt = d.toLocaleDateString('pt-BR', {
       weekday: 'long',
@@ -248,7 +282,8 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   );
 
   readonly kpiCapacidade = computed(() => this.totaisDia().capacidade);
-  readonly kpiNoPatio = computed(() => this.totaisDia().noPatio);
+  /** Chegaram no período consultado e continuam no pátio. */
+  readonly kpiChegaram = computed(() => this.totaisDia().noPatio);
   /** Agendados que ainda não entraram (ocupadas − no pátio). */
   readonly kpiAgendados = computed(() =>
     Math.max(0, this.totaisDia().ocupadas - this.totaisDia().noPatio)
@@ -265,17 +300,20 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   /** % da barra do card principal (agendados | no pátio | resto = livre). */
   readonly barraDia = computed(() => ({
     agendado: pct(this.kpiAgendados(), this.kpiCapacidade()),
-    patio: pct(this.kpiNoPatio(), this.kpiCapacidade()),
+    patio: pct(this.kpiChegaram(), this.kpiCapacidade()),
   }));
 
   readonly linhas = computed<LinhaTempo[]>(() => {
     const agora = this.ehHoje() ? this.horaAtual() : '';
+    const hoje = toIsoDateLocal(new Date());
     return this.timelineSlots().map((s) => {
       const cap = s.cadastrado;
       const p = pct(cap - s.disponiveis, cap);
       const nivel = nivelDe(p);
       return {
         key: s.key,
+        dia: s.dia ?? null,
+        titulo: s.dia ? s.label : `${s.horaInicio}–${s.horaFim}`,
         inicio: s.horaInicio,
         fim: s.horaFim,
         capacidade: cap,
@@ -288,8 +326,8 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
         nivel,
         nivelLabel: NIVEL_LABEL[nivel],
         vazio: s.agendado + s.ocupado === 0,
-        agora: !!agora && agora >= s.horaInicio && agora < s.horaFim,
-        passou: !!agora && s.horaFim <= agora,
+        agora: s.dia ? s.dia === hoje : !!agora && agora >= s.horaInicio && agora < s.horaFim,
+        passou: s.dia ? s.dia < hoje : !!agora && s.horaFim <= agora,
       };
     });
   });
@@ -297,8 +335,8 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     this.soComMovimento() ? this.linhas().filter((l) => !l.vazio || l.agora) : this.linhas()
   );
   readonly ocultas = computed(() => this.linhas().length - this.linhasVisiveis().length);
-  readonly linhaAgora = computed(() => this.linhas().find((l) => l.agora) ?? null);
-  /** Horário mais cheio do dia — 4º indicador. */
+  readonly linhaAgora = computed(() => this.linhas().find((l) => l.agora && !l.dia) ?? null);
+  /** Horário (ou dia, no período) mais cheio — 4º indicador. */
   readonly pico = computed(() => {
     const ls = this.linhas();
     if (!ls.length) return null;
@@ -340,13 +378,14 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
       },
     },
   );
-  readonly timelineColumnDefs: ColDef<LinhaTempo>[] = [
+  readonly timelineColumnDefs = computed<ColDef<LinhaTempo>[]>(() => [
     {
-      headerName: 'Horário',
+      headerName: this.variosDias() ? 'Dia' : 'Horário',
       colId: 'horario',
-      width: 190,
-      minWidth: 170,
-      valueGetter: (p) => (p.data ? `${p.data.inicio}–${p.data.fim}` : ''),
+      width: 210,
+      minWidth: 190,
+      // Ordena pela chave ISO: "Seg, 28/12" como texto sairia fora de ordem.
+      valueGetter: (p) => p.data?.dia ?? p.data?.titulo ?? '',
       cellRenderer: GtsGridTemplateRenderer,
       cellRendererParams: {
         template: () => this.tlHoraTpl,
@@ -372,10 +411,11 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
       headerClass: 'gts-grid__th-right',
     },
     {
-      headerName: 'No pátio',
+      headerName: 'Chegaram',
+      headerTooltip: 'Chegaram nesse horário e continuam no pátio',
       field: 'noPatio',
-      width: 100,
-      minWidth: 90,
+      width: 120,
+      minWidth: 115,
       cellClass: 'gts-grid__num tl-num',
       headerClass: 'gts-grid__th-right',
     },
@@ -391,7 +431,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
           ? `<span><strong>${p.data.livres}</strong><span class="gts-grid__muted">/${p.data.capacidade}</span></span>`
           : '',
     },
-  ];
+  ]);
 
   /** Veículos agendados: paginação pela API (rodapé da tela). */
   private listaApi?: GridApi<AgendamentoSearchItem>;
@@ -530,12 +570,13 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     // Recarrega a timeline ao mudar modalidade/data ou quando janelas mudarem (hub/CRUD).
     effect((onCleanup) => {
       const data = this.dataSelecionadaIso();
+      const fim = this.dataFinalIso();
       const modalidade = this.modalidadeUi();
       this.janelasRealtime.versao();
       onCleanup(() => this.timelineSub?.unsubscribe());
       untracked(() => {
         if (!this.canVisualizar) return;
-        this.carregarTimeline(data, modalidade);
+        this.carregarTimeline(data, fim, modalidade);
       });
     });
     // Lista recarregada ou recibo em geração → atualiza colunas/ações da grade.
@@ -560,7 +601,8 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
       this.filtroTransportadoraId = this.auth.resolveTransportadoraId();
     }
 
-    this.aplicarDataSelecionadaNoFiltro(this.dataSelecionadaIso(), false);
+    this.filtroDataInicial = this.dataSelecionadaIso();
+    this.filtroDataFinal = this.dataFinalIso();
     this.onBuscar();
     // Atualiza o destaque "agora" da linha do tempo a cada 30s.
     this.relogio = setInterval(() => this.horaAtual.set(horaAtualHHmm()), 30_000);
@@ -569,6 +611,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.timelineSub?.unsubscribe();
     this.destinacaoSub?.unsubscribe();
+    this.patioSub?.unsubscribe();
     if (this.relogio) clearInterval(this.relogio);
   }
 
@@ -577,29 +620,33 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     this.transportadoraFiltrada.set(this.filtroTransportadoraId != null);
   }
 
-  /** Setas de dia anterior / próximo dia. */
+  /** Setas: um dia ou, com vários dias, o período inteiro para trás/frente. */
   mudarDia(n: number): void {
-    const d = parseIsoDateLocal(this.dataSelecionadaIso());
-    d.setDate(d.getDate() + n);
-    this.aplicarDia(toIsoDateLocal(d));
+    const [inicio, fim] = [this.dataSelecionadaIso(), this.dataFinalIso()];
+    const passo = n * diasDoPeriodo(inicio, fim).length;
+    this.aplicarPeriodo(somarDiasIso(inicio, passo), somarDiasIso(fim, passo));
   }
 
   irParaHoje(): void {
-    this.aplicarDia(toIsoDateLocal(new Date()));
+    this.verDia(toIsoDateLocal(new Date()));
   }
 
-  /** Campo de data: vazio não é aceito (a data é obrigatória no painel). */
-  onDataInput(iso: string): void {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return;
-    this.aplicarDia(iso);
+  verDia(iso: string): void {
+    this.aplicarPeriodo(iso, iso);
   }
 
-  private aplicarDia(iso: string): void {
-    if (iso === this.dataSelecionadaIso()) return;
-    this.filtroDataInicial = iso;
-    this.filtroDataFinal = iso;
-    // A linha do tempo recarrega pelo effect (data); aqui só lista e CIF/FOB.
-    this.dataSelecionadaIso.set(iso);
+  /** O painel sempre tem um período: vazio não é aceito. */
+  onPeriodo(p: PeriodoDataSelecionado): void {
+    if (p.ativo) this.aplicarPeriodo(p.dataInicial, p.dataFinal);
+  }
+
+  private aplicarPeriodo(inicio: string, fim: string): void {
+    if (inicio === this.dataSelecionadaIso() && fim === this.dataFinalIso()) return;
+    this.filtroDataInicial = inicio;
+    this.filtroDataFinal = fim;
+    // A linha do tempo recarrega pelo effect (datas); aqui só lista e CIF/FOB.
+    this.dataSelecionadaIso.set(inicio);
+    this.dataFinalIso.set(fim);
     this.numeroPagina.set(1);
     this.carregar();
     this.carregarKpisDestinacao();
@@ -619,21 +666,17 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     this.modalidadeUi.set(ui);
   }
 
-  private aplicarDataSelecionadaNoFiltro(iso: string, buscar: boolean): void {
-    this.filtroDataInicial = iso;
-    this.filtroDataFinal = iso;
-    if (buscar) this.onBuscar();
+  private carregarPatioAgora(): void {
+    this.patioSub?.unsubscribe();
+    this.patioSub = this.movimentos.resumoPortaria().subscribe({
+      next: ({ noPatio, suspensos }) => this.patioAgora.set({ noPatio, suspensos }),
+      // Sem resposta mostra "—": zero faria parecer que o pátio está vazio.
+      error: () => this.patioAgora.set(null),
+    });
   }
 
-  private carregarTimeline(dataIso: string, ui: AgendamentoModalidadeUi): void {
-    const data = (dataIso || '').trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
-      this.timelineSlots.set([]);
-      this.totaisDia.set(TOTAIS_VAZIOS);
-      this.erroTimeline.set(null);
-      this.loadingTimeline.set(false);
-      return;
-    }
+  private carregarTimeline(data: string, fim: string, ui: AgendamentoModalidadeUi): void {
+    this.carregarPatioAgora();
 
     // Transportadora autenticada: backend resolve destinacão; passa id da sessão.
     // Filtro de transportadora do operador NÃO entra aqui — KPIs de vagas = janelas do pátio.
@@ -647,13 +690,26 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     this.timelineSub?.unsubscribe();
 
     const modalidadeAtual = modalidadeApi(ui);
-    this.timelineSub = this.janelasApi
-      // Painel = grade completa do dia (horários lotados também aparecem).
-      .disponibilidade(data, modalidadeAtual, transportadoraId, { incluirEsgotados: true })
+    const consulta$ =
+      fim === data
+        ? // Painel = grade completa do dia (horários lotados também aparecem).
+          this.janelasApi
+            .disponibilidade(data, modalidadeAtual, transportadoraId, { incluirEsgotados: true })
+            .pipe(map((atual) => ({ slots: mapTimelineSlots(atual.slots ?? []), atual })))
+        : this.janelasApi
+            .disponibilidadePeriodo(data, fim, modalidadeAtual, transportadoraId, { painel: true })
+            .pipe(
+              map((dias) => {
+                if (periodoSemOcupacao(dias)) {
+                  throw { message: 'O servidor ainda não consulta vários dias. Escolha um dia por vez.' };
+                }
+                return { slots: mapTimelineDias(dias), atual: {} as Partial<JanelaDisponibilidade> };
+              })
+            );
+    this.timelineSub = consulta$
       .pipe(finalize(() => this.loadingTimeline.set(false)))
       .subscribe({
-        next: (atual) => {
-          const slots = mapTimelineSlots(atual.slots ?? []);
+        next: ({ slots, atual }) => {
           this.timelineSlots.set(slots);
           const soma = (f: (s: AgendamentoTimelineSlot) => number) =>
             slots.reduce((acc, s) => acc + f(s), 0);
@@ -693,7 +749,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     this.numeroPagina.set(1);
     this.carregar();
     // Ocupação das grades e KPIs de janelas acompanham a busca (novo/cancelamento/confirmação).
-    this.carregarTimeline(this.dataSelecionadaIso(), this.modalidadeUi());
+    this.carregarTimeline(this.dataSelecionadaIso(), this.dataFinalIso(), this.modalidadeUi());
     this.carregarKpisDestinacao();
   }
 
@@ -702,7 +758,7 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
       this.kpiDestinacaoCifFob.set({ cif: 0, fob: 0 });
       return;
     }
-    const dataIso = this.dataSelecionadaIso();
+    const dias = diasDoPeriodo(this.dataSelecionadaIso(), this.dataFinalIso());
     const transportadoraId =
       this.isTransportadora && !this.isAdmin
         ? this.auth.resolveTransportadoraId()
@@ -712,10 +768,9 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     this.destinacaoSub = this.vagasApi.listarReservas().subscribe({
       next: (reservas) => {
         this.kpiDestinacaoCifFob.set(
-          somarDestinacaoCifFob(reservas, {
-            dataIso,
-            transportadoraId,
-          })
+          dias
+            .map((dataIso) => somarDestinacaoCifFob(reservas, { dataIso, transportadoraId }))
+            .reduce((t, d) => ({ cif: t.cif + d.cif, fob: t.fob + d.fob }), { cif: 0, fob: 0 })
         );
       },
       error: () => this.kpiDestinacaoCifFob.set({ cif: 0, fob: 0 }),
@@ -745,11 +800,12 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
       kpis: {
         agendados: this.kpiAgendados(),
         disponiveis: this.kpiDisponiveis(),
-        ocupados: this.kpiNoPatio(),
+        noPatio: this.patioAgora()?.noPatio ?? null,
         cif: this.kpiCifGeral(),
         fob: this.kpiFobGeral(),
       },
       slots: this.timelineSlots(),
+      porDia: this.variosDias(),
       emitidoEm: new Date(),
     };
 

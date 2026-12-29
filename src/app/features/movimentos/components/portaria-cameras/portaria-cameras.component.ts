@@ -14,7 +14,23 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
-import { Observable, catchError, defer, filter, finalize, fromEvent, map, of, repeat, switchMap, take, timer } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  defer,
+  filter,
+  finalize,
+  fromEvent,
+  last,
+  map,
+  of,
+  repeat,
+  switchMap,
+  take,
+  takeUntil,
+  takeWhile,
+  timer,
+} from 'rxjs';
 
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -27,6 +43,7 @@ import {
   type LeituraAgendada,
   type VisionCamera,
 } from '../../../configuracoes/models/vision.models';
+import { estadoCamera } from '../../../configuracoes/models/estado-camera.util';
 import { VisionService } from '../../../configuracoes/services/vision.service';
 import { camerasDoAparelho } from '../../../leitura-placas/aparelho';
 import type { AndamentoLeitura } from '../../../leitura-placas/fila-leituras';
@@ -34,7 +51,7 @@ import { LeitorAparelhoComponent } from '../../../leitura-placas/leitor-aparelho
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
 import { EntradaAgendadaAvisosService } from '../../services/entrada-agendada-avisos.service';
 import { ANDAMENTO, resultadoLeitura, type ProcessoLeitura } from './processo-leitura.util';
-import { sentidoLeitura } from '../leituras-dialog/leitura-texto.util';
+import { horaLeitura, sentidoLeitura } from '../leituras-dialog/leitura-texto.util';
 import { LeiturasDialogComponent, leiturasDialogConfig } from '../leituras-dialog/leituras-dialog.component';
 
 /** Enquanto alguém está lendo placas ou há veículo esperando a decisão do operador. */
@@ -45,6 +62,9 @@ const INTERVALO_SEM_CAMERA_MS = 60_000;
 /** Acima disso, uma leitura nova não abre a janela sozinha; fica o botão. */
 const CONSULTA_RECENTE_MS = 60_000;
 const REABRIR_MS = 5 * 60_000;
+/** O computador da leitura avisa a cada 15 s e o navegador a cada 30 s; o limite dá folga para isso. */
+const VERIFICAR_LIMITE_MS = 45_000;
+const VERIFICAR_INTERVALO_MS = 2_500;
 const ROTA_CONFIGURACAO = '/app/configuracoes/cameras';
 
 /** Câmeras da Portaria. Sem câmera configurada, não mostra nada: o cadastro fica em Configurações → Câmeras. */
@@ -81,6 +101,8 @@ export class PortariaCamerasComponent implements OnInit {
   readonly videosComFalha = signal<ReadonlySet<string>>(new Set());
   readonly pendentes = computed(() => this.cameras().flatMap((c) => c.pendentes ?? []));
   readonly temEntradaAutomatica = computed(() => this.cameras().some((c) => c.entradaAutomatica));
+  /** Câmera cuja conexão está sendo verificada. */
+  readonly verificandoId = signal<number | null>(null);
   /** Agendamento cuja entrada está sendo registrada. */
   readonly registrandoId = signal<number | null>(null);
 
@@ -184,10 +206,49 @@ export class PortariaCamerasComponent implements OnInit {
     });
   }
 
-  estado(c: VisionCamera): { texto: string; tom: 'ok' | 'alerta' | 'off' } {
-    if (!c.agenteOnline) return { texto: this.noNavegador(c) ? 'Leitura parada' : 'Computador offline', tom: 'alerta' };
-    if (!c.conectada) return { texto: 'Câmera desconectada', tom: 'alerta' };
-    return c.ocrAtivo ? { texto: 'Lendo placas', tom: 'ok' } : { texto: 'Leitura desligada', tom: 'off' };
+  readonly estado = estadoCamera;
+
+  hora(utc: string | null | undefined): string {
+    return utc ? horaLeitura(utc, this.timeZoneId(), false) : 'ainda não houve';
+  }
+
+  /**
+   * Espera o próximo aviso de quem lê a câmera, em vez de repetir o último estado gravado: ele diz
+   * se a imagem está chegando agora. Quem está fora do ar não vai avisar, e a resposta sai na hora.
+   */
+  verificarConexao(c: VisionCamera): void {
+    if (this.verificandoId() !== null) return;
+    this.verificandoId.set(c.id);
+    let contatoInicial: string | null | undefined;
+    let consultas = 0;
+    defer(() => this.api.listarCameras())
+      .pipe(
+        map((cameras) => {
+          this.aplicar(cameras);
+          const atual = cameras.find((x) => x.id === c.id);
+          if (consultas++ === 0) contatoInicial = atual?.ultimoContatoUtc;
+          const respondeu = !atual?.agenteOnline || !contatoInicial || atual.ultimoContatoUtc !== contatoInicial;
+          return { atual, respondeu };
+        }),
+        repeat({ delay: VERIFICAR_INTERVALO_MS }),
+        takeWhile((r) => !r.respondeu, true),
+        takeUntil(timer(VERIFICAR_LIMITE_MS)),
+        last(),
+        finalize(() => this.verificandoId.set(null)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: ({ atual, respondeu }) => {
+          if (!atual) return;
+          if (!respondeu) {
+            this.toast.error(`${c.descricao}: quem lê a câmera não respondeu. Confira o computador e a internet dele.`);
+            return;
+          }
+          const { tom, detalhe } = estadoCamera(atual);
+          this.toast[tom === 'erro' ? 'error' : 'success'](`${c.descricao}: ${detalhe}`);
+        },
+        error: (err: unknown) => this.toast.error(mensagemErroApi(err, 'Não foi possível verificar a câmera.')),
+      });
   }
 
   readonly sentido = sentidoLeitura;

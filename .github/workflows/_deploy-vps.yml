@@ -1,6 +1,7 @@
 # Compila a imagem no GitHub e entrega pronta à VPS. O ng build usa ~3,5 GB e derrubava a VPS de produção (4 GB):
-# nada é compilado nela. Se o build falhar, a VPS nem é tocada. Não roda sozinho:
-# é chamado por deploy-dev.yml (developer → gtsistema.cloud) e deploy-prod.yml (master → gtsistema.com).
+# nada é compilado nela. Se o build falhar, a VPS nem é tocada.
+# Antes de compilar, roda os testes: se um falhar, a versão não é publicada. O resultado vai na imagem (/qa/).
+# Não roda sozinho: é chamado por deploy-dev.yml (developer → gtsistema.cloud) e deploy-prod.yml (master → gtsistema.com).
 #
 # Secrets do environment (development | production):
 #   VPS_HOST       IP da VPS
@@ -21,11 +22,47 @@ on:
         type: string
 
 jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Testar
+        env:
+          NG_CLI_ANALYTICS: "false"
+        run: npx ng test --watch=false --reporters=json --reporters=default --output-file="$RUNNER_TEMP/vitest.json"
+
+      - name: Resumir o resultado (também em caso de falha)
+        if: ${{ !cancelled() }}
+        run: node scripts/qa-resumo.mjs "$RUNNER_TEMP/vitest.json" vitest-summary.json
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: qa-vitest
+          path: vitest-summary.json
+          retention-days: 90
+
   build:
+    needs: testes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
+      - name: Incluir o resultado dos testes na imagem
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-vitest
+          path: public/qa
 
       - name: Compilar a imagem
         run: docker compose -f docker-compose.yml build --progress=plain frontend

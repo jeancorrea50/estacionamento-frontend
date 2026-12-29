@@ -24,41 +24,34 @@ export interface QualidadeCatalogSnapshot {
   specsOrfaos: string[];
   store: QualidadeExecucaoStorePayload;
   vitest: QualidadeArtefatoSuite;
+  backend: QualidadeArtefatoSuite;
   playwright: QualidadeArtefatoSuite;
 }
 
-function statusDeArtefato(
-  casoId: string,
+/** Aprovado só quando todos os testes do caso rodaram e passaram; uma falha basta para falhar. */
+export function statusDeArtefato(
   specs: string[] | undefined,
-  vitest: QualidadeArtefatoSuite,
-  playwright: QualidadeArtefatoSuite
+  suites: QualidadeArtefatoSuite[]
 ): 'aprovado' | 'falhou' | 'nao_executado' | null {
   if (!specs?.length) return null;
-  let hasAny = false;
-  let anyFail = false;
-  let anyPass = false;
-  for (const spec of specs) {
+  const resultados = specs.map((spec) => {
     const key = spec.replace(/\\/g, '/');
-    const st = vitest.porArquivo[key] ?? playwright.porArquivo[key];
-    if (!st || st === 'nao_executado') continue;
-    hasAny = true;
-    if (st === 'falhou') anyFail = true;
-    if (st === 'aprovado') anyPass = true;
-  }
-  if (!hasAny) return null;
-  if (anyFail) return 'falhou';
-  if (anyPass) return 'aprovado';
-  return null;
+    return suites.find((s) => s.porArquivo[key])?.porArquivo[key] ?? null;
+  });
+  if (resultados.includes('falhou')) return 'falhou';
+  if (resultados.every((r) => r === 'aprovado')) return 'aprovado';
+  return resultados.some((r) => r !== null) ? 'nao_executado' : null;
 }
 
-function statusEfetivo(
+export function statusEfetivo(
   manual: QualidadeStatus | undefined,
   artefato: 'aprovado' | 'falhou' | 'nao_executado' | null,
   tipoCobertura: string
 ): QualidadeStatus {
+  // Falha na publicação sempre aparece, mesmo com um registro manual antigo de aprovação.
+  if (artefato === 'falhou') return 'falhou';
   if (manual) return manual;
   if (artefato === 'aprovado') return 'aprovado';
-  if (artefato === 'falhou') return 'falhou';
   if (tipoCobertura === 'sem_cobertura') return 'nao_automatizado';
   return 'nao_executado';
 }
@@ -81,26 +74,29 @@ export class QualidadeCatalogService {
       vitest: this.automacao.carregarVitest().pipe(
         catchError(() => of(this.automacao.artefatoVazio('vitest', 'Falha ao ler artefato')))
       ),
+      backend: this.automacao.carregarBackend().pipe(
+        catchError(() => of(this.automacao.artefatoVazio('xunit', 'Falha ao ler artefato')))
+      ),
       playwright: this.automacao.carregarPlaywright().pipe(
         catchError(() => of(this.automacao.artefatoVazio('playwright', 'Falha ao ler artefato')))
       ),
-    }).pipe(map(({ store, vitest, playwright }) => this.montar(store, vitest, playwright)));
+    }).pipe(map(({ store, vitest, backend, playwright }) => this.montar(store, vitest, backend, playwright)));
   }
 
   private montar(
     store: QualidadeExecucaoStorePayload,
     vitest: QualidadeArtefatoSuite,
+    backend: QualidadeArtefatoSuite,
     playwright: QualidadeArtefatoSuite
   ): QualidadeCatalogSnapshot {
     const rows = listarTodosCasosQualidade();
     const casos: QualidadeCasoView[] = rows.map((row) => {
       const ultimo = store.ultimosPorCaso[row.caso.id] ?? null;
-      const artefatoStatus = statusDeArtefato(
-        row.caso.id,
-        row.caso.automacaoSpecPaths,
+      const artefatoStatus = statusDeArtefato(row.caso.automacaoSpecPaths, [
         vitest,
-        playwright
-      );
+        backend,
+        playwright,
+      ]);
       return {
         caso: row.caso,
         moduloId: row.moduloId,
@@ -119,7 +115,7 @@ export class QualidadeCatalogService {
       };
     });
 
-    const resumo = this.calcularResumo(casos, vitest, playwright);
+    const resumo = this.calcularResumo(casos);
     return {
       modulos: QUALIDADE_INVENTARIO,
       casos,
@@ -127,15 +123,12 @@ export class QualidadeCatalogService {
       specsOrfaos: listarSpecsOrfaos(),
       store,
       vitest,
+      backend,
       playwright,
     };
   }
 
-  private calcularResumo(
-    casos: QualidadeCasoView[],
-    vitest: QualidadeArtefatoSuite,
-    playwright: QualidadeArtefatoSuite
-  ): QualidadeResumoIndicadores {
+  private calcularResumo(casos: QualidadeCasoView[]): QualidadeResumoIndicadores {
     const inventariados = casos.length;
     let comAutomacaoMapeada = 0;
     let comArtefatoCi = 0;
@@ -147,9 +140,7 @@ export class QualidadeCatalogService {
     let naoAutomatizados = 0;
     let comprovados = 0;
 
-    const temArtefato =
-      (vitest.geradoEm != null && vitest.total > 0) ||
-      (playwright.geradoEm != null && playwright.total > 0);
+    const criticos = casos.filter((c) => c.caso.severidade === 'critica');
 
     for (const c of casos) {
       if ((c.caso.automacaoSpecPaths?.length ?? 0) > 0) comAutomacaoMapeada += 1;
@@ -179,10 +170,6 @@ export class QualidadeCatalogService {
       }
     }
 
-    if (!temArtefato) {
-      // Artefato ausente não conta como “com artefato CI” agregado além do por caso.
-    }
-
     const percentualCoberturaComprovada =
       inventariados === 0 ? 0 : Math.round((comprovados / inventariados) * 1000) / 10;
 
@@ -197,6 +184,9 @@ export class QualidadeCatalogService {
       naoExecutados,
       naoAutomatizados,
       percentualCoberturaComprovada,
+      criticos: criticos.length,
+      criticosAprovados: criticos.filter((c) => c.statusEfetivo === 'aprovado').length,
+      criticosFalhos: criticos.filter((c) => c.statusEfetivo === 'falhou').length,
     };
   }
 }

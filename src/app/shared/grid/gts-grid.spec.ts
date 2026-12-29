@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import {
   GTS_GRID_LOCALE_PT,
   GTS_GRID_SERVER_COL_DEF,
+  gtsAcoesResponsivas,
   gtsActionsColumn,
   gtsAtivoPill,
   gtsDash,
@@ -153,5 +154,64 @@ describe('GtsGridActionsRenderer', () => {
       ],
     });
     expect(col.width).toBeGreaterThanOrEqual(170);
+  });
+
+  describe('no celular', () => {
+    let estreita = true;
+    const original = window.matchMedia;
+    beforeEach(() => {
+      estreita = true;
+      window.matchMedia = (() => ({ matches: estreita })) as unknown as typeof window.matchMedia;
+    });
+    afterEach(() => (window.matchMedia = original));
+
+    const acoes = () => [
+      acao('Saída', { display: 'text', variant: 'primary' }),
+      acao('Recibo', { display: 'text' }),
+      acao('Suspender', { display: 'text', variant: 'warning' }),
+    ];
+
+    it('a coluna encolhe: ação principal como botão e as outras no ⋮, sem perder nenhuma', () => {
+      const col = gtsActionsColumn<Row>({ actions: acoes() });
+      expect(col.width).toBeLessThanOrEqual(130);
+
+      const fixture = TestBed.createComponent(GtsGridActionsRenderer<Row>);
+      fixture.componentInstance.agInit({
+        data: { id: 9, ativo: true },
+        ...col.cellRendererParams,
+      });
+      fixture.detectChanges();
+      expect(fixture.componentInstance.inline.map((a) => a.id)).toEqual(['Saída']);
+      expect(fixture.componentInstance.menu.map((a) => a.id)).toEqual(['Recibo', 'Suspender']);
+    });
+
+    it('largura fixada pela tela não vale no celular', () => {
+      const fixa = { width: 236, minWidth: 236, maxWidth: 276 };
+      const col = gtsActionsColumn<Row>({ actions: acoes() }, fixa);
+      expect([col.minWidth, col.maxWidth]).toEqual([col.width, col.width]);
+      expect(col.width).toBeLessThanOrEqual(130);
+
+      estreita = false;
+      expect(gtsActionsColumn<Row>({ actions: acoes() }, fixa)).toMatchObject(fixa);
+    });
+
+    it('ao girar para tela larga remonta a coluna inteira, uma vez só', () => {
+      let defs = [{ field: 'id' }, gtsActionsColumn<Row>({ actions: acoes() })];
+      const api = {
+        getColumnDefs: () => defs,
+        setGridOption: vi.fn((_: string, novas: typeof defs) => (defs = novas)),
+      };
+      const evento = { api } as unknown as Parameters<typeof gtsAcoesResponsivas>[0];
+
+      gtsAcoesResponsivas(evento);
+      expect(api.setGridOption).not.toHaveBeenCalled();
+
+      estreita = false;
+      gtsAcoesResponsivas(evento);
+      gtsAcoesResponsivas(evento);
+      expect(api.setGridOption).toHaveBeenCalledTimes(1);
+      expect((defs[1] as { width: number }).width).toBeGreaterThan(200);
+      expect(defs[0]).toEqual({ field: 'id' });
+    });
   });
 });

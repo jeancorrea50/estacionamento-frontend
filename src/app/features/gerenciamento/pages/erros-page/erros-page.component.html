@@ -1,7 +1,7 @@
 <div class="tab-content erros">
   <header class="erros-header">
     <div>
-      <h2 class="erros-header__titulo">Monitor de erros</h2>
+      <h1 class="erros-header__titulo">Monitor de erros</h1>
       <p class="erros-header__sub">Exceções não tratadas da API, agrupadas por causa.</p>
     </div>
     <button type="button" class="btn btn-primary" [disabled]="exportando() || loading()" (click)="baixarPdf()">
@@ -12,11 +12,11 @@
   <form class="tab-content__actions erros-filtros" (ngSubmit)="aplicarFiltro()">
     <label class="form-group">
       <span>De</span>
-      <input class="input-control" type="date" name="dataInicio" [(ngModel)]="dataInicio" />
+      <app-campo-data class="input-control" rotulo="De" name="dataInicio" [(ngModel)]="dataInicio" />
     </label>
     <label class="form-group">
       <span>Até</span>
-      <input class="input-control" type="date" name="dataFim" [(ngModel)]="dataFim" />
+      <app-campo-data class="input-control" rotulo="Até" name="dataFim" [(ngModel)]="dataFim" />
     </label>
     <label class="form-group">
       <span>Status</span>

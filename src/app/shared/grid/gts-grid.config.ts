@@ -14,6 +14,7 @@ import {
   type PostSortRowsParams,
   type Theme,
 } from 'ag-grid-community';
+import { gtsAcoesResponsivas } from './gts-grid-actions.renderer';
 import { ThemeService, type ThemeMode } from '../../core/services/theme.service';
 
 /**
@@ -291,6 +292,7 @@ export function gtsGridOptions<T>(
     autoSizeStrategy: GTS_GRID_AUTO_SIZE,
     ...GTS_GRID_RENDER_PARA_MEDIR,
     onGridColumnsChanged: gtsMedirColunasFlex,
+    onGridSizeChanged: gtsAcoesResponsivas,
     localeText: {
       ...GTS_GRID_LOCALE_PT,
       ...(config.emptyMessage ? { noRowsToShow: config.emptyMessage } : {}),

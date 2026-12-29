@@ -37,6 +37,7 @@ import {
 } from '../../models/erro-sistema.models';
 import { ErroSistemaApiService } from '../../services/erro-sistema-api.service';
 import { criarTemaGraficos } from '../banco-dados-page/abas/bd-grafico-tema';
+import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
 
 const TAMANHO_PAGINA = 25;
 const DIAS_PADRAO = 30;
@@ -59,7 +60,7 @@ const TOM_STATUS: Record<StatusErroSistema, GtsPillTone> = {
 @Component({
   selector: 'app-erros-page',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, FormsModule, MatSnackBarModule, NgApexchartsModule, AgGridAngular],
+  imports: [CampoDataComponent, DatePipe, DecimalPipe, FormsModule, MatSnackBarModule, NgApexchartsModule, AgGridAngular],
   templateUrl: './erros-page.component.html',
   styleUrls: ['./erros-page.component.scss'],
 })

@@ -72,6 +72,8 @@ export interface VisionCamera extends VisionAreaPista {
   entradaAutomatica: boolean;
   confiancaMinima: number;
   conectada: boolean;
+  /** Último sinal de vida do computador ou, na câmera do navegador, do aparelho. */
+  ultimoContatoUtc?: string | null;
   ultimoErro: string | null;
   /** Abre só no computador onde o agente roda. */
   videoUrl: string | null;

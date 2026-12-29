@@ -1,12 +1,15 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
+import { CabecalhoPaginaComponent } from '../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
+import { injectCabecalhoRota } from '../../../shared/ui/cabecalho-pagina/cabecalho-rota';
 
 @Component({
   selector: 'app-configuracoes-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, RouterOutlet],
+  imports: [RouterOutlet, CabecalhoPaginaComponent],
   templateUrl: './configuracoes-layout.component.html',
   styleUrls: ['./configuracoes-layout.component.scss'],
 })
-export class ConfiguracoesLayoutComponent {}
+export class ConfiguracoesLayoutComponent {
+  readonly cabecalho = injectCabecalhoRota();
+}

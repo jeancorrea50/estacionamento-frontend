@@ -136,6 +136,7 @@ import {
   sparklineLinha,
   tendenciaDaSerie
 } from './kpi-tendencia.util';
+import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
 
 type PermanenciaAcao = 'suspender' | 'retornar' | 'finalizar';
 type StatusMonitoramento = 'entrada' | 'saida' | 'aberto';
@@ -231,6 +232,7 @@ const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>
   selector: 'app-movimentos-page',
   standalone: true,
   imports: [
+    CampoDataComponent,
     CommonModule,
     FormsModule,
     PortariaCamerasComponent,
@@ -990,7 +992,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   }
 
   formatarDataHora(raw: string | null | undefined): string {
-    return formatDateTimeInTimeZone(raw, this.timeZoneId(), { year: '2-digit' });
+    return formatDateTimeInTimeZone(raw, this.timeZoneId());
   }
 
   placaDetalhe(d: EntradaSaidaOutput | null): string {
@@ -1212,6 +1214,17 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   }
 
   /** Suspende ou retorna ao pátio imediatamente, com data/hora atual (sem modal). */
+  /** Laranja para suspender, verde para retornar ao pátio. */
+  private corSuspenderOuRetornar(item: EntradaSaidaSearchOutput | null | undefined): 'warning' | 'success' {
+    return item && this.estaSuspenso(item) ? 'success' : 'warning';
+  }
+
+  private dicaSuspenderOuRetornar(item: EntradaSaidaSearchOutput | null | undefined): string {
+    return item && this.estaSuspenso(item)
+      ? 'Retornar o veículo ao pátio'
+      : 'Suspender a permanência do veículo';
+  }
+
   executarSuspensaoOuRetorno(item: EntradaSaidaSearchOutput): void {
     if (!this.podeAcoesOperacionaisPatio) {
       this.toast.error('Perfil Transportadora não pode suspender ou retornar movimentos.');
@@ -1483,6 +1496,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return rows;
   });
 
+  /** Entrada e tempo logo após o status: em notebook (1366px) ficam visíveis sem rolar. */
   readonly historicoColumnDefs: ColDef<HistoricoGridRow>[] = [
     {
       ...this.colunaOrdenavelHistorico('placa'),
@@ -1508,56 +1522,15 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       { ...this.colunaOrdenavelHistorico('status'), width: 120, minWidth: 110 }
     ),
     {
-      ...this.colunaOrdenavelHistorico('motorista'),
-      headerName: 'Motorista',
-      flex: 1.2,
-      minWidth: 140,
-      valueGetter: (p) => movimentoDaLinha(p.data)?.nomeMotorista ?? '',
-      valueFormatter: (p) => gtsDash(p.value),
-      tooltipValueGetter: (p) => p.value || null
-    },
-    {
-      colId: 'telefone',
-      headerName: 'Telefone',
-      width: 140,
-      minWidth: 130,
-      valueGetter: (p) => {
-        const m = movimentoDaLinha(p.data);
-        return m ? this.formatarCelularMotorista(m.celularMotorista) : '';
-      },
-      valueFormatter: (p) => gtsDash(p.value),
-      tooltipValueGetter: (p) => p.value || null
-    },
-    {
-      ...this.colunaOrdenavelHistorico('transportadora'),
-      headerName: 'Transportadora',
-      flex: 1.3,
-      minWidth: 150,
-      valueGetter: (p) => movimentoDaLinha(p.data)?.nomeTransportadora ?? '',
-      valueFormatter: (p) => gtsDash(p.value),
-      tooltipValueGetter: (p) => p.value || null
-    },
-    {
       ...this.colunaOrdenavelHistorico('entrada'),
       headerName: 'Entrada',
-      width: 130,
-      minWidth: 125,
+      width: 145,
+      minWidth: 140,
       valueGetter: (p) =>
-        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraEntrada, 'dd/MM/yy HH:mm'),
+        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraEntrada, 'dd/MM/yyyy HH:mm'),
       valueFormatter: (p) => gtsDash(p.value),
       tooltipValueGetter: (p) =>
         this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraEntrada, 'dd/MM/yyyy HH:mm') || null
-    },
-    {
-      ...this.colunaOrdenavelHistorico('saida'),
-      headerName: 'Saída',
-      width: 130,
-      minWidth: 125,
-      valueGetter: (p) =>
-        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraSaida, 'dd/MM/yy HH:mm'),
-      valueFormatter: (p) => gtsDash(p.value),
-      tooltipValueGetter: (p) =>
-        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraSaida, 'dd/MM/yyyy HH:mm') || null
     },
     {
       colId: 'tempo',
@@ -1575,6 +1548,47 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       comparator: (_a, _b, nodeA, nodeB) =>
         this.minutosNoPatio(movimentoDaLinha(nodeA.data)) -
         this.minutosNoPatio(movimentoDaLinha(nodeB.data))
+    },
+    {
+      ...this.colunaOrdenavelHistorico('motorista'),
+      headerName: 'Motorista',
+      flex: 1.2,
+      minWidth: 140,
+      valueGetter: (p) => movimentoDaLinha(p.data)?.nomeMotorista ?? '',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => p.value || null
+    },
+    {
+      ...this.colunaOrdenavelHistorico('transportadora'),
+      headerName: 'Transportadora',
+      flex: 1.3,
+      minWidth: 150,
+      valueGetter: (p) => movimentoDaLinha(p.data)?.nomeTransportadora ?? '',
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => p.value || null
+    },
+    {
+      ...this.colunaOrdenavelHistorico('saida'),
+      headerName: 'Saída',
+      width: 145,
+      minWidth: 140,
+      valueGetter: (p) =>
+        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraSaida, 'dd/MM/yyyy HH:mm'),
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) =>
+        this.formatarDataGrade(movimentoDaLinha(p.data)?.dataHoraSaida, 'dd/MM/yyyy HH:mm') || null
+    },
+    {
+      colId: 'telefone',
+      headerName: 'Telefone',
+      width: 140,
+      minWidth: 130,
+      valueGetter: (p) => {
+        const m = movimentoDaLinha(p.data);
+        return m ? this.formatarCelularMotorista(m.celularMotorista) : '';
+      },
+      valueFormatter: (p) => gtsDash(p.value),
+      tooltipValueGetter: (p) => p.value || null
     },
     {
       ...this.colunaOrdenavelHistorico('acordo'),
@@ -1638,8 +1652,12 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
             if (this.permanenciaProcessandoId() === m.id) return '...';
             return this.estaSuspenso(m) ? 'Retornar' : 'Suspender';
           },
-          overflow: true,
-          hidden: () => !this.podeAcoesOperacionaisPatio,
+          display: 'text',
+          variant: (r) => this.corSuspenderOuRetornar(movimentoDaLinha(r)),
+          title: (r) => this.dicaSuspenderOuRetornar(movimentoDaLinha(r)),
+          // Veículo que já saiu não tem o que suspender.
+          hidden: (r) =>
+            !this.podeAcoesOperacionaisPatio || !this.estaAbertoNoPatio(movimentoDaLinha(r)),
           disabled: (r) => {
             const m = movimentoDaLinha(r);
             return !m || !this.estaAbertoNoPatio(m) || this.permanenciaProcessandoId() === m.id;
@@ -1735,7 +1753,10 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     { pagination: false, domLayout: 'autoHeight', getRowId: (p) => p.data.id }
   );
 
-  /** Modal "Registrar saída": página atual de veículos em aberto (paginador próprio do modal). */
+  /**
+   * Modal "Registrar saída": página atual de veículos em aberto (paginador próprio do modal).
+   * Entrada e tempo vêm antes: em tela estreita, o que rola para fora é o telefone.
+   */
   readonly saidaColumnDefs: ColDef<EntradaSaidaSearchOutput>[] = [
     {
       headerName: 'Placa',
@@ -1754,11 +1775,21 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       tooltipField: 'nomeMotorista'
     },
     {
-      headerName: 'Telefone',
-      colId: 'telefone',
-      width: 140,
+      headerName: 'Entrada',
+      headerTooltip: 'Data e hora de entrada',
+      colId: 'entrada',
+      width: 145,
+      minWidth: 140,
+      valueGetter: (p) => this.formatarDataGrade(p.data?.dataHoraEntrada, 'dd/MM/yyyy HH:mm'),
+      valueFormatter: (p) => gtsDash(p.value)
+    },
+    {
+      headerName: 'Tempo no pátio',
+      colId: 'tempo',
+      width: 135,
       minWidth: 130,
-      valueGetter: (p) => (p.data ? this.formatarCelularMotorista(p.data.celularMotorista) : ''),
+      cellClass: 'gts-grid__strong',
+      valueGetter: (p) => (p.data ? this.tempoNoPatioDesde(p.data.dataHoraEntrada) : ''),
       valueFormatter: (p) => gtsDash(p.value)
     },
     {
@@ -1770,20 +1801,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       tooltipField: 'nomeTransportadora'
     },
     {
-      headerName: 'Horário de entrada',
-      colId: 'entrada',
-      width: 110,
-      minWidth: 100,
-      valueGetter: (p) => this.formatarDataGrade(p.data?.dataHoraEntrada, 'HH:mm'),
-      valueFormatter: (p) => gtsDash(p.value)
-    },
-    {
-      headerName: 'Tempo no pátio',
-      colId: 'tempo',
-      width: 120,
-      minWidth: 110,
-      cellClass: 'gts-grid__strong',
-      valueGetter: (p) => (p.data ? this.tempoNoPatioDesde(p.data.dataHoraEntrada) : ''),
+      headerName: 'Telefone',
+      colId: 'telefone',
+      width: 140,
+      minWidth: 130,
+      valueGetter: (p) => (p.data ? this.formatarCelularMotorista(p.data.celularMotorista) : ''),
       valueFormatter: (p) => gtsDash(p.value)
     },
     gtsActionsColumn<EntradaSaidaSearchOutput>({
@@ -1803,9 +1825,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           icon: 'pause_circle',
           label: (r) => {
             if (this.permanenciaProcessandoId() === r.id) return '...';
-            return this.estaSuspenso(r) ? 'Retomar' : 'Suspender';
+            return this.estaSuspenso(r) ? 'Retornar' : 'Suspender';
           },
           display: 'text',
+          variant: (r) => this.corSuspenderOuRetornar(r),
+          title: (r) => this.dicaSuspenderOuRetornar(r),
           disabled: (r) => !this.canGravar || this.permanenciaProcessandoId() === r.id,
           run: (r) => this.suspenderOuRetomarDoModalSaida(r)
         }
@@ -3236,13 +3260,13 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   }
 
   private formatarDataMonitoramento(valor: string | null | undefined): string {
-    if (!valor?.trim()) return '--/--/--';
+    if (!valor?.trim()) return '--/--/----';
     const d = new Date(valor);
-    if (Number.isNaN(d.getTime())) return '--/--/--';
+    if (Number.isNaN(d.getTime())) return '--/--/----';
     return d.toLocaleDateString('pt-BR', {
       day: '2-digit',
       month: '2-digit',
-      year: '2-digit'
+      year: 'numeric'
     });
   }
 

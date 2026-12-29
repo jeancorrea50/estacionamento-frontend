@@ -492,7 +492,9 @@
               @if (podeAcoesOperacionaisPatio && resumoItemLista(); as itemLista) {
                 <div class="movimento-aside__actions">
                   <button
-                    class="btn btn-warning btn--sm"
+                    class="btn btn--sm"
+                    [class.btn-success]="estaSuspenso(itemLista)"
+                    [class.btn-warning]="!estaSuspenso(itemLista)"
                     type="button"
                     [disabled]="!!itemLista.dataHoraSaida || permanenciaProcessandoId() === itemLista.id"
                     (click)="executarSuspensaoOuRetorno(itemLista)"
@@ -766,7 +768,7 @@
           }
           @if (existeEntradaEmAbertoPorPlaca && registroRapidoSuspenso) {
             <p class="registro-acordo-alerta registro-acordo-alerta--suspenso" role="status">
-              Esta placa possui permanência suspensa. Use Retomar para devolver o veículo ao pátio.
+              Esta placa possui permanência suspensa. Use Retornar para devolver o veículo ao pátio.
             </p>
           } @else if (existeEntradaEmAbertoPorPlaca) {
             <p class="registro-acordo-alerta" role="status">
@@ -785,13 +787,13 @@
           </button>
           @if (registroRapidoSuspenso && registroRapidoEntradaId > 0) {
             <button
-              class="btn btn-warning"
+              class="btn btn-success"
               type="button"
               [disabled]="!canGravar || permanenciaProcessandoId() === registroRapidoEntradaId"
               (click)="retomarDoModalEntrada()"
             >
               {{
-                permanenciaProcessandoId() === registroRapidoEntradaId ? 'Retomando...' : 'Retomar'
+                permanenciaProcessandoId() === registroRapidoEntradaId ? 'Retornando...' : 'Retornar'
               }}
           </button>
           }
@@ -1001,10 +1003,11 @@
               </div>
               <div class="saida-modal__tempo-item">
                 <label class="saida-modal__label" for="permanenciaDataHora">Data/hora de saída</label>
-                <input
-                  id="permanenciaDataHora"
+                <app-campo-data
+                  inputId="permanenciaDataHora"
                   class="input-control saida-modal__datetime"
-                  type="datetime-local"
+                  [comHora]="true"
+                  [obrigatorio]="true"
                   [ngModel]="permanenciaDataHora"
                   (ngModelChange)="onPermanenciaDataHoraChange($event)"
                   [disabled]="saidaValorBloqueado() || saidaValorLoading() || saidaProcessando()"

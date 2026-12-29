@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  diasDoPeriodo,
+  mapTimelineDias,
   mapTimelineSlots,
+  periodoSemOcupacao,
   reservaCobreDia,
   resolverKpiJanelasDia,
   segmentosBarraSlot,
@@ -214,5 +217,47 @@ describe('agendamento-dashboard.util CIF/FOB destinacao', () => {
     expect(
       somarDestinacaoCifFob(reservas, { dataIso: '2026-11-19', transportadoraId: 10 })
     ).toEqual({ cif: 3, fob: 0 });
+  });
+});
+
+describe('período de vários dias', () => {
+  const dia = (data: string, x = {}) => ({
+    data,
+    possuiJanelas: true,
+    usouDestinacao: false,
+    totalDisponiveis: 6,
+    horariosDisponiveis: 1,
+    ...x,
+  });
+
+  it('uma linha por dia, separando agendados de quem chegou', () => {
+    const [a, b] = mapTimelineDias([
+      dia('2026-12-28', { totalCapacidade: 10, totalOcupadas: 4, totalNoPatio: 1 }),
+      dia('2026-12-29', { possuiJanelas: false, totalDisponiveis: 0 }),
+    ]);
+    expect(a).toMatchObject({
+      dia: '2026-12-28',
+      label: 'Seg, 28/12/2026',
+      cadastrado: 10,
+      agendado: 3,
+      ocupado: 1,
+      disponiveis: 6,
+      ocupacaoPct: 40,
+    });
+    expect(b).toMatchObject({ cadastrado: 0, agendado: 0, ocupado: 0, disponiveis: 0 });
+  });
+
+  it('nenhum dia com janela resulta em lista vazia', () => {
+    expect(mapTimelineDias([dia('2026-12-28', { possuiJanelas: false })])).toEqual([]);
+  });
+
+  it('reconhece a API que ainda não manda a ocupação por dia', () => {
+    expect(periodoSemOcupacao([dia('2026-12-28', {})])).toBe(true);
+    expect(periodoSemOcupacao([dia('2026-12-28', { totalCapacidade: 0 })])).toBe(false);
+    expect(periodoSemOcupacao([])).toBe(false);
+  });
+
+  it('atravessa a virada do ano', () => {
+    expect(diasDoPeriodo('2026-12-31', '2027-01-01')).toEqual(['2026-12-31', '2027-01-01']);
   });
 });

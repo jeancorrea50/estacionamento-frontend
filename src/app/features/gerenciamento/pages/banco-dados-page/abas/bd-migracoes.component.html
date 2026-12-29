@@ -135,7 +135,7 @@
             <span class="bd-badge" [class]="'bd-badge bd-badge--' + (h.status === 3 ? 'ok' : h.status === 4 ? 'critico' : 'atencao')">
               {{ statusLabel[h.status] || h.status }}
             </span>
-            <span class="bd-muted">{{ (h.dataUltimaAtualizacao || h.dataCriacao) | date: 'dd/MM/yy HH:mm' }}</span>
+            <span class="bd-muted">{{ (h.dataUltimaAtualizacao || h.dataCriacao) | date: 'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="bd-mono bd-muted">{{ h.nomeBanco }} · {{ descrever(h.migrationName).nome || h.migrationName }}</div>
           @if (h.detalheFalhaJson) {

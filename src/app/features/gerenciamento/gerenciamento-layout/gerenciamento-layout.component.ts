@@ -1,12 +1,15 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
+import { CabecalhoPaginaComponent } from '../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
+import { injectCabecalhoRota } from '../../../shared/ui/cabecalho-pagina/cabecalho-rota';
 
 @Component({
   selector: 'app-gerenciamento-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [RouterOutlet, CabecalhoPaginaComponent],
   templateUrl: './gerenciamento-layout.component.html',
   styleUrls: ['./gerenciamento-layout.component.scss'],
 })
-export class GerenciamentoLayoutComponent {}
+export class GerenciamentoLayoutComponent {
+  readonly cabecalho = injectCabecalhoRota();
+}

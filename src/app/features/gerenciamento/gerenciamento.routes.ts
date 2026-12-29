@@ -38,6 +38,13 @@ export const GERENCIAMENTO_ROUTES: Routes = [
       { path: 'admin', redirectTo: 'menu', pathMatch: 'full' },
       {
         path: 'menu',
+        data: {
+          cabecalho: {
+            titulo: 'Menu',
+            descricao: 'Ordem, visibilidade e permissões dos itens do menu.',
+            icone: 'menu',
+          },
+        },
         loadComponent: () =>
           import('./pages/menu-admin-page/menu-admin-page.component').then(
             (m) => m.MenuAdminPageComponent
@@ -50,6 +57,13 @@ export const GERENCIAMENTO_ROUTES: Routes = [
       },
       {
         path: 'bancoDados',
+        data: {
+          cabecalho: {
+            titulo: 'Banco de dados',
+            descricao: 'Servidores, conexões, migrations e backups.',
+            icone: 'database',
+          },
+        },
         loadComponent: () =>
           import('./pages/banco-dados-page/banco-dados-page.component').then(
             (m) => m.BancoDadosPageComponent
@@ -57,6 +71,13 @@ export const GERENCIAMENTO_ROUTES: Routes = [
       },
       {
         path: 'auditoria',
+        data: {
+          cabecalho: {
+            titulo: 'Auditoria',
+            descricao: 'Quem alterou o quê e quando.',
+            icone: 'history',
+          },
+        },
         loadComponent: () =>
           import('./pages/auditoria-page/auditoria-page.component').then(
             (m) => m.AuditoriaPageComponent

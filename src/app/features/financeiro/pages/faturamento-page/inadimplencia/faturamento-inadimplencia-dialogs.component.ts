@@ -12,6 +12,7 @@ import { finalize } from 'rxjs/operators';
 import { FaturaService } from '../../../services/fatura.service';
 import type { HistoricoCobrancaItemOutput } from '../../../models/fatura.models';
 import type { InadimplenciaListaItem } from './faturamento-inadimplencia.types';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 
 export interface InadValorDialogData {
   faturaId: number;
@@ -31,7 +32,7 @@ export interface InadVencimentoDialogData {
 @Component({
   selector: 'app-inad-vencimento-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, FormsModule],
+  imports: [MatDatepickerModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, FormsModule],
   template: `
     <div class="fat-dlg">
       <header class="fat-dlg__header">
@@ -52,7 +53,9 @@ export interface InadVencimentoDialogData {
         <section class="fat-dlg__card">
           <mat-form-field appearance="outline" class="fat-dlg__field" subscriptSizing="dynamic">
             <mat-label>Novo vencimento</mat-label>
-            <input matInput type="date" [(ngModel)]="dataVencimento" />
+            <input matInput [matDatepicker]="dp1" placeholder="dd/mm/aaaa" [ngModel]="dataVencimento" (ngModelChange)="dataVencimento = $event" />
+            <mat-datepicker-toggle matIconSuffix [for]="dp1" />
+            <mat-datepicker #dp1 />
           </mat-form-field>
         </section>
       </mat-dialog-content>

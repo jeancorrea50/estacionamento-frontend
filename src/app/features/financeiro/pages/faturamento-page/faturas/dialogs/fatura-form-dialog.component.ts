@@ -24,6 +24,7 @@ import {
   gtsGridOptions,
   injectGtsGridTheme
 } from '../../../../../../shared/grid';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 
 /** Até este total de movimentos a grade do diálogo mostra tudo sem paginação. */
 const ITENS_SEM_PAGINACAO = 10;
@@ -49,6 +50,7 @@ export interface FaturaFormDialogResult {
   selector: 'app-fatura-form-dialog',
   standalone: true,
   imports: [
+    MatDatepickerModule,
     AgGridAngular,
     DecimalPipe,
     FormsModule,
@@ -181,7 +183,7 @@ export class FaturaFormDialogComponent {
 
   private colunasMovimento(): ColDef<FaturaItemLista>[] {
     const dataHora = (v: unknown): string =>
-      v ? formatDate(String(v), 'dd/MM/yy HH:mm', this.locale) : '—';
+      v ? formatDate(String(v), 'dd/MM/yyyy HH:mm', this.locale) : '—';
     return [
       {
         headerName: 'Placa',

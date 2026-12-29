@@ -151,7 +151,7 @@
                 [(ngModel)]="estimativa"
               />
             </label>
-            <label>Prazo <input name="prazo" type="date" [(ngModel)]="prazo" /></label>
+            <label>Prazo <app-campo-data rotulo="Prazo" name="prazo" [(ngModel)]="prazo" /></label>
             <button type="submit" class="ch__btn" [disabled]="salvando()">Salvar triagem</button>
           </form>
 

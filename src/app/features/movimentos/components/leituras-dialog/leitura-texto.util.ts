@@ -1,3 +1,4 @@
+import { instanteUtc } from '../../../configuracoes/models/estado-camera.util';
 import { SentidoCamera, SituacaoLeitura, type LeituraPlaca } from '../../../configuracoes/models/vision.models';
 
 export function sentidoLeitura(s: number): string {
@@ -22,16 +23,20 @@ export function situacaoLeitura(l: LeituraPlaca): string {
 }
 
 /** Diferente das datas de movimento, a leitura vem em UTC de verdade. */
-export function horaLeitura(utc: string, timeZoneId: string | null): string {
-  const data = new Date(/(Z|[+-]\d{2}:?\d{2})$/i.test(utc) ? utc : `${utc}Z`);
+export function horaLeitura(
+  utc: string,
+  timeZoneId: string | null,
+  comSegundos = true
+): string {
+  const data = new Date(instanteUtc(utc));
   if (Number.isNaN(data.getTime())) return '—';
   return new Intl.DateTimeFormat('pt-BR', {
     timeZone: timeZoneId?.trim() || undefined,
     day: '2-digit',
     month: '2-digit',
-    year: '2-digit',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
+    ...(comSegundos ? { second: '2-digit' as const } : {}),
   }).format(data);
 }

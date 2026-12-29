@@ -145,6 +145,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private themeService = inject(ThemeService);
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
+  private caminhoAtual = '';
   private authService = inject(AuthService);
   private dashboardHub = inject(SignalrDashboardService);
   private notificationHub = inject(SignalrNotificationService);
@@ -232,8 +233,23 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
       filter((e): e is NavigationEnd => e instanceof NavigationEnd)
     ).subscribe((e) => {
       this.mobileMenuOpen.set(false);
+      this.voltarAoTopo(e.urlAfterRedirects ?? e.url);
       this.updateFullWidthContent(e.urlAfterRedirects ?? e.url);
     });
+  }
+
+  /**
+   * A rolagem é do `<main>`, não da janela, então o roteador não a zera: a tela nova abria no meio.
+   * Mudança só de filtro na URL (query string) mantém a posição.
+   */
+  private voltarAoTopo(url: string): void {
+    const caminho = url.split(/[?#]/)[0];
+    if (caminho === this.caminhoAtual) return;
+    this.caminhoAtual = caminho;
+    if (isPlatformBrowser(this.platformId)) {
+      const conteudo = document.getElementById('conteudo');
+      if (conteudo) conteudo.scrollTop = 0;
+    }
   }
 
   /** Aplica pátio cadastrado silenciosamente; modal só via Trocar/Selecionar no topbar. */

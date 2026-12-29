@@ -18,7 +18,7 @@ function buildFakeJwt(): string {
     sub: 'e2e-user',
     unique_name: 'e2e.user@gts.local',
     perfil: 'Admin',
-    Permission: ['movimentos.visualizar'],
+    Permission: ['*'],
     exp: now + 60 * 60,
   });
   return `${header}.${payload}.signature`;
@@ -34,95 +34,36 @@ test.beforeEach(async ({ page }) => {
       JSON.stringify({
         username: 'e2e.user@gts.local',
         perfil: 'Admin',
-        permissionKeys: ['movimentos.visualizar'],
+        permissionKeys: ['*'],
       })
     );
+    sessionStorage.setItem('gts_session_estacionamento', JSON.stringify({ id: 1, nome: 'Pátio E2E' }));
   }, token);
 });
 
-test('registra entrada por placa com lookup acionado', async ({ page }) => {
-  await page.route('**/Veiculo/Buscar**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        items: [
-          {
-            id: 10,
-            placa: 'ABC1D23',
-            marcaModelo: 'Volvo FH',
-            transportadoraId: 77,
-            ativo: true,
-          },
-        ],
-        totalCount: 1,
-        numeroPagina: 1,
-        tamanhoPagina: 1,
-      }),
-    });
+test('registra entrada pela placa e envia os dados do motorista', async ({ page }) => {
+  // API simulada: placa e CPF sem cadastro (404) e listas vazias.
+  await page.route(/\/estac\/(api|notification)\//, (route) => {
+    const cadastroNovo = /buscar-por-placa|cpf|cnpj/i.test(route.request().url());
+    return cadastroNovo
+      ? route.fulfill({ status: 404, json: { success: false, notifications: ['Não encontrado.'] } })
+      : route.fulfill({ json: { success: true, result: [] } });
   });
 
-  await page.route('**/Veiculo/ObterPorId/**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        result: {
-          id: 10,
-          placa: 'ABC1D23',
-          marcaModelo: 'Volvo FH',
-          anoFabricacao: 2022,
-          quantidadeEixos: 6,
-          transportadoraId: 77,
-          ativo: true,
-        },
-      }),
-    });
-  });
+  await page.goto('/app/patio/entrada-saida');
+  await page.getByRole('button', { name: /Registrar entrada de veículo/ }).click();
 
-  await page.route('**/Transportadora/ObterPorId/**', async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        result: {
-          id: 77,
-          razaoSocial: 'Transportadora E2E LTDA',
-          nomeFantasia: 'Transportadora E2E',
-          cnpj: '12345678000199',
-          email: 'contato@e2e.local',
-          ativo: true,
-        },
-      }),
-    });
-  });
+  const modal = page.getByRole('dialog', { name: 'Registrar Entrada' });
+  const consultaPlaca = page.waitForRequest(/buscar-por-placa\/ABC-?1D23/i);
+  await modal.getByLabel('Placa do veículo').fill('abc1d23');
+  await consultaPlaca;
 
-  await page.goto('/app/movimentos');
+  await modal.getByLabel('CPF do motorista').fill('52998224725');
+  await modal.getByLabel('Motorista *', { exact: true }).fill('Motorista E2E');
 
-  await page.getByRole('button', { name: 'Entrada', exact: true }).click();
-
-  const buscarRequestPromise = page.waitForRequest('**/Veiculo/Buscar**');
-  const obterVeiculoRequestPromise = page.waitForRequest('**/Veiculo/ObterPorId/**');
-  const obterTransportadoraRequestPromise = page.waitForRequest(
-    '**/Transportadora/ObterPorId/**'
-  );
-
-  const placa = page.locator('#modal-op-placa');
-  await placa.fill('abc1d23');
-  await page.locator('#modal-op-modelo').click();
-  await buscarRequestPromise;
-  await obterVeiculoRequestPromise;
-  await obterTransportadoraRequestPromise;
-
-  await page.locator('#modal-op-modelo').fill('Volvo FH');
-  await page.locator('#modal-op-ano').fill('2022');
-  await page.locator('#modal-op-eixos').selectOption('6');
-  await page.locator('#modal-op-transportadora').fill('Transportadora E2E');
-  await page.locator('#modal-op-condutor').fill('Joao Motorista');
-  await page.locator('#modal-op-cpf').fill('12345678910');
-
-  await page.getByRole('button', { name: 'Registrar entrada' }).click();
-
-  await expect(page.locator('tbody tr td').filter({ hasText: 'ABC1D23' })).toBeVisible();
-  await expect(page.locator('tbody tr td').filter({ hasText: 'Transportadora E2E' })).toBeVisible();
+  const gravacao = page.waitForRequest((r) => r.method() === 'POST' && /EntradaSaida|Movimento/i.test(r.url()));
+  await modal.getByRole('button', { name: 'Confirmar entrada' }).click();
+  const enviado = JSON.stringify((await gravacao).postDataJSON());
+  expect(enviado).toContain('ABC1D23');
+  expect(enviado).toContain('52998224725');
 });

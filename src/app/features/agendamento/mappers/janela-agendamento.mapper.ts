@@ -287,12 +287,18 @@ export function mapJanelaDisponibilidadePeriodo(source: unknown): JanelaDisponib
         0;
       const horarios =
         numOrNull(r, 'horariosDisponiveis') ?? numOrNull(r, 'horarios') ?? 0;
+      const totalCapacidade = numOrNull(r, 'totalCapacidade');
+      const totalOcupadas = numOrNull(r, 'totalOcupadas');
+      const totalNoPatio = numOrNull(r, 'totalNoPatio');
       return {
         data: toIsoDate(pick(r, 'data')),
         possuiJanelas: bool(r, 'possuiJanelas', false),
         usouDestinacao: bool(r, 'usouDestinacao', false),
         totalDisponiveis: Math.max(0, total),
         horariosDisponiveis: Math.max(0, horarios),
+        ...(totalCapacidade != null ? { totalCapacidade } : {}),
+        ...(totalOcupadas != null ? { totalOcupadas } : {}),
+        ...(totalNoPatio != null ? { totalNoPatio } : {}),
       };
     })
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.data));

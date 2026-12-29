@@ -73,6 +73,7 @@ import type {
 } from '../faturamento-config-cobranca.types';
 import { ConfigCobrancaViewRuleDialogComponent } from './config-cobranca-view-rule-dialog.component';
 import { ConfigCobrancaWeekdayDialogComponent } from './config-cobranca-weekday-dialog.component';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 
 class ValorCobrancaErrorStateMatcher implements ErrorStateMatcher {
   constructor(private readonly host: () => boolean) {}
@@ -111,6 +112,7 @@ interface ServicoOpcao {
   selector: 'app-config-cobranca-form-dialog',
   standalone: true,
   imports: [
+    MatDatepickerModule,
     FormsModule,
     MatButtonModule,
     MatCheckboxModule,

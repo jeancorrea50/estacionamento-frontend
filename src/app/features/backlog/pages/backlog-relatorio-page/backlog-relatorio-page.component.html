@@ -21,8 +21,8 @@
     </header>
 
     <form class="br__filtros" (ngSubmit)="buscar()">
-      <label>Aberto de <input type="date" name="de" [(ngModel)]="filtro.dataInicial" /></label>
-      <label>até <input type="date" name="ate" [(ngModel)]="filtro.dataFinal" /></label>
+      <label>Aberto de <app-campo-data rotulo="Aberto de" name="de" [(ngModel)]="filtro.dataInicial" /></label>
+      <label>até <app-campo-data rotulo="Aberto até" name="ate" [(ngModel)]="filtro.dataFinal" /></label>
       <label>
         Situação
         <select name="status" [(ngModel)]="filtro.status">

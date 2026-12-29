@@ -62,16 +62,64 @@ describe('PortariaCamerasComponent', () => {
   it('com câmera configurada, mostra só o vídeo e os registros dela', async () => {
     const f = await criar([camera, { ...camera, id: 2, descricao: 'Pista 2' }]);
     const abrir = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({} as never);
-    expect(texto(f)).toContain('Lendo placas');
+    expect(texto(f)).toContain('Sem leitura');
     expect(f.nativeElement.querySelector('.ocr-camera__video img').src).toBe(camera.videoUrl);
     expect(f.nativeElement.querySelector('input')).toBeNull();
     const botoes = [...f.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
     expect(botoes.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Verificar conexão da câmera Pista 1',
       'Ver últimos registros da câmera Pista 1',
+      'Verificar conexão da câmera Pista 2',
       'Ver últimos registros da câmera Pista 2',
     ]);
-    botoes[1].click();
+    botoes[3].click();
     expect((abrir.mock.calls[0][1]!.data as { cameraId: number }).cameraId).toBe(2);
+  });
+
+  it('verificar conexão consulta na hora e explica a câmera desconectada', async () => {
+    const f = await criar([camera]);
+    api.listarCameras.mockReturnValue(of([{ ...camera, agenteOnline: false, conectada: false }]));
+    (f.nativeElement.querySelector('[aria-label^="Verificar conexão"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(texto(f)).toContain('Desconectada');
+    expect(toast.error).toHaveBeenCalledWith('Pista 1: O computador da leitura está desligado ou sem internet.');
+    expect(f.componentInstance.verificandoId()).toBeNull();
+  });
+
+  describe('verificar conexão espera o próximo aviso', () => {
+    const antes = { ...camera, agenteOnline: true, conectada: true, ultimoContatoUtc: '2026-12-28T15:00:00' } as VisionCamera;
+    afterEach(() => vi.useRealTimers());
+
+    async function verificar() {
+      const f = await criar([antes]);
+      toast.error.mockClear();
+      toast.success.mockClear();
+      vi.useFakeTimers();
+      f.componentInstance.verificarConexao(antes);
+      return f;
+    }
+
+    it('o estado antigo não basta; responde com o que veio no aviso novo', async () => {
+      const f = await verificar();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(f.componentInstance.verificandoId()).toBe(antes.id);
+      expect(toast.success).not.toHaveBeenCalled();
+
+      api.listarCameras.mockReturnValue(
+        of([{ ...antes, conectada: false, ultimoErro: 'A câmera parou de enviar imagem.', ultimoContatoUtc: '2026-12-28T15:00:15' }])
+      );
+      await vi.advanceTimersByTimeAsync(2_500);
+      expect(toast.error).toHaveBeenCalledWith('Pista 1: A câmera parou de enviar imagem.');
+      expect(f.componentInstance.verificandoId()).toBeNull();
+    });
+
+    it('sem aviso novo, diz que não houve resposta e libera o botão', async () => {
+      const f = await verificar();
+      await vi.advanceTimersByTimeAsync(46_000);
+      expect(toast.error).toHaveBeenCalledOnce();
+      expect(toast.error.mock.calls[0][0]).toContain('não respondeu');
+      expect(f.componentInstance.verificandoId()).toBeNull();
+    });
   });
 
   it('consulta mais devagar quando não há o que acompanhar', async () => {

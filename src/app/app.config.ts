@@ -27,6 +27,7 @@ import { errorInterceptor } from './core/api/interceptors/error.interceptor';
 import { mutationThrottleInterceptor } from './core/api/interceptors/mutation-throttle.interceptor';
 import { recoverFromChunkLoadFailure } from './core/utils/chunk-load-recovery';
 import { AppTitleStrategy } from './core/routing/app-title.strategy';
+import { provideDatasBr } from './shared/ui/campo-data/data-iso.adapter';
 
 registerLocaleData(localePt);
 
@@ -37,6 +38,7 @@ export const appConfig: ApplicationConfig = {
     /** Pipes de moeda, número e data no padrão brasileiro (R$ 1.234,56). */
     { provide: LOCALE_ID, useValue: 'pt-BR' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'BRL' },
+    provideDatasBr(),
     provideRouter(
       routes,
       withNavigationErrorHandler((error: NavigationError) => {

@@ -1,3 +1,4 @@
+import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
 import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -57,7 +58,7 @@ export function filtroDoMes(hoje = new Date()): ChamadoRelatorioFiltro {
 @Component({
   selector: 'app-backlog-relatorio-page',
   standalone: true,
-  imports: [AgGridAngular, FormsModule, RouterLink],
+  imports: [AgGridAngular, CampoDataComponent, FormsModule, RouterLink],
   templateUrl: './backlog-relatorio-page.component.html',
   styleUrl: './backlog-relatorio-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

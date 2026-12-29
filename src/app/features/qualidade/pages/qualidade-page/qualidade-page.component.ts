@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CabecalhoPaginaComponent } from '../../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import type {
   QualidadeCamada,
@@ -27,7 +28,7 @@ import { QUALIDADE_ROUTE } from '../../qualidade-rotas';
 @Component({
   selector: 'app-qualidade-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CabecalhoPaginaComponent, CommonModule, FormsModule],
   templateUrl: './qualidade-page.component.html',
   styleUrls: ['./qualidade-page.component.scss'],
   providers: [
@@ -84,6 +85,17 @@ export class QualidadePageComponent implements OnInit {
   formVersao = 'dev';
   formResponsavel = '';
   salvando = signal(false);
+
+  /** Resultados da última publicação, por conjunto de testes. */
+  readonly suites = computed(() => {
+    const snap = this.snapshot();
+    if (!snap) return [];
+    return [
+      { titulo: 'Servidor (API e regras)', dados: snap.backend },
+      { titulo: 'Telas (Vitest)', dados: snap.vitest },
+      { titulo: 'Fluxos no navegador (Playwright)', dados: snap.playwright },
+    ];
+  });
 
   readonly casosFiltrados = computed(() => {
     const snap = this.snapshot();
@@ -272,6 +284,7 @@ export class QualidadePageComponent implements OnInit {
       resumo: snap.resumo,
       specsOrfaos: snap.specsOrfaos,
       vitest: { ...snap.vitest, aviso: snap.vitest.aviso },
+      backend: snap.backend,
       playwright: { ...snap.playwright, aviso: snap.playwright.aviso },
       casos: snap.casos.map((c) => ({
         id: c.caso.id,

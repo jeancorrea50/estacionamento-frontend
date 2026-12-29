@@ -1,4 +1,4 @@
-import type { JanelaSlotDisponivel, ModalidadeJanela } from '../../models/janela-agendamento.models';
+import type { JanelaDisponibilidadeDia, JanelaSlotDisponivel, ModalidadeJanela } from '../../models/janela-agendamento.models';
 import type { VagaReservaTransportadoraItem } from '../../models/vaga-disponibilidade.models';
 
 export type AgendamentoModalidadeUi = 'estacionamento' | 'limpeza';
@@ -25,6 +25,8 @@ export interface AgendamentoTimelineSlot {
   ocupado: number;
   /** % de capacidade tomada (agendado + ocupado) sobre CAP. */
   ocupacaoPct: number;
+  /** Consulta de vários dias: a linha é um dia inteiro (`yyyy-MM-dd`), não um horário. */
+  dia?: string;
 }
 
 /** Segmentos da barra empilhada (proporção visual). */
@@ -118,6 +120,51 @@ export function mapTimelineSlots(slots: JanelaSlotDisponivel[]): AgendamentoTime
         ocupacaoPct,
       };
     });
+}
+
+/** API anterior à ocupação por dia: sem os totais, a tela mostraria tudo zerado como se fosse real. */
+export function periodoSemOcupacao(dias: JanelaDisponibilidadeDia[]): boolean {
+  return dias.length > 0 && dias.every((d) => d.totalCapacidade === undefined);
+}
+
+/** Vários dias: uma linha por dia. Nenhum dia com janela → lista vazia. */
+export function mapTimelineDias(dias: JanelaDisponibilidadeDia[]): AgendamentoTimelineSlot[] {
+  if (!dias.some((d) => d.possuiJanelas)) return [];
+  return dias.map((d) => {
+    const { totalCapacidade = 0, totalOcupadas = 0, totalNoPatio = 0 } = d;
+    const ocupado = Math.min(totalOcupadas, totalNoPatio);
+    return {
+      key: d.data,
+      dia: d.data,
+      label: rotuloDia(d.data),
+      horaInicio: '',
+      horaFim: '',
+      cadastrado: totalCapacidade,
+      agendado: totalOcupadas - ocupado,
+      disponiveis: d.totalDisponiveis,
+      ocupado,
+      ocupacaoPct: pctPart(totalOcupadas, totalCapacidade),
+    };
+  });
+}
+
+/** `2026-12-28` → `Seg, 28/12/2026`. */
+export function rotuloDia(iso: string): string {
+  const semana = parseIsoDateLocal(iso).toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 3);
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${formatIsoDateBr(iso)}`;
+}
+
+export function somarDiasIso(iso: string, dias: number): string {
+  const d = parseIsoDateLocal(iso);
+  d.setDate(d.getDate() + dias);
+  return toIsoDateLocal(d);
+}
+
+/** Dias do período, inclusive as pontas. */
+export function diasDoPeriodo(inicio: string, fim: string): string[] {
+  const dias: string[] = [];
+  for (let d = inicio; d <= fim; d = somarDiasIso(d, 1)) dias.push(d);
+  return dias;
 }
 
 /**

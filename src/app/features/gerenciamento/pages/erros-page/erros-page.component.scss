@@ -329,6 +329,24 @@
 }
 
 @media (max-width: 640px) {
+  .erros-filtros {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .erros-filtros .input-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .erros-filtros__texto {
+    grid-column: 1 / -1;
+  }
+
+  .erros-filtros .btn {
+    justify-content: center;
+  }
+
   .erros-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

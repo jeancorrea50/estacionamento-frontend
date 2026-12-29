@@ -288,7 +288,7 @@
           </label>
           <label>
             Competência
-            <input class="input-control" type="date" [(ngModel)]="form.dataCompetencia" />
+            <app-campo-data class="input-control" rotulo="Competência" [(ngModel)]="form.dataCompetencia" />
           </label>
           <label>
             Recorrência
@@ -306,14 +306,14 @@
           @if (form.recorrencia !== 1 && !editId()) {
             <label>
               Fim da recorrência
-              <input class="input-control" type="date" [(ngModel)]="form.dataFimRecorrencia" />
+              <app-campo-data class="input-control" rotulo="Fim da recorrência" [(ngModel)]="form.dataFimRecorrencia" />
             </label>
           }
           <label>
             Data pagamento
-            <input
+            <app-campo-data
               class="input-control"
-              type="date"
+              rotulo="Data pagamento"
               [ngModel]="form.dataPagamento || ''"
               (ngModelChange)="form.dataPagamento = $event || null"
             />

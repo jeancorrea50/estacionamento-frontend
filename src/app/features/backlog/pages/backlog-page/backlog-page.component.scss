@@ -202,3 +202,10 @@
 .cdk-drag-preview {
   box-shadow: var(--gts-shadow-card);
 }
+
+/* Celular: listas de filtro em duas colunas, em vez de uma por linha. */
+@media (max-width: 640px) {
+  .bl__filtros select {
+    flex: 1 1 calc(50% - 4px);
+  }
+}

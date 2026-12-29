@@ -257,7 +257,7 @@ export class BdVisaoGeralComponent {
       width: 140,
       minWidth: 130,
       valueFormatter: (p) =>
-        p.value ? formatDate(p.value as string, 'dd/MM/yy HH:mm', this.locale) : 'nunca',
+        p.value ? formatDate(p.value as string, 'dd/MM/yyyy HH:mm', this.locale) : 'nunca',
       cellClassRules: { 'gts-grid__muted': (p) => !p.value },
     },
   ];

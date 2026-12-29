@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   Component,
   HostListener,
+  computed,
   effect,
   inject,
   input,
@@ -84,6 +85,7 @@ export class PeriodoDataPickerComponent {
 
   readonly panelAberto = signal(false);
   readonly periodoAtivo = signal(false);
+  readonly mostraLimpar = computed(() => this.periodoAtivo() && this.permiteLimpar());
   readonly dataInicio = signal(criarDataHoje());
   readonly dataFim = signal(criarDataHoje());
   readonly granularidade = signal<MovimentosPeriodoGranularidade>('dia');

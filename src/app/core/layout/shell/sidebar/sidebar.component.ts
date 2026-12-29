@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 
@@ -15,7 +15,7 @@ import { NavItem } from '../nav.config';
 @Component({
   selector: 'app-shell-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, CdkMenu, CdkMenuItem, CdkMenuTrigger, MatTooltip],
+  imports: [RouterLink, CdkMenu, CdkMenuItem, CdkMenuTrigger, MatTooltip],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

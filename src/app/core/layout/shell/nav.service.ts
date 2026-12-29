@@ -86,6 +86,14 @@ export class NavService {
   });
 
   /**
+   * O item é a tela atual? Só um por vez: comparar pelo começo da URL marcaria também
+   * Movimentações ao abrir o Relatório do pátio (`/movimentacoes/relatorio`).
+   */
+  ehAtivo(item: NavItem): boolean {
+    return this.ativo()?.item.id === item.id;
+  }
+
+  /**
    * Seção de 1º nível aberta (Financeiro, Cadastro…). Segue a rota ativa; o usuário
    * pode abrir/fechar — volta a seguir a rota na próxima navegação.
    */

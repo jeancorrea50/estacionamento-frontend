@@ -111,3 +111,37 @@
   margin: 0;
   color: var(--muted);
 }
+
+@media (max-width: 640px) {
+  .destinacao-page__back {
+    margin-bottom: 0;
+  }
+
+  .destinacao-page__copy {
+    flex-basis: 100%;
+  }
+
+  .destinacao-page__copy h1 {
+    margin-bottom: 0.15rem;
+    font-size: 1.25rem;
+  }
+
+  .destinacao-page__copy p {
+    font-size: 0.8125rem;
+  }
+
+  /* Abas e ação principal, cada uma em uma linha cheia. */
+  .destinacao-page__actions,
+  .destinacao-page__topbar {
+    width: 100%;
+  }
+
+  .destinacao-page__topbar-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .destinacao-page__actions > .btn {
+    flex: 1 1 100%;
+  }
+}

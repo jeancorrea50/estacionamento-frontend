@@ -30,7 +30,7 @@
       </span>
       <span class="tb__patio-txt">
         @if (patio(); as p) {
-          <span class="tb__patio-nome">{{ p.nome }}</span>
+          <span class="tb__patio-nome" [appNomePalavrasInteiras]="p.nome"></span>
           @if (p.cnpj) {
             <span class="tb__patio-cnpj mono">{{ p.cnpj }}</span>
           }
@@ -67,29 +67,32 @@
 
   <!-- Busca de tela fica no menu lateral (Ctrl+K). -->
 
-  <!-- Bug, melhoria ou log: disponível em qualquer tela, para todo usuário -->
-  <button
-    type="button"
-    class="tb__icon"
-    aria-label="Reportar bug ou melhoria"
-    matTooltip="Reportar bug ou melhoria"
-    (click)="reportar.abrir()"
-  >
-    <span class="material-symbols-outlined" aria-hidden="true">feedback</span>
-  </button>
+  <!-- No celular, reportar e tema ficam no menu do usuário para o nome do pátio caber. -->
+  @if (!nav.celular()) {
+    <!-- Bug, melhoria ou log: disponível em qualquer tela, para todo usuário -->
+    <button
+      type="button"
+      class="tb__icon"
+      aria-label="Reportar bug ou melhoria"
+      matTooltip="Reportar bug ou melhoria"
+      (click)="reportar.abrir()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">feedback</span>
+    </button>
 
-  <!-- Tema: ícone só, com nome acessível (único acesso ao tema, inclusive no celular) -->
-  <button
-    type="button"
-    class="tb__icon"
-    [attr.aria-label]="claro() ? 'Mudar para tema escuro' : 'Mudar para tema claro'"
-    [matTooltip]="claro() ? 'Tema escuro' : 'Tema claro'"
-    (click)="alternarTema()"
-  >
-    <span class="material-symbols-outlined" aria-hidden="true">{{
-      claro() ? 'dark_mode' : 'light_mode'
-    }}</span>
-  </button>
+    <!-- Tema: ícone só, com nome acessível -->
+    <button
+      type="button"
+      class="tb__icon"
+      [attr.aria-label]="claro() ? 'Mudar para tema escuro' : 'Mudar para tema claro'"
+      [matTooltip]="claro() ? 'Tema escuro' : 'Tema claro'"
+      (click)="alternarTema()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">{{
+        claro() ? 'dark_mode' : 'light_mode'
+      }}</span>
+    </button>
+  }
 
   <!-- Avisos: cada usuário vê os seus; os de migrations/infra são destinados só a Admin -->
   <span class="tb__bell tb__hide-xs">
@@ -125,6 +128,16 @@
       <button cdkMenuItem type="button" class="tb-pop__item" (cdkMenuItemTriggered)="abrirSuporte()">
         <span class="material-symbols-outlined" aria-hidden="true">support_agent</span>Central de Suporte
       </button>
+      @if (nav.celular()) {
+        <button cdkMenuItem type="button" class="tb-pop__item" (cdkMenuItemTriggered)="reportar.abrir()">
+          <span class="material-symbols-outlined" aria-hidden="true">feedback</span>Reportar bug ou melhoria
+        </button>
+        <button cdkMenuItem type="button" class="tb-pop__item" (cdkMenuItemTriggered)="alternarTema()">
+          <span class="material-symbols-outlined" aria-hidden="true">{{
+            claro() ? 'dark_mode' : 'light_mode'
+          }}</span>{{ claro() ? 'Tema escuro' : 'Tema claro' }}
+        </button>
+      }
       @if (podeTrocarPatio()) {
         <button
           cdkMenuItem

@@ -7,9 +7,6 @@
       aria-label="GTS — ir para a tela inicial"
     >
       <img class="sb__logo-img" src="/logo-gts-transparent.png" alt="" />
-      @if (!nav.rail()) {
-        <span class="sb__logo-txt">Estacionamento</span>
-      }
     </a>
   </div>
 
@@ -45,8 +42,8 @@
                 <a
                   class="sb__link"
                   [routerLink]="it.route"
-                  routerLinkActive="is-active"
-                  ariaCurrentWhenActive="page"
+                  [class.is-active]="nav.ehAtivo(it)"
+                  [attr.aria-current]="nav.ehAtivo(it) ? 'page' : null"
                   [matTooltip]="nav.rail() ? it.label : ''"
                   matTooltipPosition="right"
                 >
@@ -88,9 +85,8 @@
                           cdkMenuItem
                           class="sb-flyout__item"
                           [routerLink]="c.route"
-                          routerLinkActive="is-active"
-                          [routerLinkActiveOptions]="{ exact: !!c.children?.length }"
-                          ariaCurrentWhenActive="page"
+                          [class.is-active]="nav.ehAtivo(c)"
+                          [attr.aria-current]="nav.ehAtivo(c) ? 'page' : null"
                         >
                           <span class="material-symbols-outlined" aria-hidden="true">{{
                             c.icon
@@ -105,8 +101,8 @@
                           cdkMenuItem
                           class="sb-flyout__item sb-flyout__item--nest"
                           [routerLink]="n.route"
-                          routerLinkActive="is-active"
-                          ariaCurrentWhenActive="page"
+                          [class.is-active]="nav.ehAtivo(n)"
+                          [attr.aria-current]="nav.ehAtivo(n) ? 'page' : null"
                         >
                           <span class="material-symbols-outlined" aria-hidden="true">{{
                             n.icon
@@ -153,9 +149,8 @@
                               <a
                                 class="sb__sublink sb__sublink--mid"
                                 [routerLink]="c.route"
-                                routerLinkActive="is-active"
-                                [routerLinkActiveOptions]="{ exact: true }"
-                                ariaCurrentWhenActive="page"
+                                [class.is-active]="nav.ehAtivo(c)"
+                                [attr.aria-current]="nav.ehAtivo(c) ? 'page' : null"
                               >
                                 <span class="sb__subtxt">{{ c.label }}</span>
                               </a>
@@ -191,8 +186,8 @@
                                   <a
                                     class="sb__nestlink"
                                     [routerLink]="n.route"
-                                    routerLinkActive="is-active"
-                                    ariaCurrentWhenActive="page"
+                                    [class.is-active]="nav.ehAtivo(n)"
+                                    [attr.aria-current]="nav.ehAtivo(n) ? 'page' : null"
                                   >
                                     <span class="sb__subtxt">{{ n.label }}</span>
                                   </a>
@@ -204,8 +199,8 @@
                           <a
                             class="sb__sublink"
                             [routerLink]="c.route"
-                            routerLinkActive="is-active"
-                            ariaCurrentWhenActive="page"
+                            [class.is-active]="nav.ehAtivo(c)"
+                            [attr.aria-current]="nav.ehAtivo(c) ? 'page' : null"
                           >
                             <span class="sb__subtxt">{{ c.label }}</span>
                           </a>

@@ -144,3 +144,47 @@
     overflow-x: auto;
   }
 }
+
+@media (max-width: 640px) {
+  .jan-top {
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .jan-top__back {
+    margin-bottom: 0;
+  }
+
+  .jan-top__title {
+    font-size: 1.25rem;
+  }
+
+  .jan-top__sub {
+    font-size: 0.8125rem;
+  }
+
+  .jan-modalidade-toggle {
+    width: 100%;
+  }
+
+  .jan-modalidade-toggle__btn {
+    flex: 1;
+  }
+
+  /* Os dois botões na mesma linha. */
+  .jan-filter__actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .jan-filter .est-dash-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 0.8125rem;
+
+    .material-symbols-outlined {
+      display: none;
+    }
+  }
+}

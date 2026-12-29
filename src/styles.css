@@ -883,6 +883,17 @@ label {
     flex: 1 1 auto;
   }
 
+  /* Ações só com ícone ficam pequenas, para caberem na linha do Buscar. */
+  .est-dash-filter > .est-dash-btn.est-dash-btn--compact-sm,
+  .trn-dash-filter > .est-dash-btn.est-dash-btn--compact-sm {
+    flex: 0 0 44px;
+    padding-inline: 0;
+  }
+
+  input::placeholder {
+    text-overflow: ellipsis;
+  }
+
   .est-dash-filter__search,
   .est-dash-filter__select-wrap,
   .est-dash-filter__select,
@@ -928,6 +939,11 @@ label {
 
   .est-dash-btn--primary {
     flex: 1 1 100%;
+  }
+
+  /* Sem ações extras, Buscar e Novo dividem a linha. */
+  .est-dash-filter:not(:has(> .est-dash-btn--compact-sm)) > .est-dash-btn--primary {
+    flex: 1 1 0;
   }
 
   /* Texto longo de ação secundária: esconde no estreito (ícone + aria-label no HTML). */

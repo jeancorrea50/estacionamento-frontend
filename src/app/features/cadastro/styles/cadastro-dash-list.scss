@@ -595,3 +595,26 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Celular: ícone ao lado do título, sem cartão em volta, como nas outras telas. */
+@media (max-width: 768px) {
+  .est-dash-hero {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .est-dash-hero__icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .est-dash-hero__copy {
+    flex: 1;
+    min-width: 0;
+  }
+}

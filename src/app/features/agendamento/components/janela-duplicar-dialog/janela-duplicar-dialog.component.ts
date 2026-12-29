@@ -12,6 +12,7 @@ import {
   parseModalidadeJanela,
 } from '../../models/janela-agendamento.models';
 import { JanelaAgendamentoService } from '../../services/janela-agendamento.service';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 export interface JanelaDuplicarDialogData {
   /**
@@ -32,7 +33,7 @@ export interface JanelaDuplicarDialogResult {
 @Component({
   selector: 'app-janela-duplicar-dialog',
   standalone: true,
-  imports: [MatDialogModule],
+  imports: [CampoBuscaComponent, MatDialogModule],
   styleUrl: './janela-duplicar-dialog.component.scss',
   template: `
     <div class="dup">
@@ -53,15 +54,17 @@ export interface JanelaDuplicarDialogResult {
             <label class="dup__label" for="dup-busca">
               Buscar janela de {{ modalidadeLabel(modalidadeOrigemLista()) }}
             </label>
-            <input
-              id="dup-busca"
-              class="dup__input"
-              type="search"
-              autocomplete="off"
-              placeholder="Filtrar por nome…"
-              [value]="busca()"
-              (input)="busca.set($any($event.target).value)"
-            />
+            <app-campo-busca>
+              <input
+                id="dup-busca"
+                class="dup__input"
+                type="search"
+                autocomplete="off"
+                placeholder="Filtrar por nome…"
+                [value]="busca()"
+                (input)="busca.set($any($event.target).value)"
+              />
+            </app-campo-busca>
           </div>
           @if (carregando()) {
             <p class="dup__hint">Carregando janelas…</p>

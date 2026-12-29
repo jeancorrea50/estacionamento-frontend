@@ -34,8 +34,7 @@
       @default {
 <div class="tab-content tab-content--conexoes">
   <div class="tab-content__actions tab-content__actions--toolbar">
-    <label class="bd-busca">
-      <span class="material-symbols-outlined bd-busca__ico" aria-hidden="true">search</span>
+    <app-campo-busca class="bd-busca">
       <input
         type="search"
         class="input-control bd-busca__input"
@@ -45,7 +44,7 @@
         [value]="filtroRapido()"
         (input)="filtroRapido.set($any($event.target).value)"
       />
-    </label>
+    </app-campo-busca>
     <div class="tab-content__actions-end">
       <button type="button" class="btn btn-secondary" [disabled]="migrandoTodos()" (click)="migrarTodos()">
         {{ migrandoTodos() ? 'Migrando...' : 'Aplicar migrations (todos)' }}

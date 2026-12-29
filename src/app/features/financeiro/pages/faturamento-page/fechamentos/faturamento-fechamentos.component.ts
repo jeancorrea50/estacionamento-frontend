@@ -38,11 +38,12 @@ import type {
   FechamentoSituacao,
   FechamentoValidacaoAlerta
 } from './faturamento-fechamentos.types';
+import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
 
 @Component({
   selector: 'app-faturamento-fechamentos',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     MatButtonModule,

@@ -148,6 +148,7 @@ import { desenharPlaca } from '../../../../shared/ui/placa/placa.util';
 import { DadosObrigatoriosEntrada, type ParametrosEntrada } from '../../../configuracoes/models/parametros-entrada.models';
 import { ParametrosEntradaService } from '../../../configuracoes/services/parametros-entrada.service';
 import { FilaDecisoesComponent, UltimasPassagensComponent } from '../../components/portaria-cameras/portaria-leituras.component';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type PermanenciaAcao = 'suspender' | 'retornar' | 'finalizar';
 type StatusMonitoramento = 'entrada' | 'saida' | 'aberto';
@@ -244,7 +245,7 @@ const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>
 @Component({
   selector: 'app-movimentos-page',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CabecalhoPaginaComponent,
     FilaDecisoesComponent,
     PlacaComponent,
@@ -1409,7 +1410,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       titulo: 'Excluir movimento',
       mensagem:
         `Excluir o movimento da placa ${this.formatarPlaca(item.placaVeiculo)}?\n\n` +
-        'A vaga volta a ficar livre. O registro e as fotos somem das telas e dos relatórios, e não dá para desfazer por aqui.',
+        'A vaga volta a ficar livre e a cobrança sem pagamento é cancelada. O registro e as fotos somem das telas e dos relatórios, e não dá para desfazer por aqui.',
       confirmLabel: 'Excluir',
     })
       .pipe(

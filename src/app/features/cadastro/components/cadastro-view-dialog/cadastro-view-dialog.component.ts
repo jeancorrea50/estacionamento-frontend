@@ -67,6 +67,17 @@ export interface CadastroViewDialogData {
         color: var(--trn-view-text);
         background: var(--trn-view-surface);
       }
+      :host-context(html.theme-light) {
+        --trn-view-surface: var(--color-bg-card, #ffffff);
+        --trn-view-border: var(--color-border, #e5e7eb);
+        --trn-view-text: var(--color-text-primary, #111827);
+        --trn-view-label: var(--color-text-secondary, #6b7280);
+        --trn-view-value: var(--color-text-primary, #111827);
+        --trn-view-primary: var(--color-primary, #2563eb);
+        --trn-view-primary-hover: var(--color-primary-hover, #1d4ed8);
+        --trn-view-secondary-bg: var(--color-bg-section, #f3f4f6);
+        --trn-view-secondary-text: var(--color-text-primary, #111827);
+      }
       .trn-view__header { padding: 18px 20px 0; }
       .trn-view__title { margin: 0; font-size: 1.05rem; font-weight: 650; }
       .trn-view__body { padding: 12px 20px 8px !important; max-height: 70vh; }

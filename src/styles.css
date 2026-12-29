@@ -362,7 +362,7 @@ html.theme-light {
   /* Tipografia — contraste reforçado no white */
   --color-text-primary: #1f2937;
   --color-text-secondary: #64748b;
-  --color-text-muted: #94a3b8;
+  --color-text-muted: #64748b;
 
   /* Azul vibrante de seleção / ação */
   --color-primary: #2563eb;
@@ -2877,4 +2877,119 @@ html.theme-light .modal-content .btn--primary {
   clip: rect(0 0 0 0) !important;
   white-space: nowrap !important;
   border: 0 !important;
+}
+
+/* Campo de busca padrão (app-campo-busca): o mesmo tamanho e cor em todas as telas. O estilo é global
+   porque o <input> pertence à tela; os !important vencem os estilos de .input-control e afins. */
+app-campo-busca {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 8px !important;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--btn-height, 40px) !important;
+  /* Em coluna, o flex-basis viraria altura. */
+  max-height: var(--btn-height, 40px);
+  min-height: 0 !important;
+  padding: 0 6px 0 12px !important;
+  box-sizing: border-box;
+  border: 1px solid var(--input-border, var(--border-subtle)) !important;
+  border-radius: 10px !important;
+  background: var(--input-bg, var(--surface-2)) !important;
+  color: var(--input-text, var(--text));
+  cursor: text;
+}
+
+/* Campo que abre a busca de cadastro: a mesma caixa. */
+app-entity-lookup-field .entity-lookup__field {
+  height: var(--btn-height, 40px) !important;
+  min-height: 0 !important;
+  border-radius: 10px !important;
+}
+
+app-campo-busca:focus-within {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent) !important;
+}
+
+app-campo-busca:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+app-campo-busca .campo-busca__lupa,
+app-campo-busca .campo-busca__limpar .material-symbols-outlined {
+  flex: 0 0 auto;
+  font-size: 20px !important;
+  line-height: 1;
+  color: var(--muted, var(--text-muted));
+}
+
+app-campo-busca input.input-control,
+app-campo-busca input {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: inherit !important;
+  font-family: inherit;
+  font-size: 0.875rem !important;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+
+app-campo-busca input::placeholder {
+  color: var(--input-placeholder, var(--muted)) !important;
+  opacity: 1;
+}
+
+app-campo-busca input::-webkit-search-cancel-button {
+  display: none;
+}
+
+app-campo-busca .campo-busca__limpar {
+  display: inline-flex;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+app-campo-busca .campo-busca__limpar:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+/* Vazio ou bloqueado: sem "x", mas com o lugar dele reservado para o texto não pular. */
+app-campo-busca:has(input:placeholder-shown, input:disabled) .campo-busca__limpar {
+  visibility: hidden;
+}
+
+@media (max-width: 768px) {
+  /* 16px evita o zoom automático do iPhone ao focar; 44px é o alvo de toque. */
+  app-campo-busca,
+  app-entity-lookup-field .entity-lookup__field {
+    height: 44px !important;
+    max-height: 44px;
+  }
+
+  app-campo-busca input.input-control,
+  app-campo-busca input {
+    font-size: 16px !important;
+  }
 }

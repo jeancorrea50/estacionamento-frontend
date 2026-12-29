@@ -3,13 +3,15 @@
     <div class="modal-content" (click)="$event.stopPropagation()">
       <h2>{{ titulo() }}</h2>
       <div class="busca-topo">
-        <input
-          class="input-control"
-          [ngModel]="termoLocal()"
-          (ngModelChange)="termoLocal.set($event)"
-          [placeholder]="placeholder()"
-          (keydown.enter)="onPesquisar()"
-        />
+        <app-campo-busca>
+          <input
+            class="input-control"
+            [ngModel]="termoLocal()"
+            (ngModelChange)="termoLocal.set($event)"
+            [placeholder]="placeholder()"
+            (keydown.enter)="onPesquisar()"
+          />
+        </app-campo-busca>
         <button class="btn btn-secondary" type="button" (click)="onPesquisar()">Pesquisar</button>
       </div>
 

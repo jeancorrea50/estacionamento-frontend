@@ -46,6 +46,7 @@ import type {
   InadimplenciaStatusCobranca
 } from './faturamento-inadimplencia.types';
 import { StatusCobrancaFatura } from '../../../models/fatura.models';
+import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
 
 type InadimplenciaPeriodoGranularidade = 'dia' | 'mes' | 'ano';
 
@@ -64,7 +65,7 @@ interface InadCalendarioCelula {
 @Component({
   selector: 'app-faturamento-inadimplencia',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     MatButtonModule,

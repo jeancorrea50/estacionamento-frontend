@@ -87,6 +87,7 @@ import {
 } from '../../../../shared/ui/periodo-data-picker/periodo-data-picker.component';
 import { EntradaSaidaService } from '../../../movimentos/entrada-saida/entrada-saida.service';
 import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 /** Limite da API de disponibilidade por período. */
 const MAX_DIAS_PERIODO = 62;
@@ -134,7 +135,7 @@ const horaAtualHHmm = (): string => new Date().toTimeString().slice(0, 5);
 @Component({
   selector: 'app-agendamentos-page',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     MatDialogModule,

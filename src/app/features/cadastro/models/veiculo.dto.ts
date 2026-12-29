@@ -81,6 +81,11 @@ export interface VeiculoDTO {
   /** Alguns GET retornam na raiz ou em `veiculoDetalhe` — uso local do formulário de frota. */
   quantidadeEixos?: string | number | null;
   tipoPeso?: string | null;
+  /**
+   * GET: `detalhe` como veio. POST/PUT: vai em `veiculoDetalhe`; omitido, a API mantém o que está gravado
+   * (monte com `montarVeiculoDetalhe`).
+   */
+  detalhe?: Record<string, unknown>;
   /** GET: preenchido a partir de `motoristas[]` (objetos) ou listas paralelas legadas. */
   motoristasVinculos?: VeiculoMotoristaVinculoDTO[];
   /**

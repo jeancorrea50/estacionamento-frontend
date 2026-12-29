@@ -37,23 +37,27 @@
   <div class="rede__filtros" role="search">
     <label class="rede__campo rede__campo--largo">
       <span>Buscar</span>
-      <input
-        type="search"
-        [ngModel]="busca()"
-        (ngModelChange)="atualizarBusca($event)"
-        placeholder="Nome, cidade ou código"
-        autocomplete="off"
-      />
+      <app-campo-busca>
+        <input
+          type="search"
+          [ngModel]="busca()"
+          (ngModelChange)="atualizarBusca($event)"
+          placeholder="Nome, cidade ou código"
+          autocomplete="off"
+        />
+      </app-campo-busca>
     </label>
     <label class="rede__campo">
       <span>Cidade</span>
-      <input
-        type="search"
-        [ngModel]="cidade()"
-        (ngModelChange)="atualizarCidade($event)"
-        placeholder="Ex.: Cuiabá"
-        autocomplete="off"
-      />
+      <app-campo-busca>
+        <input
+          type="search"
+          [ngModel]="cidade()"
+          (ngModelChange)="atualizarCidade($event)"
+          placeholder="Ex.: Cuiabá"
+          autocomplete="off"
+        />
+      </app-campo-busca>
     </label>
     <label class="rede__campo">
       <span>Estado</span>

@@ -52,6 +52,7 @@ import { JanelaAgendamentoService } from '../../services/janela-agendamento.serv
 import { JanelaDisponibilidadeRealtimeService } from '../../services/janela-disponibilidade-realtime.service';
 import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
 import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type Periodo = 'proximos' | 'hoje' | 'mes' | 'todos';
 type Situacao = 'agendado' | 'no_patio' | 'concluido' | 'cancelado';
@@ -186,7 +187,7 @@ function linhaDe(item: AgendamentoSearchItem): Linha {
 @Component({
   selector: 'app-agendar-page',
   standalone: true,
-  imports: [PlacaComponent, FormsModule, DatePipe, MatMenuModule, AgGridAngular, AgendamentoNovoModalComponent],
+  imports: [CampoBuscaComponent, PlacaComponent, FormsModule, DatePipe, MatMenuModule, AgGridAngular, AgendamentoNovoModalComponent],
   templateUrl: './agendar-page.component.html',
   styleUrls: ['./agendar-page.component.scss'],
 })

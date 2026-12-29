@@ -41,11 +41,12 @@ import {
   type ConfigCobrancaFormDialogResult
 } from './dialogs/config-cobranca-form-dialog.component';
 import { ConfigCobrancaViewRuleDialogComponent } from './dialogs/config-cobranca-view-rule-dialog.component';
+import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
 
 @Component({
   selector: 'app-faturamento-config-cobranca',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     MatButtonModule,

@@ -43,7 +43,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       height: 44px;
       border-radius: 12px;
       background: color-mix(in srgb, var(--primary, #3d8bff) 16%, transparent);
-      color: var(--primary, #3d8bff);
+      color: color-mix(in srgb, var(--primary, #3d8bff) 80%, var(--text));
     }
 
     .cab__texto {

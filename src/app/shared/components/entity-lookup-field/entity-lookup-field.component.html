@@ -6,6 +6,17 @@
   >
     <button
       type="button"
+      class="entity-lookup__action entity-lookup__action--search"
+      (click)="onAbrir($event)"
+      [disabled]="!podeAbrir"
+      [attr.aria-label]="ariaLabel()"
+      [attr.title]="podeAbrir ? 'Buscar' : 'Bloqueado'"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">{{ searchIcon() }}</span>
+    </button>
+
+    <button
+      type="button"
       class="entity-lookup__value-btn"
       (click)="onAbrir($event)"
       [disabled]="!podeAbrir"
@@ -31,16 +42,6 @@
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       }
-      <button
-        type="button"
-        class="entity-lookup__action entity-lookup__action--search"
-        (click)="onAbrir($event)"
-        [disabled]="!podeAbrir"
-        [attr.aria-label]="ariaLabel()"
-        [attr.title]="podeAbrir ? 'Buscar' : 'Bloqueado'"
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">{{ searchIcon() }}</span>
-      </button>
     </div>
   </div>
 </div>

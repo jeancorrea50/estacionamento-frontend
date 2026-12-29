@@ -258,3 +258,8 @@ button.bd-kpi:hover {
     font-size: 0.75rem;
   }
 }
+:host-context(html.theme-light) {
+  .bd-kpi--atencao .bd-kpi__valor { color: #b45309; }
+  .bd-kpi--critico .bd-kpi__valor { color: #b91c1c; }
+  .bd-kpi--ok .bd-kpi__valor { color: #15803d; }
+}

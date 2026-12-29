@@ -826,8 +826,7 @@
         </header>
 
         <div class="es-modal__toolbar">
-          <label class="es-modal__search">
-            <span class="material-symbols-outlined es-modal__search-ico" aria-hidden="true">search</span>
+          <app-campo-busca class="es-modal__search">
         <input
               class="input-control"
               type="search"
@@ -837,7 +836,7 @@
               [ngModelOptions]="{ standalone: true }"
               aria-label="Buscar veículos em aberto"
             />
-          </label>
+          </app-campo-busca>
           <button
             type="button"
             class="btn btn-secondary btn--sm"

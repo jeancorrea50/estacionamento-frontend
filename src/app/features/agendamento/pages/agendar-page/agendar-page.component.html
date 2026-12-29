@@ -65,8 +65,7 @@
         (ngSubmit)="$event.preventDefault()"
       >
         <div class="tb__main">
-          <label class="input input--search tb__busca">
-            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          <app-campo-busca class="input input--search tb__busca">
             <input
               type="search"
               name="busca"
@@ -77,7 +76,7 @@
               [ngModel]="busca()"
               (ngModelChange)="busca.set($event)"
             />
-          </label>
+          </app-campo-busca>
           <button
             type="button"
             class="icon-btn tb__only-mobile tb__filtros-btn"

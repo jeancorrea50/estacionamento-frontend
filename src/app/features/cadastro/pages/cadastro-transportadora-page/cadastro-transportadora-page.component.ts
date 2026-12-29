@@ -70,6 +70,7 @@ import {
 } from '../../../../shared/grid';
 import { GtsGridTemplateRenderer, type GtsGridTemplateContext, type GtsGridTemplateParams } from '../../../../shared/grid';
 import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 export type TransportadoraTab = 'cadastro' | 'frota' | 'motoristas';
 type ModalFrotaTab = 'veiculo' | 'motoristasVinculados';
@@ -97,7 +98,7 @@ const STATUS_CADASTRO_PILL: Record<StatusCadastroTransportadora, GtsPill> = {
 @Component({
   selector: 'app-cadastro-transportadora-page',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

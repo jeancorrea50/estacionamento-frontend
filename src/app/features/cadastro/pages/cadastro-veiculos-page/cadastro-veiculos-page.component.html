@@ -29,8 +29,7 @@
             <option value="placa">Placa</option>
           </select>
         </div>
-        <label class="est-dash-filter__search">
-          <span class="material-symbols-outlined est-dash-filter__search-ico" aria-hidden="true">search</span>
+        <app-campo-busca class="est-dash-filter__search">
           <input
             type="text"
             class="est-dash-filter__search-input"
@@ -40,7 +39,7 @@
             autocomplete="off"
             aria-label="Termo de busca"
           />
-        </label>
+        </app-campo-busca>
         <button type="button" class="est-dash-btn est-dash-btn--neutral trn-dash-btn-buscar" (click)="onBuscar()">
           <span class="material-symbols-outlined" aria-hidden="true">search</span>
           Buscar
@@ -140,13 +139,13 @@
 
   @if (showVeiculoForm) {
     <div class="modal-overlay modal-overlay--frota" role="presentation">
-      <div class="modal-content modal-content--frota" role="dialog" aria-modal="true" aria-labelledby="modal-frota-title" (click)="$event.stopPropagation()">
+      <div class="modal-content modal-content--frota modal-content--cad" role="dialog" aria-modal="true" aria-labelledby="modal-frota-title" (click)="$event.stopPropagation()">
         <div class="modal-header modal-header--frota">
           <div class="modal-header__main">
             <span class="modal-header__icon-wrap" aria-hidden="true">
               <span class="material-symbols-outlined">directions_car</span>
             </span>
-            <h2 id="modal-frota-title">{{ veiculoEditId ? 'Editar veículo' : 'Cadastrar veículo' }}</h2>
+            <h2 id="modal-frota-title">{{ veiculoSomenteLeitura ? 'Dados do veículo' : veiculoEditId ? 'Editar veículo' : 'Cadastrar veículo' }}</h2>
           </div>
           <button type="button" class="modal-close" aria-label="Fechar" (click)="fecharModalFrota()">&times;</button>
         </div>
@@ -155,8 +154,8 @@
           <button type="button" class="frota-modal-tab" [class.frota-modal-tab--active]="modalFrotaTabAtual === 'motoristasVinculados'" (click)="setModalFrotaTab('motoristasVinculados')">Motoristas vinculados <span class="required" aria-hidden="true">*</span></button>
         </div>
         <form [formGroup]="veiculoForm" novalidate>
-          <div class="modal-body modal-body--frota">
-            <div class="form-row">
+          <div class="modal-body cad-form">
+            <div class="cad-form__campo">
               <label>Transportadora <span class="required">*</span></label>
               <app-transportadora-lookup-field
                 [transportadoraId]="veiculoForm.get('transportadoraId')?.value ?? null"
@@ -168,38 +167,55 @@
                 (transportadoraIdChange)="onFormTransportadoraChange($event)"
               />
             </div>
-            <div class="frota-tab-panel" [class.frota-tab-panel--hidden]="modalFrotaTabAtual !== 'veiculo'">
-              <div class="frota-modal-grid">
-                <div class="frota-modal-grid__col">
-                  <div class="form-row">
-                    <label for="frota-placa">Placa <span class="required">*</span>
+            <div class="frota-tab-panel cad-form__painel" [class.frota-tab-panel--hidden]="modalFrotaTabAtual !== 'veiculo'">
+              <section class="cad-form__secao" aria-labelledby="veic-sec-id">
+                <h3 id="veic-sec-id" class="cad-form__titulo">
+                  <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+                  Identificação
+                </h3>
+                <div class="cad-form__grade">
+                  <div class="cad-form__campo">
+                    <label for="frota-placa">
+                      Placa <span class="required">*</span>
                       <app-placa class="frota-placa-previa" [previa]="true" [valor]="veiculoForm.get('placa')?.value" />
                     </label>
                     <input id="frota-placa" type="text" class="input-control" placeholder="Ex.: ABC-1D23" maxlength="8" formControlName="placa" appPlacaFormat (input)="formatarPlacaFrota($any($event.target).value)" (blur)="onPlacaBlur()" />
                   </div>
-                  <div class="form-row">
+                  <div class="cad-form__campo">
                     <label for="frota-marca">Marca</label>
                     <input id="frota-marca" type="text" class="input-control" formControlName="marca" />
                   </div>
-                  <div class="form-row">
-                    <label for="frota-cor">Cor</label>
-                    <input id="frota-cor" type="text" class="input-control" formControlName="cor" />
-                  </div>
-                  <div class="form-row">
-                    <label for="frota-ano-mod">Ano modelo</label>
-                    <input id="frota-ano-mod" type="number" class="input-control" formControlName="anoModelo" min="1900" max="2100" />
-                  </div>
-                </div>
-                <div class="frota-modal-grid__col">
-                  <div class="form-row">
+                  <div class="cad-form__campo">
                     <label for="frota-modelo">Modelo</label>
                     <input id="frota-modelo" type="text" class="input-control" formControlName="modelo" />
                   </div>
-                  <div class="form-row">
+                  <div class="cad-form__campo">
+                    <label class="cad-form__status">
+                      <input type="checkbox" formControlName="ativo" />
+                      Cadastro ativo
+                    </label>
+                  </div>
+                </div>
+              </section>
+              <section class="cad-form__secao" aria-labelledby="veic-sec-carac">
+                <h3 id="veic-sec-carac" class="cad-form__titulo">
+                  <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+                  Características
+                </h3>
+                <div class="cad-form__grade">
+                  <div class="cad-form__campo">
+                    <label for="frota-cor">Cor</label>
+                    <input id="frota-cor" type="text" class="input-control" formControlName="cor" maxlength="30" />
+                  </div>
+                  <div class="cad-form__campo">
                     <label for="frota-ano-fab">Ano fabricação</label>
                     <input id="frota-ano-fab" type="number" class="input-control" formControlName="anoFabricacao" min="1900" max="2100" />
                   </div>
-                  <div class="form-row">
+                  <div class="cad-form__campo">
+                    <label for="frota-ano-mod">Ano modelo</label>
+                    <input id="frota-ano-mod" type="number" class="input-control" formControlName="anoModelo" min="1900" max="2100" />
+                  </div>
+                  <div class="cad-form__campo">
                     <label for="frota-tipo-carga">Tipo de carga</label>
                     <select id="frota-tipo-carga" class="input-control input-control--select" formControlName="tipoCarga">
                       <option [ngValue]="null">Selecione</option>
@@ -208,15 +224,30 @@
                       }
                     </select>
                   </div>
-                  <div class="form-row form-row--checkbox">
-                    <label>Status</label>
-                    <label class="field__label--checkbox-inline">
-                      <input type="checkbox" formControlName="ativo" />
-                      Ativo
-                    </label>
-                  </div>
+                  <ng-container [ngTemplateOutlet]="camposDetalhe" [ngTemplateOutletContext]="{ $implicit: 'caracteristicas' }" />
                 </div>
-              </div>
+              </section>
+              <section class="cad-form__secao" aria-labelledby="veic-sec-doc">
+                <h3 id="veic-sec-doc" class="cad-form__titulo">
+                  <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                  Documento e registro
+                  @if (dataConsulta) {
+                    <small>Consulta por placa em {{ dataConsulta | date: 'dd/MM/yyyy' }}</small>
+                  }
+                </h3>
+                <div class="cad-form__grade">
+                  <ng-container [ngTemplateOutlet]="camposDetalhe" [ngTemplateOutletContext]="{ $implicit: 'documento' }" />
+                </div>
+              </section>
+              <section class="cad-form__secao" aria-labelledby="veic-sec-cap">
+                <h3 id="veic-sec-cap" class="cad-form__titulo">
+                  <span class="material-symbols-outlined" aria-hidden="true">weight</span>
+                  Capacidade
+                </h3>
+                <div class="cad-form__grade">
+                  <ng-container [ngTemplateOutlet]="camposDetalhe" [ngTemplateOutletContext]="{ $implicit: 'capacidade' }" />
+                </div>
+              </section>
             </div>
             <section class="frota-vinculos frota-tab-panel" [class.frota-tab-panel--hidden]="modalFrotaTabAtual !== 'motoristasVinculados'">
               <div class="frota-vinculos__toolbar">
@@ -253,6 +284,22 @@
       </div>
     </div>
   }
+
+  <!-- Dados opcionais do veículo (VEICULO_DETALHE_CAMPOS) de uma seção. -->
+  <ng-template #camposDetalhe let-secao>
+    @for (c of detalheCampos; track c.campo) {
+      @if (c.secao === secao) {
+        <div class="cad-form__campo" [class.cad-form__campo--largo]="c.largo" [formGroup]="detalheForm">
+          <label [attr.for]="'frota-' + c.campo">{{ c.rotulo }}</label>
+          @if (c.largo) {
+            <textarea [id]="'frota-' + c.campo" class="input-control" rows="2" [formControlName]="c.campo" [attr.maxlength]="c.max"></textarea>
+          } @else {
+            <input [id]="'frota-' + c.campo" type="text" class="input-control" autocomplete="off" [formControlName]="c.campo" [attr.maxlength]="c.max" />
+          }
+        </div>
+      }
+    }
+  </ng-template>
 
   @if (showImportarFrota) {
     <div class="modal-overlay" role="dialog" aria-modal="true">

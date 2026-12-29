@@ -25,14 +25,16 @@
     <form class="cvl-filters" (ngSubmit)="buscar()" novalidate>
       <label class="cvl-filters__field cvl-filters__field--grow">
         <span class="cvl-filters__label">Buscar</span>
-        <input
-          class="cvl-filters__input"
-          type="search"
-          name="busca"
-          [(ngModel)]="busca"
-          placeholder="E-mail, responsável, razão social ou CNPJ"
-          autocomplete="off"
-        />
+        <app-campo-busca>
+          <input
+            class="cvl-filters__input"
+            type="search"
+            name="busca"
+            [(ngModel)]="busca"
+            placeholder="E-mail, responsável, razão social ou CNPJ"
+            autocomplete="off"
+          />
+        </app-campo-busca>
       </label>
       <label class="cvl-filters__field">
         <span class="cvl-filters__label">Status</span>

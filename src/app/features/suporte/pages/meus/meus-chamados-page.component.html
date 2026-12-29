@@ -12,14 +12,16 @@
         </button>
       }
     </div>
-    <input
-      #busca
-      type="search"
-      name="busca"
-      aria-label="Buscar nos meus chamados"
-      placeholder="Buscar por número ou assunto"
-      (input)="texto.set(busca.value)"
-    />
+    <app-campo-busca>
+      <input
+        #busca
+        type="search"
+        name="busca"
+        aria-label="Buscar nos meus chamados"
+        placeholder="Buscar por número ou assunto"
+        (input)="texto.set(busca.value)"
+      />
+    </app-campo-busca>
   </div>
   @if (visiveis().length) {
     <app-lista-chamados [itens]="visiveis()" />

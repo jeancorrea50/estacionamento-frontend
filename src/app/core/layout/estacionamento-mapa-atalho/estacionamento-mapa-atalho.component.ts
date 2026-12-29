@@ -2,11 +2,12 @@ import { Component, HostListener, computed, inject, signal, viewChild } from '@a
 import { EstacionamentoService } from '../../../features/cadastro/services/estacionamento.service';
 import { BrasilMapaComponent } from '../../../shared/maps/brasil-mapa.component';
 import { ESTADOS_BRASIL, filtrarPontosMapa, type PontoMapa } from '../../../shared/maps/ponto-mapa.model';
+import { CampoBuscaComponent } from '../../../shared/ui/campo-busca/campo-busca.component';
 
 @Component({
   selector: 'app-estacionamento-mapa-atalho',
   standalone: true,
-  imports: [BrasilMapaComponent],
+  imports: [CampoBuscaComponent, BrasilMapaComponent],
   templateUrl: './estacionamento-mapa-atalho.component.html',
   styleUrl: './estacionamento-mapa-atalho.component.scss'
 })

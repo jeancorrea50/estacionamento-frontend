@@ -74,6 +74,8 @@ export class PlacaLidaDialogComponent implements OnInit {
   readonly agendado = this.p.decisao === DecisaoLeitura.EntradaAgendada;
   readonly foto = signal<string | null>(null);
   readonly buscandoFoto = signal(true);
+  /** A leitura já está gravada; a decisão não depende da foto. */
+  readonly fotoSalvando = signal(false);
   readonly cientes = signal<ReadonlySet<number>>(new Set());
   readonly faltam = computed(() => (this.tela()?.avisos.length ?? 0) - this.cientes().size);
   private suspenso = false;
@@ -191,7 +193,11 @@ export class PlacaLidaDialogComponent implements OnInit {
     this.vision
       .listarLeituras({ cameraId, placa, incluirFoto: true, numeroPagina: 1, tamanhoPagina: 5 })
       .pipe(
-        map(({ data }) => data.find((l) => l.id === leituraId)?.fotoUrl ?? null),
+        map(({ data }) => {
+          const leitura = data.find((l) => l.id === leituraId);
+          this.fotoSalvando.set(leitura?.fotoSalvando ?? false);
+          return leitura?.fotoUrl ?? null;
+        }),
         repeat({ count: FOTO_TENTATIVAS, delay: FOTO_INTERVALO_MS }),
         takeWhile((url) => !url, true),
         catchError(() => of(null)),

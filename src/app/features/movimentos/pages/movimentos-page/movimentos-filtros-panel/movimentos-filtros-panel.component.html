@@ -34,34 +34,33 @@
 
       <label class="mov-filtros__field">
         <span class="mov-filtros__label">Placa</span>
-        <input
-          type="search"
-          class="mov-filtros__input"
-          maxlength="8"
-          placeholder="ABC1D23"
-          [ngModel]="draft().placa"
-          (ngModelChange)="onPlacaChange($event)"
-          [ngModelOptions]="{ standalone: true }"
-        />
+        <app-campo-busca>
+          <input
+            type="search"
+            class="mov-filtros__input"
+            maxlength="8"
+            placeholder="ABC1D23"
+            [ngModel]="draft().placa"
+            (ngModelChange)="onPlacaChange($event)"
+            [ngModelOptions]="{ standalone: true }"
+          />
+        </app-campo-busca>
       </label>
 
       <label class="mov-filtros__field mov-filtros__field--lookup">
         <span class="mov-filtros__label">Motorista</span>
         <div class="mov-filtros__lookup">
-          <input
-            type="search"
-            class="mov-filtros__input"
-            placeholder="Buscar motorista..."
-            autocomplete="off"
-            [ngModel]="draft().motoristaLabel"
-            (ngModelChange)="onMotoristaTermo($event)"
-            [ngModelOptions]="{ standalone: true }"
-          />
-          @if (draft().motoristaId) {
-            <button type="button" class="mov-filtros__clear-ico" aria-label="Limpar motorista" (click)="limparMotorista()">
-              <span class="material-symbols-outlined" aria-hidden="true">close</span>
-            </button>
-          }
+          <app-campo-busca rotuloLimpar="Limpar motorista" (limpo)="limparMotorista()">
+            <input
+              type="search"
+              class="mov-filtros__input"
+              placeholder="Buscar motorista..."
+              autocomplete="off"
+              [ngModel]="draft().motoristaLabel"
+              (ngModelChange)="onMotoristaTermo($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </app-campo-busca>
         </div>
         @if (motoristaBuscando()) {
           <span class="mov-filtros__hint">Buscando...</span>

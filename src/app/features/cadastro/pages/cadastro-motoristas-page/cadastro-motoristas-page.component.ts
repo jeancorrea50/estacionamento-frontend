@@ -35,13 +35,14 @@ import {
   injectGtsGridTheme,
 } from '../../../../shared/grid';
 import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type MotoristaSearchField = 'geral' | 'cpf';
 
 @Component({
   selector: 'app-cadastro-motoristas-page',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,

@@ -6,13 +6,14 @@ import { StatusChamado, type ChamadoCard } from '../../../backlog/models/chamado
 import { ChamadoApiService } from '../../../backlog/services/chamado-api.service';
 import { ListaChamadosComponent } from '../../components/lista-chamados.component';
 import { SUPORTE_NOVO_ROUTE } from '../../suporte-rotas';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type Aba = 'abertos' | 'encerrados' | 'todos';
 
 @Component({
   selector: 'app-meus-chamados-page',
   standalone: true,
-  imports: [RouterLink, ListaChamadosComponent],
+  imports: [CampoBuscaComponent, RouterLink, ListaChamadosComponent],
   templateUrl: './meus-chamados-page.component.html',
   styleUrl: './meus-chamados-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

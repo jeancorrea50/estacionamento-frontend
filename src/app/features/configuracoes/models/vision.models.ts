@@ -56,6 +56,8 @@ export interface LeituraPlaca {
   /** Por que a câmera não registrou a entrada sozinha. */
   motivo?: string | null;
   temFoto: boolean;
+  /** A leitura já foi gravada e a foto ainda está subindo para a nuvem. */
+  fotoSalvando?: boolean;
   /** Endereço temporário; só vem na consulta com `incluirFoto`. */
   fotoUrl?: string | null;
 }

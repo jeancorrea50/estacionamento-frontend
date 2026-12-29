@@ -18,6 +18,7 @@ import type { ColDef, GridApi, GridReadyEvent, IRowNode, SelectionChangedEvent }
 import { finalize } from 'rxjs/operators';
 
 import type { ApiError } from '../../../../../core/api/models';
+import { AuthService } from '../../../../../core/services/auth.service';
 import { ThemeService } from '../../../../../core/services/theme.service';
 import {
   GTS_GRID_SERVER_COL_DEF,
@@ -31,6 +32,7 @@ import {
 import { CabecalhoPaginaComponent } from '../../../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
 import { ModalidadeRecebimento } from '../../../models/fatura.models';
 import { toApiDateTime, toBrDate } from '../../../mappers/fatura.mapper';
+import { FaturaService } from '../../../services/fatura.service';
 import { PagamentoService } from '../../../services/pagamento.service';
 import { FaturaConfirmDialogComponent } from '../faturas/dialogs/fatura-confirm-dialog.component';
 import { FaturamentoDataPickerPanelDirective } from '../shared/faturamento-data-picker-panel.directive';
@@ -45,6 +47,7 @@ import type {
   RecebimentoPeriodoGranularidade,
   RecebimentoResumo
 } from './faturamento-recebimentos.types';
+import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
 
 interface PeriodoGranularidadeOpcao {
   id: RecebimentoPeriodoGranularidade;
@@ -61,7 +64,7 @@ interface RecCalendarioCelula {
 @Component({
   selector: 'app-faturamento-recebimentos',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     MatButtonModule,
@@ -84,6 +87,8 @@ export class FaturamentoRecebimentosComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly themeService = inject(ThemeService);
   private readonly api = inject(PagamentoService);
+  private readonly faturas = inject(FaturaService);
+  private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
 
   readonly items = signal<RecebimentoListaItem[]>([]);
@@ -264,6 +269,15 @@ export class FaturamentoRecebimentosComponent implements OnInit {
           variant: 'danger',
           overflow: true,
           run: (r) => this.estornarPagamento(r)
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir cobrança',
+          variant: 'danger',
+          overflow: true,
+          hidden: () => !this.auth.isAdmin(),
+          run: (r) => this.excluirCobranca(r)
         }
       ]
     })
@@ -724,6 +738,41 @@ export class FaturamentoRecebimentosComponent implements OnInit {
             this.recarregarSeConflito(err);
           }
         });
+    });
+  }
+
+  /** Apaga a fatura sem pagamento; a API devolve o movimento para "não faturado". */
+  excluirCobranca(row: RecebimentoListaItem): void {
+    if (row.valorRecebido > 0 || row.dataPagamento) {
+      this.snack.open('Estorne o pagamento antes de excluir a cobrança.', 'Fechar', { duration: 4500 });
+      return;
+    }
+    const ref = this.dialog.open(FaturaConfirmDialogComponent, {
+      width: '420px',
+      panelClass: 'cfg-form-dialog-panel',
+      data: {
+        titulo: 'Excluir cobrança',
+        mensagem:
+          `Excluir a cobrança ${row.id}? Não dá para desfazer. A entrada e a saída continuam em Movimentações ` +
+          'e podem ser cobradas de novo; para tirar tudo, exclua o movimento por lá.',
+        confirmLabel: 'Excluir'
+      }
+    });
+    ref.afterClosed().subscribe((ok) => {
+      if (!ok) return;
+      this.loading.set(true);
+      this.faturas.excluir(row.faturaId, row.rowVersion).subscribe({
+        next: () => {
+          this.loading.set(false);
+          this.snack.open('Cobrança excluída.', 'Fechar', { duration: 3500 });
+          this.carregarLista();
+        },
+        error: (err) => {
+          this.loading.set(false);
+          this.snack.open(this.mensagemErro(err, 'Falha ao excluir a cobrança.'), 'Fechar', { duration: 5500 });
+          this.recarregarSeConflito(err);
+        }
+      });
     });
   }
 

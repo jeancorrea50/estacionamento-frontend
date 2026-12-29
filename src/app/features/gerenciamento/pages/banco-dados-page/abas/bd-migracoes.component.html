@@ -12,13 +12,15 @@
       </label>
       <label class="bd-campo bd-campo--inline">
         <span class="sr-only">Buscar</span>
-        <input
-          type="search"
-          placeholder="Buscar banco, host..."
-          [ngModel]="filtroTexto()"
-          (ngModelChange)="filtroTexto.set($event)"
-          aria-label="Buscar banco"
-        />
+        <app-campo-busca>
+          <input
+            type="search"
+            placeholder="Buscar banco, host..."
+            [ngModel]="filtroTexto()"
+            (ngModelChange)="filtroTexto.set($event)"
+            aria-label="Buscar banco"
+          />
+        </app-campo-busca>
       </label>
       <label class="bd-check-inline">
         <input type="checkbox" [ngModel]="somenteProblemas()" (ngModelChange)="somenteProblemas.set($event)" />

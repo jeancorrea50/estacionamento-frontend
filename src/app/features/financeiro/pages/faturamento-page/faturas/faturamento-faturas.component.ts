@@ -46,13 +46,14 @@ import type {
   FaturaStatusLabel,
   FiltroRapidoFaturas
 } from './faturamento-faturas.types';
+import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
 
 type CampoBuscaFaturas = 'geral' | 'numero' | 'transportadora' | 'descricao';
 
 @Component({
   selector: 'app-faturamento-faturas',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     MatCardModule,

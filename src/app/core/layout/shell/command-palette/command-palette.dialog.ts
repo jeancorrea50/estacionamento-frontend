@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { MatDialogRef } from '@angular/material/dialog';
 
 import { NavService } from '../nav.service';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 export const COMMAND_PALETTE_CONFIG = {
   panelClass: 'gts-dialog-form',
@@ -33,6 +34,7 @@ interface Resultado {
  */
 @Component({
   selector: 'app-command-palette',
+  imports: [CampoBuscaComponent],
   standalone: true,
   templateUrl: './command-palette.dialog.html',
   styleUrl: './command-palette.dialog.scss',

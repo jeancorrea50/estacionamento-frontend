@@ -32,6 +32,7 @@ import {
   montarGradeCalendario,
   toIsoDate
 } from '../movimentos-filtros.util';
+import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
 
 interface LookupOption {
   id: number;
@@ -58,7 +59,7 @@ interface MesAnchor {
 @Component({
   selector: 'app-movimentos-filtros-panel',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     FaturamentoDataPickerPanelDirective,

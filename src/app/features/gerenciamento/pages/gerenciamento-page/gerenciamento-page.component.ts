@@ -54,11 +54,12 @@ import type {
   UsuarioPapelOpcao
 } from '../../../../core/api/types/usuario-api.types';
 import { ApiError } from '../../../../core/api/models';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 @Component({
   selector: 'app-gerenciamento-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, AgGridAngular, CabecalhoPaginaComponent],
+  imports: [CampoBuscaComponent, CommonModule, FormsModule, MatDialogModule, AgGridAngular, CabecalhoPaginaComponent],
   templateUrl: './gerenciamento-page.component.html',
   styleUrls: ['./gerenciamento-page.component.scss']
 })

@@ -29,8 +29,7 @@
             <option value="cpf">CPF</option>
           </select>
         </div>
-        <label class="est-dash-filter__search">
-          <span class="material-symbols-outlined est-dash-filter__search-ico" aria-hidden="true">search</span>
+        <app-campo-busca class="est-dash-filter__search">
           <input
             type="text"
             class="est-dash-filter__search-input"
@@ -40,7 +39,7 @@
             autocomplete="off"
             aria-label="Termo de busca"
           />
-        </label>
+        </app-campo-busca>
         <button type="button" class="est-dash-btn est-dash-btn--neutral trn-dash-btn-buscar" (click)="onBuscar()">
           <span class="material-symbols-outlined" aria-hidden="true">search</span>
           Buscar
@@ -140,71 +139,101 @@
 
   @if (showCondutorForm) {
     <div class="modal-overlay modal-overlay--frota" role="presentation">
-      <div class="modal-content modal-content--frota" role="dialog" aria-modal="true" aria-labelledby="modal-condutor-title" (click)="$event.stopPropagation()">
+      <div class="modal-content modal-content--frota modal-content--cad" role="dialog" aria-modal="true" aria-labelledby="modal-condutor-title" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h2 id="modal-condutor-title">{{ condutorEditId ? 'Editar motorista' : 'Novo motorista' }}</h2>
+          <div class="modal-header__main">
+            <span class="modal-header__icon-wrap" aria-hidden="true">
+              <span class="material-symbols-outlined">person</span>
+            </span>
+            <h2 id="modal-condutor-title">{{ motoristaSomenteLeitura ? 'Dados do motorista' : condutorEditId ? 'Editar motorista' : 'Novo motorista' }}</h2>
+          </div>
           <button type="button" class="modal-close" aria-label="Fechar" (click)="fecharModalCondutor()">&times;</button>
         </div>
         <form [formGroup]="motoristaForm" (ngSubmit)="salvarMotorista()">
-          <div class="modal-body modal-body--frota-compact">
-            <div class="form-row">
-              <label>Transportadora <span class="required">*</span></label>
-              <app-transportadora-lookup-field
-                [transportadoraId]="motoristaForm.get('transportadoraId')?.value ?? null"
-                [transportadoraNome]="nomeTransportadora(motoristaForm.get('transportadoraId')?.value)"
-                [disabled]="!!motoristaForm.get('transportadoraId')?.disabled"
-                placeholder="Buscar transportadora…"
-                ariaLabel="Transportadora do motorista"
-                (transportadoraNomeChange)="onTransportadoraNomeSelecionado($event)"
-                (transportadoraIdChange)="onFormTransportadoraChange($event)"
-              />
-            </div>
-            <div class="form-row">
-              <label for="cond-cpf">CPF <span class="required">*</span></label>
-              <input id="cond-cpf" type="text" class="input-control" formControlName="cpf" placeholder="000.000.000-00" maxlength="14" appCpfFormat (blur)="onCpfMotoristaBlur()" />
-              @if (motoristaCpfBuscando) {
-                <span class="field-hint">Consultando CPF no banco...</span>
-              }
-            </div>
-            @if (motoristaJaCadastradoEncontrado) {
-              <p class="modal-frota-hint" role="status">
-                @if (motoristaJaVinculadoNesta) {
-                  Motorista já cadastrado e vinculado a esta transportadora.
-                } @else if (motoristaAceitouVinculo && motoristaVinculoOutraTransportadora) {
-                  Ao salvar, o vínculo anterior será desfeito.
-                } @else if (!motoristaAceitouVinculo) {
-                  Motorista já cadastrado.
-                  <button type="button" class="link-action" (click)="reperguntarVinculoMotorista()">Confirmar vínculo</button>
+          <div class="modal-body cad-form">
+            <section class="cad-form__secao" aria-labelledby="mot-sec-id">
+              <h3 id="mot-sec-id" class="cad-form__titulo">
+                <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+                Identificação
+              </h3>
+              <div class="cad-form__grade">
+                <div class="cad-form__campo cad-form__campo--largo">
+                  <label>Transportadora <span class="required">*</span></label>
+                  <app-transportadora-lookup-field
+                    [transportadoraId]="motoristaForm.get('transportadoraId')?.value ?? null"
+                    [transportadoraNome]="nomeTransportadora(motoristaForm.get('transportadoraId')?.value)"
+                    [disabled]="!!motoristaForm.get('transportadoraId')?.disabled"
+                    placeholder="Buscar transportadora…"
+                    ariaLabel="Transportadora do motorista"
+                    (transportadoraNomeChange)="onTransportadoraNomeSelecionado($event)"
+                    (transportadoraIdChange)="onFormTransportadoraChange($event)"
+                  />
+                </div>
+                <div class="cad-form__campo">
+                  <label for="cond-cpf">CPF <span class="required">*</span></label>
+                  <input id="cond-cpf" type="text" inputmode="numeric" class="input-control" formControlName="cpf" placeholder="000.000.000-00" maxlength="14" appCpfFormat (blur)="onCpfMotoristaBlur()" />
+                  @if (motoristaCpfBuscando) {
+                    <span class="field-hint">Consultando CPF no banco...</span>
+                  }
+                </div>
+                <div class="cad-form__campo cad-form__campo--duplo">
+                  <label for="cond-nome">Nome completo <span class="required">*</span></label>
+                  <input id="cond-nome" type="text" class="input-control" formControlName="nomeCompleto" />
+                </div>
+                <div class="cad-form__campo">
+                  <label class="cad-form__status">
+                    <input type="checkbox" formControlName="ativo" />
+                    Cadastro ativo
+                  </label>
+                </div>
+                @if (motoristaJaCadastradoEncontrado) {
+                  <div class="cad-form__campo cad-form__campo--largo">
+                    <p class="modal-frota-hint" role="status">
+                      @if (motoristaJaVinculadoNesta) {
+                        Motorista já cadastrado e vinculado a esta transportadora.
+                      } @else if (motoristaAceitouVinculo && motoristaVinculoOutraTransportadora) {
+                        Ao salvar, o vínculo anterior será desfeito.
+                      } @else if (!motoristaAceitouVinculo) {
+                        Motorista já cadastrado.
+                        <button type="button" class="link-action" (click)="reperguntarVinculoMotorista()">Confirmar vínculo</button>
+                      }
+                    </p>
+                  </div>
                 }
-              </p>
-            }
-            <div class="form-row">
-              <label for="cond-nome">Nome completo <span class="required">*</span></label>
-              <input id="cond-nome" type="text" class="input-control" formControlName="nomeCompleto" />
-            </div>
-            <div class="form-row">
-              <label for="cond-email">E-mail</label>
-              <input id="cond-email" type="email" class="input-control" formControlName="email" />
-            </div>
-            <div class="form-row">
-              <label for="cond-celular">Celular</label>
-              <input id="cond-celular" type="text" class="input-control" formControlName="celular" appTelefoneFormat />
-            </div>
-            <div class="form-row">
-              <label for="cond-cnh">CNH</label>
-              <input id="cond-cnh" type="text" class="input-control" formControlName="cnh" />
-            </div>
-            <div class="form-row">
-              <label for="cond-venc">Vencimento CNH</label>
-              <input id="cond-venc" type="text" class="input-control" formControlName="vencimentoCnh" placeholder="DD/MM/AAAA" />
-            </div>
-            <div class="form-row form-row--checkbox">
-              <label>Status</label>
-              <label class="field__label--checkbox-inline">
-                <input type="checkbox" formControlName="ativo" />
-                Ativo
-              </label>
-            </div>
+              </div>
+            </section>
+            <section class="cad-form__secao" aria-labelledby="mot-sec-contato">
+              <h3 id="mot-sec-contato" class="cad-form__titulo">
+                <span class="material-symbols-outlined" aria-hidden="true">call</span>
+                Contato
+              </h3>
+              <div class="cad-form__grade">
+                <div class="cad-form__campo">
+                  <label for="cond-celular">Celular</label>
+                  <input id="cond-celular" type="text" class="input-control" formControlName="celular" appTelefoneFormat />
+                </div>
+                <div class="cad-form__campo cad-form__campo--duplo">
+                  <label for="cond-email">E-mail</label>
+                  <input id="cond-email" type="email" class="input-control" formControlName="email" />
+                </div>
+              </div>
+            </section>
+            <section class="cad-form__secao" aria-labelledby="mot-sec-cnh">
+              <h3 id="mot-sec-cnh" class="cad-form__titulo">
+                <span class="material-symbols-outlined" aria-hidden="true">id_card</span>
+                Habilitação
+              </h3>
+              <div class="cad-form__grade">
+                <div class="cad-form__campo">
+                  <label for="cond-cnh">CNH</label>
+                  <input id="cond-cnh" type="text" class="input-control" formControlName="cnh" />
+                </div>
+                <div class="cad-form__campo">
+                  <label for="cond-venc">Vencimento CNH</label>
+                  <input id="cond-venc" type="text" class="input-control" formControlName="vencimentoCnh" placeholder="DD/MM/AAAA" />
+                </div>
+              </div>
+            </section>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" (click)="fecharModalCondutor()">Fechar</button>

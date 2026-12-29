@@ -40,8 +40,8 @@
           <img [src]="l.fotoUrl" [alt]="'Foto da placa ' + l.placa" (error)="fotoFalhou(l)" />
         } @else {
           <div class="lei-semfoto">
-            <span class="material-symbols-outlined" aria-hidden="true">no_photography</span>
-            Sem foto
+            <span class="material-symbols-outlined" aria-hidden="true">{{ l.fotoSalvando ? 'cloud_upload' : 'no_photography' }}</span>
+            {{ l.fotoSalvando ? 'Salvando foto...' : 'Sem foto' }}
           </div>
         }
         <button
@@ -126,8 +126,7 @@
           }
         </select>
       </div>
-      <label class="cfg-search-bar__search">
-        <span class="material-symbols-outlined cfg-search-bar__search-ico" aria-hidden="true">search</span>
+      <app-campo-busca class="cfg-search-bar__search">
         <input
           id="leiturasPlaca"
           type="text"
@@ -143,7 +142,7 @@
           [ngModel]="campos().placa"
           (ngModelChange)="editar({ placa: $event })"
         />
-      </label>
+      </app-campo-busca>
       <button type="submit" class="cfg-search-bar__btn cfg-search-bar__btn--neutral">
         <span class="material-symbols-outlined" aria-hidden="true">search</span>
         Buscar
@@ -184,8 +183,8 @@
                     <img [src]="l.fotoUrl" alt="" loading="lazy" decoding="async" (error)="fotoFalhou(l)" />
                   } @else {
                     <span class="lei-semfoto">
-                      <span class="material-symbols-outlined" aria-hidden="true">no_photography</span>
-                      Sem foto
+                      <span class="material-symbols-outlined" aria-hidden="true">{{ l.fotoSalvando ? 'cloud_upload' : 'no_photography' }}</span>
+                      {{ l.fotoSalvando ? 'Salvando foto...' : 'Sem foto' }}
                     </span>
                   }
                 </span>

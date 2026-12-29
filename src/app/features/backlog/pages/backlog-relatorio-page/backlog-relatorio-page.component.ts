@@ -35,6 +35,7 @@ import { ChamadoApiService } from '../../services/chamado-api.service';
 import { contatoTexto } from '../../utils/contato.util';
 import { telasDoSistema } from '../../utils/telas-sistema.util';
 import { duracao } from '../../utils/tempo.util';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 /** Primeiro dia do mês até hoje, pela abertura do chamado. */
 export function filtroDoMes(hoje = new Date()): ChamadoRelatorioFiltro {
@@ -59,7 +60,7 @@ export function filtroDoMes(hoje = new Date()): ChamadoRelatorioFiltro {
 @Component({
   selector: 'app-backlog-relatorio-page',
   standalone: true,
-  imports: [AgGridAngular, CampoDataComponent, FormsModule, RouterLink],
+  imports: [CampoBuscaComponent, AgGridAngular, CampoDataComponent, FormsModule, RouterLink],
   templateUrl: './backlog-relatorio-page.component.html',
   styleUrl: './backlog-relatorio-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

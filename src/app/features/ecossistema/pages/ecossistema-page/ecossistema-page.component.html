@@ -18,14 +18,15 @@
     </div>
 
     <div class="eco-toolbar__search">
-      <span class="material-symbols-outlined" aria-hidden="true">search</span>
-      <input
-        type="search"
-        [(ngModel)]="buscaProxy"
-        (keyup.enter)="buscarECentralizar()"
-        placeholder="Buscar módulo…"
-        aria-label="Buscar módulo"
-      />
+      <app-campo-busca>
+        <input
+          type="search"
+          [(ngModel)]="buscaProxy"
+          (keyup.enter)="buscarECentralizar()"
+          placeholder="Buscar módulo…"
+          aria-label="Buscar módulo"
+        />
+      </app-campo-busca>
       <button type="button" class="eco-btn eco-btn--ghost" (click)="buscarECentralizar()">Ir</button>
     </div>
 

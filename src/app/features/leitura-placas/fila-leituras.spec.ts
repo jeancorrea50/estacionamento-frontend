@@ -55,7 +55,7 @@ describe('FilaLeituras', () => {
     expect(etapas.slice(3)).toEqual(['XYZ9999:lida', 'XYZ9999:recusada']);
   });
 
-  it('foto que não sobe não segura a próxima placa e é abandonada após três tentativas', async () => {
+  it('foto que não sobe não segura a próxima placa e é abandonada depois das tentativas', async () => {
     const envio = vi.fn().mockRejectedValue(new TypeError('CORS'));
     vi.stubGlobal('fetch', envio);
     api.registrarLeitura.mockReturnValue(of({ uploadUrl: 'https://foto' }));
@@ -65,9 +65,32 @@ describe('FilaLeituras', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(placas()).toContain('XYZ9999');
 
-    await vi.advanceTimersByTimeAsync(120_000);
+    await vi.advanceTimersByTimeAsync(40 * 60_000);
     expect(fila.pendentes()).toBe(0);
-    expect(envio).toHaveBeenCalledTimes(6);
+    expect(envio).toHaveBeenCalledTimes(20);
+  });
+
+  it('nuvem parada não segura a próxima placa e a foto sobe quando ela volta', async () => {
+    const envio = vi.fn().mockReturnValueOnce(new Promise(() => undefined));
+    vi.stubGlobal('fetch', envio);
+    api.registrarLeitura.mockReturnValue(of({ uploadUrl: 'https://foto' }));
+    fila.adicionar(1, passagem('ABC1D23'));
+    await vi.advanceTimersByTimeAsync(100);
+    fila.adicionar(1, passagem('XYZ9999'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(placas()).toEqual(['ABC1D23', 'XYZ9999']);
+    expect(fila.pendentes()).toBe(0);
+    expect(envio.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('foto que falhou uma vez é reenviada e confirmada', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new TypeError('rede')).mockResolvedValue({ ok: true }));
+    api.registrarLeitura.mockReturnValue(of({ uploadUrl: 'https://foto' }));
+    fila.adicionar(1, passagem('ABC1D23'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(api.confirmarFoto).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(api.confirmarFoto).toHaveBeenCalledTimes(1);
   });
 
   it('leitura recusada pelo servidor sai da fila', async () => {

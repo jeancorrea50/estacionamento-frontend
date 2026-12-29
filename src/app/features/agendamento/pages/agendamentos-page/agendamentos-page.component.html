@@ -57,8 +57,7 @@
           (ngSubmit)="buscarPelaBarra()"
         >
           <div class="tb__main">
-            <label class="input input--search tb__busca">
-              <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <app-campo-busca class="input input--search tb__busca">
               <input
                 type="search"
                 name="busca"
@@ -68,7 +67,7 @@
                 aria-label="Buscar por placa, motorista ou CPF"
                 [(ngModel)]="filtroBusca"
               />
-            </label>
+            </app-campo-busca>
 
             <!-- Só no celular: abre os filtros secundários -->
             <button

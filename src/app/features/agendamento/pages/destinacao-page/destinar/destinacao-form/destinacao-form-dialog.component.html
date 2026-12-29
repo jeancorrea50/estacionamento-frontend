@@ -78,33 +78,34 @@
 
           @if (!editando) {
             <div class="combo" [class.is-disabled]="avulso()">
-              <input
-                #buscaInput
-                id="dst-transp"
-                class="combo__input"
-                type="text"
-                role="combobox"
-                autocomplete="off"
-                aria-autocomplete="list"
-                aria-controls="dst-transp-list"
-                aria-describedby="dst-transp-hint"
-                [attr.aria-expanded]="comboAberto() && !avulso()"
-                [attr.aria-activedescendant]="
-                  comboAberto() && sugestoesFiltradas().length ? 'dst-opt-' + comboAtivo() : null
-                "
-                [placeholder]="
-                  avulso()
-                    ? 'Destinação avulsa — sem transportadora'
-                    : 'Adicionar transportadora (nome ou CNPJ)…'
-                "
-                [disabled]="avulso()"
-                [value]="busca()"
-                (input)="onBusca(buscaInput.value)"
-                (click)="comboAberto.set(true)"
-                (blur)="fecharComboDepois()"
-                (keydown)="onComboKeydown($event)"
-              />
-              <span class="material-symbols-outlined combo__icon" aria-hidden="true">search</span>
+              <app-campo-busca>
+                <input
+                  #buscaInput
+                  id="dst-transp"
+                  class="combo__input"
+                  type="text"
+                  role="combobox"
+                  autocomplete="off"
+                  aria-autocomplete="list"
+                  aria-controls="dst-transp-list"
+                  aria-describedby="dst-transp-hint"
+                  [attr.aria-expanded]="comboAberto() && !avulso()"
+                  [attr.aria-activedescendant]="
+                    comboAberto() && sugestoesFiltradas().length ? 'dst-opt-' + comboAtivo() : null
+                  "
+                  [placeholder]="
+                    avulso()
+                      ? 'Destinação avulsa — sem transportadora'
+                      : 'Adicionar transportadora (nome ou CNPJ)…'
+                  "
+                  [disabled]="avulso()"
+                  [value]="busca()"
+                  (input)="onBusca(buscaInput.value)"
+                  (click)="comboAberto.set(true)"
+                  (blur)="fecharComboDepois()"
+                  (keydown)="onComboKeydown($event)"
+                />
+              </app-campo-busca>
 
               @if (comboAberto() && !avulso()) {
                 <ul

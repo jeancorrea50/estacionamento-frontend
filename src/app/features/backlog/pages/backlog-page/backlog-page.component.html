@@ -32,14 +32,16 @@
   </header>
 
   <form class="bl__filtros" (ngSubmit)="recarregar()">
-    <input
-      name="texto"
-      type="search"
-      aria-label="Buscar"
-      placeholder="Buscar por número, texto, usuário ou pátio"
-      [(ngModel)]="filtro.texto"
-      (ngModelChange)="recarregar()"
-    />
+    <app-campo-busca>
+      <input
+        name="texto"
+        type="search"
+        aria-label="Buscar"
+        placeholder="Buscar por número, texto, usuário ou pátio"
+        [(ngModel)]="filtro.texto"
+        (ngModelChange)="recarregar()"
+      />
+    </app-campo-busca>
     <select name="tipo" aria-label="Tipo" [(ngModel)]="filtro.tipo" (ngModelChange)="recarregar()">
       <option [ngValue]="null">Todos os tipos</option>
       @for (t of tipos; track t.valor) {

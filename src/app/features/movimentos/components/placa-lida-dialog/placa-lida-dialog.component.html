@@ -15,7 +15,7 @@
       @if (foto(); as url) {
         <img [src]="url" [alt]="'Foto da placa ' + p.placaLida" (error)="foto.set(null)" />
       } @else {
-        <p>{{ buscandoFoto() ? 'Buscando foto...' : 'Sem foto desta leitura' }}</p>
+        <p>{{ fotoSalvando() ? 'A foto ainda está sendo salva' : buscandoFoto() ? 'Buscando foto...' : 'Sem foto desta leitura' }}</p>
       }
       <span class="pl__selo">{{ p.camera }} · {{ hora }}</span>
     </div>

@@ -967,29 +967,34 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return this.resumoMovimentoId() === id;
   }
 
+  /** O detalhe traz os nomes dentro da pessoa; a linha da lista cobre o que vier vazio. */
   nomeMotoristaDetalhe(d: EntradaSaidaOutput | null): string {
     if (!d) return '—';
-    const m = d.motorista;
-    if (Array.isArray(m)) {
-      return m[0]?.nome?.trim() || '—';
-    }
-    if (m && typeof m === 'object') {
-      const nome = (m as { nome?: string }).nome;
-      if (nome?.trim()) return nome.trim();
-    }
-    return '—';
+    const m = Array.isArray(d.motorista) ? d.motorista[0] : d.motorista;
+    return (
+      this.primeiroTexto(m?.pessoaFisica?.['nome'], m?.nome, this.registroDaLista(d.id)?.nomeMotorista) || '—'
+    );
   }
 
   nomeTransportadoraDetalhe(d: EntradaSaidaOutput | null): string {
     if (!d) return '—';
     const t = d.transportadora;
-    if (t && typeof t === 'object') {
-      const razao =
-        (t as { razaoSocial?: string }).razaoSocial ??
-        (t as { RazaoSocial?: string }).RazaoSocial;
-      if (razao?.trim()) return razao.trim();
-    }
-    return '—';
+    return (
+      this.primeiroTexto(
+        t?.pessoa?.['nomeRazaoSocial'],
+        t?.pessoa?.['nomeFantasia'],
+        t?.razaoSocial,
+        this.registroDaLista(d.id)?.nomeTransportadora
+      ) || '—'
+    );
+  }
+
+  private primeiroTexto(...valores: unknown[]): string {
+    return valores.map((v) => (typeof v === 'string' ? v.trim() : '')).find(Boolean) ?? '';
+  }
+
+  private registroDaLista(id: number): EntradaSaidaSearchOutput | undefined {
+    return this.registros().find((r) => r.id === id);
   }
 
   formatarDataHora(raw: string | null | undefined): string {
@@ -1003,7 +1008,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       const placa = (v as { placa?: string; Placa?: string }).placa ?? (v as { Placa?: string }).Placa;
       if (placa?.trim()) return this.formatarPlaca(placa);
     }
-    const search = this.registros().find((r) => r.id === d.id);
+    const search = this.registroDaLista(d.id);
     if (search) return this.formatarPlaca(search.placaVeiculo);
     return '—';
   }

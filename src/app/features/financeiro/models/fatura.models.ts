@@ -223,6 +223,7 @@ export interface FaturaInadimplenteItemOutput {
   numero: string;
   transportadoraId: number;
   transportadoraNome: string;
+  estacionamentoNome: string;
   tipoFatura: TipoFatura;
   status: StatusFatura;
   valorTotal: number;
@@ -322,6 +323,8 @@ export interface ResumoFechamentosOutput {
 export interface FaturaFechamentoItemOutput {
   transportadoraId: number;
   transportadoraNome: string;
+  estacionamentoId: number | null;
+  estacionamentoNome: string;
   configuracaoCobrancaId: number | null;
   modalidade: number | null;
   periodoInicio: string | null;

@@ -9,7 +9,7 @@ import { SessionAccessService } from '../../../../core/services/session-access.s
 import type { VisionCamera } from '../../../configuracoes/models/vision.models';
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
 import { VisionService } from '../../../configuracoes/services/vision.service';
-import { EntradaAgendadaAvisosService } from '../../services/entrada-agendada-avisos.service';
+import type { PlacaLidaDialogData } from '../placa-lida-dialog/placa-lida.util';
 import { PortariaCamerasComponent } from './portaria-cameras.component';
 
 const camera = {
@@ -26,8 +26,7 @@ const camera = {
 
 describe('PortariaCamerasComponent', () => {
   const api = { listarCameras: vi.fn() };
-  const movimentos = { entrarPeloAgendamento: vi.fn() };
-  const avisos = { confirmar: vi.fn(() => of(true)) };
+  const movimentos = { getById: vi.fn() };
   const toast = { error: vi.fn(), success: vi.fn() };
 
   async function criar(cameras: VisionCamera[] | Error) {
@@ -38,7 +37,6 @@ describe('PortariaCamerasComponent', () => {
         provideRouter([]),
         { provide: VisionService, useValue: api },
         { provide: EntradaSaidaService, useValue: movimentos },
-        { provide: EntradaAgendadaAvisosService, useValue: avisos },
         { provide: ToastService, useValue: toast },
         { provide: AuthService, useValue: { isAdmin: () => true } },
         { provide: SessionAccessService, useValue: { canAccessRoute: () => false } },
@@ -50,6 +48,12 @@ describe('PortariaCamerasComponent', () => {
     f.detectChanges();
     return f;
   }
+
+  function espiarDialogo(decisao: object | undefined) {
+    return vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(decisao) } as never);
+  }
+  const dados = (abrir: { mock: { calls: unknown[][] } }, i = 0) =>
+    (abrir.mock.calls[i][1] as { data: PlacaLidaDialogData }).data;
 
   const texto = (f: { nativeElement: HTMLElement }) => f.nativeElement.textContent ?? '';
 
@@ -162,37 +166,34 @@ describe('PortariaCamerasComponent', () => {
     };
     const comPendente = { ...camera, pendentes: [pendente] } as VisionCamera;
 
-    it('mostra os dados e o operador dá a entrada antecipada', async () => {
+    it('abre a decisão e, com a entrada dada, tira o aviso e atualiza a tela', async () => {
       const f = await criar([comPendente]);
       const entrou = vi.fn();
       f.componentInstance.entrou.subscribe(entrou);
       for (const t of ['ABC1D23', 'Maria', 'Trans Sul', '29/12/2026 às 10:00', 'Chegou antes'])
         expect(texto(f)).toContain(t);
 
-      movimentos.entrarPeloAgendamento.mockReturnValue(of(undefined));
+      const abrir = espiarDialogo({ acao: 'darEntrada' });
       f.nativeElement.querySelector('.ocr-pendentes button').click();
       f.detectChanges();
-      expect(movimentos.entrarPeloAgendamento).toHaveBeenCalledWith(9);
+      expect(dados(abrir)).toMatchObject({ caso: 'agendado', entradaSaidaId: 9, agendado: pendente });
       expect(entrou).toHaveBeenCalledOnce();
       expect(texto(f)).not.toContain('Trans Sul');
     });
 
-    it('sem confirmar os avisos, não registra e libera o botão', async () => {
+    it('decidir depois mantém o aviso na tela', async () => {
       const f = await criar([comPendente]);
-      movimentos.entrarPeloAgendamento.mockClear();
-      avisos.confirmar.mockReturnValueOnce(of(false));
-      f.componentInstance.darEntrada(pendente);
-      expect(movimentos.entrarPeloAgendamento).not.toHaveBeenCalled();
-      expect(f.componentInstance.registrandoId()).toBeNull();
+      espiarDialogo(undefined);
+      f.nativeElement.querySelector('.ocr-pendentes button').click();
+      f.detectChanges();
+      expect(texto(f)).toContain('Trans Sul');
     });
 
-    it('recusa da API mantém o aviso na tela', async () => {
+    it('perfil só de consulta não decide', async () => {
       const f = await criar([comPendente]);
-      movimentos.entrarPeloAgendamento.mockReturnValue(throwError(() => ({ message: 'Pátio cheio.' })));
-      f.componentInstance.darEntrada(pendente);
+      f.componentRef.setInput('podeDecidir', false);
       f.detectChanges();
-      expect(toast.error).toHaveBeenCalledWith('Pátio cheio.');
-      expect(texto(f)).toContain('Trans Sul');
+      expect(f.nativeElement.querySelector('.ocr-pendentes button')).toBeNull();
     });
 
     it('avisa a entrada feita pela câmera uma vez só, e não a que já existia ao abrir', async () => {
@@ -213,49 +214,93 @@ describe('PortariaCamerasComponent', () => {
   });
 
   describe('placa lida', () => {
-    const com = (id: number, situacao: number, placa = 'ABC1D23', sentido = 1) =>
-      ({ ...camera, sentido, ultimaLeitura: { id, placa, situacao, sentido, placaCadastro: null, dataHoraUtc: '2026-12-28T15:00:00' } }) as unknown as VisionCamera;
+    const com = (id: number, situacao: number, placa = 'ABC1D23', sentido = 1, extra: object = {}) =>
+      ({
+        ...camera,
+        sentido,
+        ultimaLeitura: { id, cameraId: 1, placa, situacao, sentido, placaCadastro: null, entradaSaidaId: 7, dataHoraUtc: '2026-12-28T15:00:00' },
+        ...extra,
+      }) as unknown as VisionCamera;
+    const agendado = (motivo: string | null) => ({
+      pendentes: [{ entradaSaidaId: 7, placa: 'XYZ9A88', dataHoraAgendada: '2026-12-28T12:00:00', horario: 1, motivo }],
+    });
 
-    async function abrir() {
+    async function preparar(decisao?: object) {
       const f = await criar([com(1, 1)]);
-      const abriu = vi.fn();
-      f.componentInstance.semAgendamento.subscribe(abriu);
+      const abrir = espiarDialogo(decisao);
+      const decidiu = vi.fn();
+      f.componentInstance.decidiu.subscribe(decidiu);
       const chegar = (c: VisionCamera) => {
         api.listarCameras.mockReturnValue(of([c]));
         f.componentInstance.acompanhar({ cameraId: 1, placa: c.ultimaLeitura!.placa, etapa: 'registrada' });
         f.detectChanges();
       };
-      return { f, abriu, chegar };
+      return { f, abrir, decidiu, chegar };
     }
 
-    it('mostra o passo a passo e abre a entrada de quem não tem agendamento, uma vez só', async () => {
-      const { f, abriu, chegar } = await abrir();
-      expect(abriu).not.toHaveBeenCalled(); // leitura antiga, de antes de abrir a tela
+    it('sem agendamento abre a decisão uma vez só e entrega a escolha à tela', async () => {
+      const decisao = { acao: 'registrarEntrada', placa: 'XYZ9A88' };
+      const { f, abrir, decidiu, chegar } = await preparar(decisao);
+      expect(abrir).not.toHaveBeenCalled(); // leitura antiga, de antes de abrir a tela
 
       f.componentInstance.acompanhar({ cameraId: 1, placa: 'XYZ9A88', etapa: 'lida' });
       f.detectChanges();
       expect(texto(f)).toContain('Consultando o agendamento');
 
       chegar(com(2, 1, 'XYZ9A88'));
-      expect(texto(f)).toContain('Sem agendamento');
       chegar(com(3, 1, 'XYZ9A88'));
-      expect(abriu.mock.calls).toEqual([['XYZ9A88']]);
+      expect(abrir).toHaveBeenCalledOnce();
+      expect(dados(abrir)).toMatchObject({ caso: 'semAgendamento', placa: 'XYZ9A88', leituraId: 2, veiculoCadastrado: false });
+      expect(decidiu).toHaveBeenCalledWith(decisao);
 
       // O operador pode abrir de novo quando quiser.
       f.nativeElement.querySelector('.ocr-processo button').click();
-      expect(abriu).toHaveBeenCalledTimes(2);
+      expect(abrir).toHaveBeenCalledTimes(2);
     });
 
     it.each([
-      ['agendado', 3, 1, 'Tem agendamento'],
-      ['no pátio', 4, 1, 'Já está no pátio'],
-      ['entrada automática', 6, 1, 'Entrada registrada'],
-      ['saída sem entrada', 5, 2, 'Saída sem entrada'],
-    ])('%s mostra o resultado sem abrir a entrada', async (_, situacao, sentido, titulo) => {
-      const { f, abriu, chegar } = await abrir();
-      chegar(com(2, situacao, 'XYZ9A88', sentido));
-      expect(texto(f)).toContain(titulo);
-      expect(abriu).not.toHaveBeenCalled();
+      ['agendado na entrada', 3, 1, 'agendado'],
+      ['no pátio, na saída', 4, 2, 'saida'],
+      ['sem entrada, na saída', 5, 2, 'semEntrada'],
+      ['agendado, na saída', 3, 2, 'semEntrada'],
+    ])('%s abre a decisão', async (_, situacao, sentido, caso) => {
+      const { abrir, chegar } = await preparar();
+      chegar(com(2, situacao, 'XYZ9A88', sentido, agendado(null)));
+      expect(dados(abrir)).toMatchObject({ caso, entradaSaidaId: 7 });
+    });
+
+    it('entrada automática só avisa', async () => {
+      const { f, abrir, chegar } = await preparar();
+      chegar(com(2, 6, 'XYZ9A88'));
+      expect(texto(f)).toContain('Entrada registrada');
+      expect(abrir).not.toHaveBeenCalled();
+    });
+
+    it('espera a câmera terminar a entrada automática antes de perguntar', async () => {
+      const { abrir, chegar } = await preparar();
+      chegar(com(2, 3, 'XYZ9A88', 1, { entradaAutomatica: true, ...agendado(null) }));
+      expect(abrir).not.toHaveBeenCalled();
+      chegar(com(2, 3, 'XYZ9A88', 1, { entradaAutomatica: true, ...agendado('Pátio cheio.') }));
+      expect(dados(abrir)).toMatchObject({ caso: 'agendado' });
+    });
+
+    it('já no pátio só pergunta se a permanência estiver suspensa', async () => {
+      const { abrir, chegar } = await preparar();
+      movimentos.getById.mockReturnValue(of({ id: 7, permanenciaSuspensa: false }));
+      chegar(com(2, 4, 'XYZ9A88'));
+      expect(abrir).not.toHaveBeenCalled();
+      movimentos.getById.mockReturnValue(of({ id: 7, permanenciaSuspensa: true }));
+      chegar(com(3, 4, 'XYZ9A88'));
+      expect(dados(abrir)).toMatchObject({ caso: 'suspenso' });
+    });
+
+    it('com outra janela aberta não interrompe; a placa fica no painel', async () => {
+      const { f, abrir, chegar } = await preparar();
+      f.componentRef.setInput('ocupado', true);
+      chegar(com(2, 1, 'XYZ9A88'));
+      expect(abrir).not.toHaveBeenCalled();
+      f.nativeElement.querySelector('.ocr-processo button').click();
+      expect(abrir).toHaveBeenCalledOnce();
     });
   });
 });

@@ -76,6 +76,7 @@ import { BdAtividadeComponent } from './abas/bd-atividade.component';
 import { BdBackupsComponent } from './abas/bd-backups.component';
 import { BdMigracoesComponent } from './abas/bd-migracoes.component';
 import { BdVisaoGeralComponent } from './abas/bd-visao-geral.component';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 /** Situação do estacionamento no banco do tenant (coluna "No tenant"). */
 export type TenantEstado = 'carregando' | 'ok' | 'ausente' | 'inacessivel' | 'erro';
@@ -112,7 +113,7 @@ const ABAS: ReadonlyArray<{ id: AbaBancoDados; rotulo: string }> = [
 @Component({
   selector: 'app-banco-dados-page',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,

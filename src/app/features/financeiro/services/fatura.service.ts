@@ -98,9 +98,11 @@ export class FaturaService {
     return this.http.put<unknown>(API, input).pipe(map((body) => this.mapMutationBody(body, input.id)));
   }
 
-  /** DELETE `/api/financeiro/Fatura/{id}` */
-  excluir(id: number): Observable<void> {
-    return this.http.delete<unknown>(`${API}/${id}`).pipe(map(() => undefined));
+  /** DELETE `/api/financeiro/Fatura/{id}?rowVersion=`: com a versão vista na tela, a API recusa (409) se a fatura mudou. */
+  excluir(id: number, rowVersion?: string | null): Observable<void> {
+    // Codificado à mão: base64 tem `+`, que o HttpParams não codifica.
+    const query = rowVersion ? `?rowVersion=${encodeURIComponent(rowVersion)}` : '';
+    return this.http.delete<unknown>(`${API}/${id}${query}`).pipe(map(() => undefined));
   }
 
   /**

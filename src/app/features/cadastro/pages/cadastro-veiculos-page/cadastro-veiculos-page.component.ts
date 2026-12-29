@@ -10,6 +10,7 @@ import { TransportadoraService } from '../../services/transportadora.service';
 import { MotoristaService } from '../../services/motorista.service';
 import { VeiculoDTO, VeiculoListItemDTO } from '../../models/veiculo.dto';
 import { TransportadoraListItemDTO } from '../../models/transportadora.dto';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 import { PlacaFormatDirective } from '../../directives/placa-format.directive';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -17,6 +18,7 @@ import { PermissionCacheService } from '../../../../core/services/permission-cac
 import { EstSummaryMetricComponent } from '../../components/est-summary-metric/est-summary-metric.component';
 import { ModalBuscaMotoristaComponent } from '../../../movimentos/entrada-saida/components/modal-busca-motorista/modal-busca-motorista.component';
 import { PaginatedSearchItem } from '../../../../shared/models/paginated-search.models';
+import { VEICULO_DETALHE_CAMPOS, detalheParaFormulario, montarVeiculoDetalhe } from '../../utils/veiculo-detalhe-campos';
 import { formatPlacaDisplay, normalizePlaca, placaCompleta } from '../../utils/placa-br';
 import { splitMarcaModelo } from '../../utils/marca-modelo';
 import { parseTipoCarga, TIPO_CARGA_OPCOES, tipoCargaLabel } from '../../../../shared/models/tipo-carga';
@@ -37,6 +39,8 @@ import {
 } from '../../../../shared/grid';
 import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
+import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type VeiculoSearchField = 'geral' | 'placa';
 
@@ -51,11 +55,12 @@ type MotoristaVinculoUi = {
 @Component({
   selector: 'app-cadastro-veiculos-page',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
     PlacaFormatDirective,
+    PlacaComponent,
     ModalBuscaMotoristaComponent,
     EstSummaryMetricComponent,
     AgGridAngular,
@@ -105,6 +110,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
     { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Placa',
+      cellRenderer: gtsPlacaRenderer,
       colId: 'placa',
       width: 130,
       cellClass: 'gts-grid__key',
@@ -462,7 +468,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
       anoFabricacao: [null as number | null],
       anoModelo: [null as number | null],
       tipoCarga: [null as number | null],
-      quantidadeEixos: [''],
+      detalhe: this.fb.group(Object.fromEntries(VEICULO_DETALHE_CAMPOS.map(({ campo }) => [campo, ['']]))),
       transportadoraId: [null as number | null, Validators.required],
       centroCusto: [''],
       ativo: [true],
@@ -474,6 +480,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
     this.veiculoSomenteLeitura = false;
     this.veiculoForm.enable({ emitEvent: false });
     this.veiculoEditId = null;
+    this.aplicarDetalhe();
     this.modalFrotaTab = 'veiculo';
     this.frotaMotoristaModalAberto = false;
     this.frotaMotoristaTexto = '';
@@ -492,7 +499,6 @@ export class CadastroVeiculosPageComponent implements OnInit {
       anoFabricacao: null,
       anoModelo: null,
       tipoCarga: null,
-      quantidadeEixos: '',
       transportadoraId: tidPadrao,
       centroCusto: '',
       ativo: true,
@@ -532,12 +538,44 @@ export class CadastroVeiculosPageComponent implements OnInit {
     });
   }
 
+  readonly detalheCampos = VEICULO_DETALHE_CAMPOS;
+  /** `detalhe` do veículo aberto, como veio da API. */
+  private detalheGravado: Record<string, unknown> | undefined;
+
+  get detalheForm(): FormGroup {
+    return this.veiculoForm.get('detalhe') as FormGroup;
+  }
+
+  /** Quando a consulta por placa preencheu o veículo aberto. */
+  get dataConsulta(): string | null {
+    return (this.detalheGravado?.['dataConsulta'] as string | undefined) ?? null;
+  }
+
+  private aplicarDetalhe(gravado?: Record<string, unknown>): void {
+    this.detalheGravado = gravado;
+    this.detalheForm.patchValue(detalheParaFormulario(gravado));
+    this.veiculoForm.markAsPristine();
+  }
+
+  /** Só o que o usuário mexeu; vazio limpa o que estava gravado (no ano, zero). */
+  private detalheAlterado(): Record<string, string | number> {
+    const alterados: Record<string, string | number> = {};
+    for (const { campo } of VEICULO_DETALHE_CAMPOS) {
+      const controle = this.detalheForm.get(campo);
+      if (controle?.dirty) alterados[campo] = String(controle.value ?? '').trim();
+    }
+    const ano = this.veiculoForm.get('anoModelo');
+    if (ano?.dirty) alterados['anoModelo'] = Number(ano.value) || 0;
+    return alterados;
+  }
+
   editarVeiculo(v: VeiculoListItemDTO, somenteLeitura = false): void {
     if (!somenteLeitura && !this.canAlterar) return;
     this.veiculoSomenteLeitura = somenteLeitura;
     this.veiculoForm.enable({ emitEvent: false });
     const { marca, modelo } = splitMarcaModelo(v.marcaModelo);
     this.veiculoEditId = v.id;
+    this.aplicarDetalhe();
     this.motoristasVinculadosFrota = [];
     const placaLista = formatPlacaDisplay(v.placa);
     this.veiculoForm.patchValue({
@@ -566,6 +604,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
       const parsed = this.resolveMarcaModeloForm(dto);
       const placaFinal = formatPlacaDisplay(dto.placa);
       this.veiculoEditId = dto.id ?? null;
+      this.aplicarDetalhe(dto.detalhe);
       this.veiculoForm.patchValue({
         id: dto.id,
         placa: placaFinal,
@@ -578,7 +617,6 @@ export class CadastroVeiculosPageComponent implements OnInit {
         anoFabricacao: dto.anoFabricacao ?? null,
         anoModelo: dto.anoModelo ?? null,
         tipoCarga: dto.tipoCarga ?? null,
-        quantidadeEixos: dto.quantidadeEixos != null ? String(dto.quantidadeEixos) : '',
         transportadoraId: dto.transportadoraId ?? v.transportadoraId ?? null,
         centroCusto: dto.centroCusto ?? '',
         ativo: dto.ativo ?? true,
@@ -675,6 +713,7 @@ export class CadastroVeiculosPageComponent implements OnInit {
         v.anoFabricacao != null && Number(v.anoFabricacao) > 0 ? Number(v.anoFabricacao) : undefined,
       anoModelo: v.anoModelo != null && Number(v.anoModelo) > 0 ? Number(v.anoModelo) : undefined,
       tipoCarga: tipoCarga ?? undefined,
+      detalhe: montarVeiculoDetalhe(this.detalheGravado, this.detalheAlterado()),
       ativo: v.ativo !== false,
     };
     this.salvandoVeiculo = true;

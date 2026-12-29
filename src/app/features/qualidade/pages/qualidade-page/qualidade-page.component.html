@@ -116,14 +116,16 @@
     </section>
 
     <section class="qa-filtros" aria-label="Filtros">
-      <input
-        class="input-control qa-filtros__busca"
-        type="search"
-        aria-label="Buscar por ID ou título"
-        placeholder="Buscar ID ou título…"
-        [ngModel]="filtroTexto()"
-        (ngModelChange)="filtroTexto.set($event)"
-      />
+      <app-campo-busca class="qa-filtros__busca">
+        <input
+          class="input-control qa-filtros__busca"
+          type="search"
+          aria-label="Buscar por ID ou título"
+          placeholder="Buscar ID ou título…"
+          [ngModel]="filtroTexto()"
+          (ngModelChange)="filtroTexto.set($event)"
+        />
+      </app-campo-busca>
       <select
         class="input-control"
         aria-label="Módulo"

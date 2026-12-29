@@ -1,105 +1,175 @@
+<app-cabecalho-pagina
+  titulo="Câmeras"
+  descricao="Cadastro e ajustes das câmeras. O acompanhamento fica em Entrada e saída."
+  icone="videocam"
+>
+  @if (!carregando()) {
+    <button type="button" class="btn btn--primary" (click)="adicionar()">
+      <span class="material-symbols-outlined" aria-hidden="true">add</span>Adicionar câmera
+    </button>
+  }
+</app-cabecalho-pagina>
+
 @if (carregando()) {
-  <p class="cam-status" role="status">Carregando câmeras...</p>
+  <p class="cfg-status" role="status">Carregando câmeras...</p>
 } @else {
   @if (erro()) {
-    <p class="cam-aviso" role="alert">{{ erro() }}</p>
+    <p class="cfg-aviso" role="alert">{{ erro() }}</p>
   }
-
-  <section class="cam-card" aria-labelledby="camAparelho">
-    <div class="cam-card__head">
-      <h2 id="camAparelho" class="cam-card__title">Usar a câmera deste aparelho</h2>
-      @if (!usandoAparelho()) {
-        <button type="button" class="btn btn--primary" (click)="usandoAparelho.set(true)">Usar esta câmera</button>
-      }
-    </div>
-    <p class="cam-card__sub">
-      Serve para a câmera do celular ou a webcam do computador, sem instalar nada. A leitura funciona enquanto a tela
-      Entrada e saída estiver aberta neste aparelho.
-    </p>
-    @if (usandoAparelho()) {
-      <app-nova-camera-aparelho (pronta)="abrirPortaria()" (cancelada)="usandoAparelho.set(false)" />
-    }
-  </section>
-
-  <section class="cam-card" aria-labelledby="camAgentes">
-    <h2 id="camAgentes" class="cam-card__title">Computadores que leem as placas</h2>
-    <p class="cam-card__sub">
-      Para câmeras IP e leitura o dia todo. Roda em um computador do estacionamento, na mesma rede das câmeras. Adicione
-      o computador e copie o comando de instalação.
-    </p>
-
-    @if (chaveNova(); as a) {
-      <div class="cam-chave">
-        <strong>Instalar em "{{ a.descricao }}"</strong>
-        <ol>
-          <li>No computador da portaria, com Windows, abra o PowerShell pelo menu Iniciar.</li>
-          <li>Copie o comando, cole no PowerShell e tecle Enter.</li>
-          <li>Confirme a permissão do Windows e aguarde. O computador aparece aqui como Online.</li>
-        </ol>
-        <code>{{ comandoInstalacao(a) }}</code>
-        <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(comandoInstalacao(a))">
-          Copiar comando
+  <div class="cam" [class.cam--painel]="painel() !== null">
+    <section class="cfg-card">
+      <div class="cfg-abas" role="tablist" aria-label="Câmeras e computadores">
+        <button type="button" role="tab" [attr.aria-selected]="aba() === 'cameras'" (click)="aba.set('cameras')">
+          <span class="material-symbols-outlined" aria-hidden="true">videocam</span>Câmeras ({{ cameras().length }})
         </button>
-        <p>Copie agora: o comando contém a chave deste computador e não aparece de novo. Não o compartilhe.</p>
-        <button type="button" class="btn btn--primary btn--sm" (click)="chaveNova.set(null)">Já copiei</button>
+        <button type="button" role="tab" [attr.aria-selected]="aba() === 'computadores'" (click)="aba.set('computadores')">
+          <span class="material-symbols-outlined" aria-hidden="true">computer</span>Computadores ({{ agentes().length }})
+        </button>
       </div>
-    }
 
-    <ul class="cam-lista">
-      @for (a of agentes(); track a.id) {
-        <li>
-          <div class="cam-lista__dados">
-            <strong>{{ a.descricao }}</strong>
-            <span [class.cam-ok]="a.online">
-              {{ a.online ? 'Online' : a.ultimoContatoUtc ? 'Offline' : 'Aguardando instalação' }}
-            </span>
-            @if (a.filaPendente) {
-              <span>{{ a.filaPendente }} leituras aguardando envio</span>
+      @if (aba() === 'cameras') {
+        <ul class="cam-itens">
+          @for (c of cameras(); track c.id) {
+            @let st = estadoCamera(c);
+            <li>
+              <button
+                type="button"
+                class="cam-item"
+                [class.cam-item--atual]="editandoId() === c.id"
+                [attr.aria-label]="'Editar câmera ' + c.descricao"
+                (click)="editar(c)"
+              >
+                <span class="cam-item__icone material-symbols-outlined" aria-hidden="true">{{ icone(c) }}</span>
+                <span class="cam-item__dados">
+                  <strong>{{ c.descricao }}</strong>
+                  <span>{{ origem(c) }}</span>
+                  <span class="cam-item__selos">
+                    <span class="cfg-selo cfg-selo--info">{{ sentido(c.sentido) }}</span>
+                    @if (c.entradaAutomatica) {
+                      <span class="cfg-selo cfg-selo--ok">Liberação automática</span>
+                    }
+                  </span>
+                </span>
+                <span class="cfg-selo" [class]="'cfg-selo--' + st.tom" [title]="st.detalhe">{{ st.texto }}</span>
+                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="cam-vazio">Nenhuma câmera cadastrada. Use o botão Adicionar câmera.</li>
+          }
+        </ul>
+      } @else {
+        <div class="cam-pcs">
+          <p class="cfg-status">
+            Leem câmeras de rede e USB o dia todo. Adicione o computador e copie o comando de instalação.
+          </p>
+          @if (chaveNova(); as a) {
+            <div class="cam-chave">
+              <strong>Instalar em "{{ a.descricao }}"</strong>
+              <ol>
+                <li>No computador da portaria, com Windows, abra o PowerShell pelo menu Iniciar.</li>
+                <li>Copie o comando, cole no PowerShell e tecle Enter.</li>
+                <li>Confirme a permissão do Windows e aguarde. O computador aparece aqui como Online.</li>
+              </ol>
+              <code>{{ comandoInstalacao(a) }}</code>
+              <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(comandoInstalacao(a))">
+                Copiar comando
+              </button>
+              <p>Copie agora: o comando contém a chave deste computador e não aparece de novo. Não o compartilhe.</p>
+              <button type="button" class="btn btn--primary btn--sm" (click)="chaveNova.set(null)">Já copiei</button>
+            </div>
+          }
+
+          <ul class="cam-lista cam-lista--pcs">
+            @for (a of agentes(); track a.id) {
+              <li>
+                <div class="cam-lista__dados">
+                  <strong>{{ a.descricao }}</strong>
+                  <span [class.cam-ok]="a.online">
+                    {{ a.online ? 'Online' : a.ultimoContatoUtc ? 'Offline' : 'Aguardando instalação' }}
+                  </span>
+                  @if (a.filaPendente) {
+                    <span>{{ a.filaPendente }} leituras aguardando envio</span>
+                  }
+                </div>
+                <div class="cam-lista__acoes">
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="gerarChave(a)">Gerar chave nova</button>
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="removerAgente(a)">Remover</button>
+                </div>
+              </li>
+            } @empty {
+              <li class="cam-status">Nenhum computador adicionado.</li>
             }
-          </div>
-          <div class="cam-lista__acoes">
-            <button type="button" class="btn btn--secondary btn--sm" (click)="gerarChave(a)">Gerar chave nova</button>
-            <button type="button" class="btn btn--secondary btn--sm" (click)="removerAgente(a)">Remover</button>
-          </div>
-        </li>
-      } @empty {
-        <li class="cam-status">Nenhum computador adicionado.</li>
+          </ul>
+
+          <form class="cam-novo" [formGroup]="agenteForm" (ngSubmit)="adicionarAgente()">
+            <label class="cam-campo">
+              <span>Nome do computador</span>
+              <input class="input-control" formControlName="descricao" maxlength="100" placeholder="Ex.: PC da portaria" />
+            </label>
+            <button type="submit" class="btn btn--primary" [disabled]="agenteForm.invalid || salvando()">
+              Adicionar computador
+            </button>
+          </form>
+        </div>
       }
-    </ul>
+    </section>
 
-    <form class="cam-novo" [formGroup]="agenteForm" (ngSubmit)="adicionarAgente()">
-      <label class="cam-campo">
-        <span>Nome do computador</span>
-        <input class="input-control" formControlName="descricao" maxlength="100" placeholder="Ex.: PC da portaria" />
-      </label>
-      <button type="submit" class="btn btn--primary" [disabled]="agenteForm.invalid || salvando()">
-        Adicionar computador
-      </button>
-    </form>
-  </section>
+    @if (painel(); as modo) {
+      <aside #painelLateral class="cfg-card cam-painel" aria-labelledby="camPainelTitulo" tabindex="-1">
+        <header>
+          <h2 id="camPainelTitulo">{{ modo === 'editar' ? 'Editar câmera' : 'Adicionar câmera' }}</h2>
+          <button type="button" class="cam-painel__fechar" aria-label="Fechar" (click)="fecharPainel()">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </header>
 
-  <section class="cam-card" aria-labelledby="camCameras">
-    <div class="cam-card__head">
-      <h2 id="camCameras" class="cam-card__title">Câmeras</h2>
-      @if (agentes().length && editandoId() === null) {
-        <button type="button" class="btn btn--primary" (click)="novaCamera()">Adicionar câmera</button>
-      }
-    </div>
-
-    @if (editandoId() !== null) {
+        @if (modo === 'escolher') {
+          <button type="button" class="cam-tipo" (click)="painel.set('aparelho')">
+            <span class="material-symbols-outlined" aria-hidden="true">tablet_android</span>
+            <span class="cfg-linha__texto">
+              <strong>Câmera deste aparelho</strong>
+              <span>Celular, tablet ou webcam, sem instalar nada. Lê enquanto Entrada e saída estiver aberta aqui.</span>
+            </span>
+          </button>
+          <button type="button" class="cam-tipo" (click)="novaCamera()">
+            <span class="material-symbols-outlined" aria-hidden="true">videocam</span>
+            <span class="cfg-linha__texto">
+              <strong>Câmera de rede ou USB</strong>
+              <span>Lida o dia todo por um computador do estacionamento.</span>
+            </span>
+          </button>
+        } @else if (modo === 'aparelho') {
+          <app-nova-camera-aparelho (pronta)="abrirPortaria()" (cancelada)="fecharPainel()" />
+        } @else if (vinculandoId() && editando(); as c) {
+          <app-nova-camera-aparelho [camera]="c" (pronta)="abrirPortaria()" (cancelada)="vinculandoId.set(null)" />
+        } @else {
       <form class="cam-form" [formGroup]="form" (ngSubmit)="salvar()">
         <label class="cam-campo">
           <span>Nome</span>
           <input
-            class="input-control"
+            class="input-control cam-nome"
             formControlName="descricao"
             maxlength="100"
-            placeholder="Ex.: Entrada principal"
+            placeholder="ex.: entrada principal"
           />
           @if (form.controls.descricao.touched && form.controls.descricao.invalid) {
             <small class="cam-erro">Informe o nome.</small>
+          } @else {
+            <small>Gravado em minúsculas. Nome repetido recebe _1, _2...</small>
           }
         </label>
+        <div class="cam-campo" role="radiogroup" aria-label="Sentido">
+          <span>Sentido</span>
+          <div class="cam-sentido">
+            @for (s of sentidos; track s) {
+              <label>
+                <input type="radio" formControlName="sentido" [value]="s" />
+                <span>{{ sentido(s) }}</span>
+              </label>
+            }
+          </div>
+        </div>
         @if (!editandoNavegador()) {
           <label class="cam-campo">
             <span>Computador</span>
@@ -110,13 +180,6 @@
             </select>
           </label>
         }
-        <label class="cam-campo">
-          <span>Sentido</span>
-          <select class="input-control" formControlName="sentido">
-            <option [ngValue]="Sentido.Entrada">Entrada</option>
-            <option [ngValue]="Sentido.Saida">Saída</option>
-          </select>
-        </label>
         @if (!editandoNavegador()) {
           <label class="cam-campo">
             <span>Tipo</span>
@@ -164,6 +227,25 @@
           </label>
         }
 
+
+        <div>
+          <label class="cfg-linha">
+            <span class="cfg-linha__texto"><strong>Ler placas</strong><span>Liga ou desliga a leitura.</span></span>
+            <input type="checkbox" role="switch" class="cfg-chave" formControlName="ocrAtivo" />
+          </label>
+          @if (form.controls.sentido.value !== Sentido.Saida) {
+            <label class="cfg-linha">
+              <span class="cfg-linha__texto">
+                <strong>Liberação automática via câmera</strong>
+                <span>Registra a entrada conforme Parâmetros → Entrada e saída. A saída é sempre do operador.</span>
+              </span>
+              <input type="checkbox" role="switch" class="cfg-chave" formControlName="entradaAutomatica" />
+            </label>
+          }
+        </div>
+
+        <details class="cam-avancado">
+          <summary>Ajustes avançados <small>Confiança mínima e área da pista.</small></summary>
         <label class="cam-campo">
           <span>Confiança mínima (%)</span>
           <input class="input-control" type="number" min="50" max="100" formControlName="confiancaMinima" />
@@ -171,20 +253,6 @@
             <small class="cam-erro">Use de 50 a 100.</small>
           }
         </label>
-        <label class="cam-marcar">
-          <input type="checkbox" formControlName="ocrAtivo" />
-          Ler placas nesta câmera
-        </label>
-        @if (form.controls.sentido.value === Sentido.Entrada) {
-          <div class="cam-campo cam-campo--larga">
-            <label class="cam-marcar">
-              <input type="checkbox" formControlName="entradaAutomatica" />
-              Registrar a entrada sozinha quando o veículo está agendado para o horário
-            </label>
-            <small>Fora do horário, a tela Entrada e saída mostra o agendamento e o operador decide.</small>
-          </div>
-        }
-
         <fieldset class="cam-area cam-campo--larga">
           <legend>Área da pista (% da imagem, opcional)</legend>
           <p>Limita a leitura a uma parte da imagem, para ignorar a rua ou carros estacionados.</p>
@@ -206,62 +274,25 @@
           </div>
         </fieldset>
 
-        <div class="cam-form__acoes cam-campo--larga">
-          <button type="button" class="btn btn--secondary" (click)="editandoId.set(null)">Cancelar</button>
+        </details>
+
+        @if (editando(); as c) {
+          @if (emOutroAparelho(c)) {
+            <button type="button" class="btn btn--secondary" (click)="vinculandoId.set(c.id)">Ler neste aparelho</button>
+          }
+        }
+        <div class="cam-form__acoes">
+          @if (editando(); as c) {
+            <button type="button" class="btn btn--secondary cam-remover" (click)="removerCamera(c)">Remover</button>
+          }
+          <button type="button" class="btn btn--secondary" (click)="fecharPainel()">Cancelar</button>
           <button type="submit" class="btn btn--primary" [disabled]="salvando()">
-            {{ salvando() ? 'Salvando...' : 'Salvar câmera' }}
+            {{ salvando() ? 'Salvando...' : 'Salvar' }}
           </button>
         </div>
       </form>
+        }
+      </aside>
     }
-
-    <ul class="cam-lista">
-      @for (c of cameras(); track c.id) {
-        <li>
-          <div class="cam-lista__dados">
-            <strong>{{ c.descricao }}</strong>
-            <span>{{ c.sentido === Sentido.Entrada ? 'Entrada' : 'Saída' }} · {{ c.agenteDescricao }}</span>
-            @let st = estadoCamera(c);
-            <span [class.cam-ok]="st.tom === 'ok'" [title]="st.detalhe">{{ st.texto }}</span>
-          </div>
-          <div class="cam-lista__acoes">
-            <label class="cam-marcar cam-marcar--lista">
-              <input
-                type="checkbox"
-                role="switch"
-                [attr.aria-label]="'Ler placas: ' + c.descricao"
-                [checked]="c.ocrAtivo"
-                [disabled]="alternando() === c.id"
-                (click)="$event.preventDefault(); alternarOcr(c)"
-              />
-              Ler placas
-            </label>
-            @if (emOutroAparelho(c)) {
-              <button type="button" class="btn btn--secondary btn--sm" (click)="vinculandoId.set(c.id)">
-                Ler neste aparelho
-              </button>
-            }
-            <button type="button" class="btn btn--secondary btn--sm" (click)="editar(c)">Editar</button>
-            <button type="button" class="btn btn--secondary btn--sm" (click)="removerCamera(c)">Remover</button>
-          </div>
-          @if (vinculandoId() === c.id) {
-            <app-nova-camera-aparelho
-              class="cam-lista__vinculo"
-              [camera]="c"
-              (pronta)="abrirPortaria()"
-              (cancelada)="vinculandoId.set(null)"
-            />
-          }
-        </li>
-      } @empty {
-        <li class="cam-status">
-          {{
-            agentes().length
-              ? 'Nenhuma câmera cadastrada.'
-              : 'Use a câmera deste aparelho ou adicione um computador para cadastrar câmeras.'
-          }}
-        </li>
-      }
-    </ul>
-  </section>
+  </div>
 }

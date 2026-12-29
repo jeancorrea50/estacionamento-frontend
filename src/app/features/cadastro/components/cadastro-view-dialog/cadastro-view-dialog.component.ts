@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 
 export interface CadastroViewLinha {
   label: string;
@@ -16,7 +17,7 @@ export interface CadastroViewDialogData {
 @Component({
   selector: 'app-cadastro-view-dialog',
   standalone: true,
-  imports: [MatDialogModule],
+  imports: [PlacaComponent, MatDialogModule],
   template: `
     <div class="trn-view">
       <header class="trn-view__header">
@@ -27,7 +28,13 @@ export interface CadastroViewDialogData {
           @for (linha of data.linhas; track linha.label) {
             <div class="trn-view__row">
               <dt>{{ linha.label }}</dt>
-              <dd>{{ linha.valor || '—' }}</dd>
+              <dd>
+                @if (linha.label === 'Placa') {
+                  <app-placa [valor]="linha.valor" />
+                } @else {
+                  {{ linha.valor || '—' }}
+                }
+              </dd>
             </div>
           }
         </dl>
@@ -59,6 +66,17 @@ export interface CadastroViewDialogData {
         display: block;
         color: var(--trn-view-text);
         background: var(--trn-view-surface);
+      }
+      :host-context(html.theme-light) {
+        --trn-view-surface: var(--color-bg-card, #ffffff);
+        --trn-view-border: var(--color-border, #e5e7eb);
+        --trn-view-text: var(--color-text-primary, #111827);
+        --trn-view-label: var(--color-text-secondary, #6b7280);
+        --trn-view-value: var(--color-text-primary, #111827);
+        --trn-view-primary: var(--color-primary, #2563eb);
+        --trn-view-primary-hover: var(--color-primary-hover, #1d4ed8);
+        --trn-view-secondary-bg: var(--color-bg-section, #f3f4f6);
+        --trn-view-secondary-text: var(--color-text-primary, #111827);
       }
       .trn-view__header { padding: 18px 20px 0; }
       .trn-view__title { margin: 0; font-size: 1.05rem; font-weight: 650; }

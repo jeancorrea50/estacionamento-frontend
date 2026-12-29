@@ -242,7 +242,7 @@
                         <ul>
                           @for (a of agendamentosDetalhe(); track a.id) {
                             <li>
-                              <strong>{{ a.placaVeiculo || '—' }}</strong>
+                              <app-placa [valor]="a.placaVeiculo" />
                               <span class="dcal__agendamentos-nome">{{ a.nomeMotorista || '—' }}</span>
                               <span>{{ a.dataHoraEntrada | date: 'HH:mm' }}</span>
                             </li>

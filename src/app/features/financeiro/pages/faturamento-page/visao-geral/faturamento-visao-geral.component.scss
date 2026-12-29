@@ -963,3 +963,19 @@ html.theme-dark .visao-geral__title {
 html.theme-dark .visao-geral__subtitle {
   color: var(--fat-card-muted, var(--muted));
 }
+:host-context(html.theme-light) {
+  .visao-resumo__metric-ico--ok,
+  .visao-resumo__metric-value--ok,
+  .visao-resumo__footer-value {
+    color: #047857;
+  }
+
+  .visao-resumo__metric-ico--info {
+    color: #2563eb;
+  }
+
+  .visao-resumo__metric-ico--danger,
+  .visao-resumo__metric-value--danger {
+    color: #b91c1c;
+  }
+}

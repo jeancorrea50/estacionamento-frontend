@@ -5,14 +5,16 @@
     </div>
     <div class="page-header__row page-header__row--2">
       <div class="page-header__actions">
-        <input
-          type="text"
-          class="search-input input-control"
-          placeholder="Pesquisar"
-          [ngModel]="toolbar.searchTerm()"
-          (ngModelChange)="toolbar.setSearchTerm($event)"
-          (keyup.enter)="onBuscar()"
-        />
+        <app-campo-busca>
+          <input
+            type="text"
+            class="search-input input-control"
+            placeholder="Pesquisar"
+            [ngModel]="toolbar.searchTerm()"
+            (ngModelChange)="toolbar.setSearchTerm($event)"
+            (keyup.enter)="onBuscar()"
+          />
+        </app-campo-busca>
         <button type="button" class="btn btn-secondary" (click)="onBuscar()">
           Buscar
         </button>

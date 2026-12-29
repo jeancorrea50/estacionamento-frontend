@@ -19,6 +19,8 @@ import { formatPlacaDisplay, normalizePlaca, placaCompleta } from '../../cadastr
 import { formatCpf } from '../../cadastro/directives/cpf-format.directive';
 import { formatCnpj } from '../../cadastro/directives/cnpj-format.directive';
 import { formatTelefone } from '../../cadastro/directives/telefone-format.directive';
+import { PlacaComponent } from '../../../shared/ui/placa/placa.component';
+import { desenharPlaca } from '../../../shared/ui/placa/placa.util';
 import { PlacaFormatDirective } from '../../cadastro/directives/placa-format.directive';
 import { EntradaSaidaService } from './entrada-saida.service';
 import { EntradaSaidaOutput } from '../models/entrada-saida.models';
@@ -55,6 +57,7 @@ import { CampoDataComponent } from '../../../shared/ui/campo-data/campo-data.com
     CampoDataComponent,
     CommonModule,
     ReactiveFormsModule,
+    PlacaComponent,
     PlacaFormatDirective,
     ModalBuscaMotoristaComponent,
     ModalBuscaTransportadoraComponent,
@@ -88,6 +91,12 @@ export class EntradaSaidaFormComponent implements OnInit {
   carregandoRegistro = false;
   salvando = false;
   consultandoPlaca = false;
+
+  /** Placa completa digitada, para mostrar o desenho ao lado do campo. */
+  get placaDigitada(): string | null {
+    const placa = String(this.form.controls.placaVeiculo.value ?? '');
+    return desenharPlaca(placa).modelo === 'outra' ? null : placa;
+  }
   placaSemRegistro = false;
   /** Campos exibidos bloqueados após GET por placa (somente vínculo automático). */
   readonlyPorAutofill = false;
@@ -526,6 +535,8 @@ export class EntradaSaidaFormComponent implements OnInit {
     this.transportadoraTexto = labels.transportadoraTexto;
     this.veiculoTexto = labels.veiculoTexto;
     const placaFmt = formatPlacaDisplay(normalizePlaca(labels.veiculoTexto));
+    // Entrada registrada só com a placa: editar não pode passar a exigir o motorista.
+    if (!item.motoristaId) this.form.controls.motoristaId.clearValidators();
     this.form.patchValue({
       id: item.id,
       placaVeiculo: placaFmt,

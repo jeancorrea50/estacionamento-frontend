@@ -19,6 +19,7 @@ import {
   TipoFonteCamera,
   type VisionCamera,
 } from '../configuracoes/models/vision.models';
+import { avisoNomeRepetido } from '../configuracoes/models/camera-nome.util';
 import { VisionService } from '../configuracoes/services/vision.service';
 import {
   abrirCamera,
@@ -114,7 +115,9 @@ export class NovaCameraAparelhoComponent implements OnDestroy {
       })
       .pipe(finalize(() => this.salvando.set(false)))
       .subscribe({
-        next: () => {
+        next: (salva) => {
+          const aviso = atual ? null : avisoNomeRepetido(v.descricao, salva?.descricao);
+          if (aviso) this.toast.show(aviso);
           vincularCamera(identificador, this.dispositivo());
           // Solta a câmera antes de o leitor abri-la: alguns celulares não aceitam duas aberturas.
           pararCamera(this.stream);

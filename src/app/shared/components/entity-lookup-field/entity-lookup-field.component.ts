@@ -3,7 +3,7 @@ import { Component, input, output } from '@angular/core';
 
 /**
  * Campo visual padrão de busca/seleção de entidade.
- * X interno (limpar) à esquerda da lupa (abrir busca). Wrappers de domínio
+ * Lupa (abrir busca) à esquerda e X (limpar) à direita, como em `app-campo-busca`. Wrappers de domínio
  * (transportadora, motorista, responsável…) só mapeiam id/nome + modal.
  */
 @Component({

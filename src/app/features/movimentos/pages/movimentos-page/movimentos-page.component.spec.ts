@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { FaturaService } from '../../../financeiro/services/fatura.service';
 import { signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -17,6 +18,7 @@ import { MovimentoService } from '../../entrada-saida/movimento.service';
 import { EntradaSaidaStatus } from '../../models/entrada-saida.models';
 import type { DecisaoPlaca } from '../../components/placa-lida-dialog/placa-lida.util';
 import { MovimentosPageComponent } from './movimentos-page.component';
+import { ParametrosEntradaService } from '../../../configuracoes/services/parametros-entrada.service';
 
 describe('MovimentosPageComponent', () => {
   const entradaSaidaServiceMock = {
@@ -91,6 +93,7 @@ describe('MovimentosPageComponent', () => {
       })
     ),
   };
+  const parametrosMock = { obter: vi.fn().mockReturnValue(of({ dadosObrigatoriosEntrada: 1 })) };
   const estacionamentoServiceMock = {
     obterPorId: vi.fn().mockReturnValue(of(null)),
   };
@@ -110,6 +113,7 @@ describe('MovimentosPageComponent', () => {
         { provide: SignalrDashboardService, useValue: signalrDashboardServiceMock },
         { provide: EstacionamentoConfiguracaoService, useValue: estacionamentoConfigMock },
         { provide: EstacionamentoService, useValue: estacionamentoServiceMock },
+        { provide: ParametrosEntradaService, useValue: parametrosMock },
         { provide: ActivatedRoute, useValue: { parent: {}, snapshot: { data: {} } } }
       ]
     }).compileComponents();
@@ -596,6 +600,26 @@ describe('MovimentosPageComponent', () => {
     expect(suspensas()).toHaveLength(1);
   });
 
+  it('excluir é só do administrador, pede confirmação e atualiza a lista', () => {
+    const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
+    const item = { id: 7, placaVeiculo: 'QTP3B77' } as never;
+    const confirmado = new Subject<boolean>();
+    const abrir = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => confirmado } as never);
+    c.excluir(item);
+    expect(abrir).not.toHaveBeenCalled();
+
+    authServiceMock.isAdmin.mockReturnValue(true);
+    const atualizar = vi.spyOn(c, 'atualizarTela').mockImplementation(() => undefined);
+    c.excluir(item);
+    expect(entradaSaidaServiceMock.excluir).not.toHaveBeenCalled();
+    confirmado.next(true);
+    expect(entradaSaidaServiceMock.excluir).toHaveBeenCalledWith(7);
+    expect(atualizar).toHaveBeenCalledOnce();
+    authServiceMock.isAdmin.mockReturnValue(false);
+  });
+
   it('placa lida sem agendamento abre a entrada preenchida e não troca a que já está aberta', () => {
     const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
     TestBed.tick();
@@ -621,11 +645,35 @@ describe('MovimentosPageComponent', () => {
     decidir('suspender');
     decidir('retornar', true);
     expect(suspensao.mock.calls.map(([m]) => m.status)).toEqual([EntradaSaidaStatus.Entrada, EntradaSaidaStatus.Suspenso]);
-    decidir('procurarPatio');
-    expect(c.saidaModalOpen()).toBe(true);
-    c.fecharModalSaida();
     decidir('corrigirPlaca');
     expect(c.entradaModalOpen()).toBe(true);
     expect(c.registroRapido.placa).toBe('');
+  });
+
+  describe('dados obrigatórios na entrada', () => {
+    async function registrar(dadosObrigatoriosEntrada: number, campos: object = {}) {
+      parametrosMock.obter.mockReturnValue(of({ dadosObrigatoriosEntrada }));
+      const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
+      TestBed.tick();
+      entradaSaidaServiceMock.create.mockClear();
+      toastServiceMock.error.mockClear();
+      c.abrirModalEntrada();
+      Object.assign(c.registroRapido, { placa: 'QTP-3B77', ...campos });
+      c.abrirRegistroEntradaRapida();
+      return entradaSaidaServiceMock.create.mock.calls[0]?.[0] as { motorista?: { cpf?: string } } | undefined;
+    }
+
+    it('cadastro completo exige o motorista', async () => {
+      expect(await registrar(1)).toBeUndefined();
+      expect(toastServiceMock.error).toHaveBeenCalledWith('Informe o nome do motorista.');
+    });
+
+    it('somente a placa registra sem motorista, e aceita quando ele vem completo', async () => {
+      const semMotorista = await registrar(2);
+      expect(semMotorista).toBeDefined();
+      expect(semMotorista).not.toHaveProperty('motorista');
+      expect((await registrar(2, { motorista: 'Ana', motoristaCpf: '529.982.247-25' }))?.motorista?.cpf).toBe('52998224725');
+      expect(await registrar(2, { motorista: 'Ana' })).toBeUndefined();
+    });
   });
 });

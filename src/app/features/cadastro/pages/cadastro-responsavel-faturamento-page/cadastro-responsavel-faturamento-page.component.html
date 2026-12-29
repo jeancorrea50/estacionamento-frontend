@@ -19,8 +19,7 @@
             <option [ngValue]="false">Inativos</option>
           </select>
         </div>
-        <label class="est-dash-filter__search">
-          <span class="material-symbols-outlined est-dash-filter__search-ico" aria-hidden="true">search</span>
+        <app-campo-busca class="est-dash-filter__search">
           <input
             type="text"
             class="est-dash-filter__search-input"
@@ -30,7 +29,7 @@
             autocomplete="off"
             aria-label="Termo de busca"
           />
-        </label>
+        </app-campo-busca>
         <button type="button" class="est-dash-btn est-dash-btn--neutral trn-dash-btn-buscar" (click)="onBuscar()">
           <span class="material-symbols-outlined" aria-hidden="true">search</span>
           Buscar

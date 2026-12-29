@@ -1,0 +1,71 @@
+@if (camera(); as c) {
+  @let st = estado(c);
+  @let varias = cameras().length > 1;
+  <div class="amp">
+    @if (varias) {
+      <button type="button" class="amp__seta amp__seta--antes" aria-label="Câmera anterior" (click)="trocar(-1)">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+      </button>
+      <button type="button" class="amp__seta amp__seta--depois" aria-label="Próxima câmera" (click)="trocar(1)">
+        <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      </button>
+    }
+
+    <header class="amp__topo">
+      <h2 id="cameraAmpliadaTitulo">{{ c.descricao }}</h2>
+      @if (varias) {
+        <span class="amp__conta">{{ indice() + 1 }} de {{ cameras().length }}</span>
+      }
+      <span class="cfg-selo cfg-selo--info">{{ sentido(c.sentido) }}</span>
+      <span class="cfg-selo" [class]="'cfg-selo--' + st.tom">{{ st.texto }}</span>
+      <button type="button" class="amp__fechar" aria-label="Fechar" (click)="fechar()">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <div class="amp__imagem" (pointerdown)="arrastar($event)" (pointerup)="soltar($event)">
+      @if (stream(); as s) {
+        <video [srcObject]="s" autoplay muted playsinline [attr.aria-label]="'Ao vivo: ' + c.descricao"></video>
+        <span class="amp__selo amp__selo--vivo">Ao vivo</span>
+      } @else if (url(); as u) {
+        <img [src]="u" [alt]="'Ao vivo: ' + c.descricao" draggable="false" (error)="videoFalhou(u)" />
+        <span class="amp__selo amp__selo--vivo">Ao vivo</span>
+      } @else if (ultimaFoto(); as f) {
+        <img [src]="f.fotoUrl" [alt]="'Última foto: ' + c.descricao" draggable="false" />
+        <span class="amp__selo">Última foto · {{ hora(f.dataHoraUtc) }}</span>
+      } @else {
+        <p>{{ buscandoFoto() ? 'Buscando a última foto...' : 'Sem imagem da câmera' }}</p>
+      }
+    </div>
+
+    @if (varias) {
+      <ul class="amp__miniaturas" aria-label="Câmeras">
+        @for (x of cameras(); track x.id) {
+          <li>
+            <button
+              type="button"
+              [class.atual]="x.id === c.id"
+              [attr.aria-current]="x.id === c.id ? 'true' : null"
+              (click)="mostrar(x.id)"
+            >
+              <canvas #miniatura width="160" height="90" [attr.data-camera]="x.id" aria-hidden="true"></canvas>
+              <span>{{ x.descricao }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <footer class="amp__rodape">
+      @if (c.ultimaLeitura; as l) {
+        <span class="amp__ultima">
+          Última placa <app-placa [valor]="l.placa" /> {{ hora(l.dataHoraUtc) }}
+        </span>
+      } @else {
+        <span class="amp__ultima">Nenhuma placa lida ainda</span>
+      }
+      <button type="button" class="btn btn--secondary" (click)="verRegistros()">Histórico de fotos</button>
+      <button type="button" class="btn btn--primary" (click)="fechar()">Fechar</button>
+    </footer>
+  </div>
+}

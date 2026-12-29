@@ -62,6 +62,7 @@ const NOVA_TENTATIVA_MS = 10_000;
     }
     .leitor__aviso {
       position: absolute;
+      z-index: 2;
       inset: 0;
       display: flex;
       flex-direction: column;
@@ -102,10 +103,11 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
 
   private worker: Worker | null = null;
   private stream: MediaStream | null = null;
+  /** A mesma imagem, para mostrar em tamanho grande sem abrir a câmera de novo nem parar a leitura. */
+  readonly imagem = signal<MediaStream | null>(null);
   private telaLigada: WakeLockSentinel | null = null;
   private soltarTrava: (() => void) | null = null;
   private abrindo = false;
-  private jaMostrada = false;
   private encerrado = false;
   private timerTentativa: ReturnType<typeof setTimeout> | undefined;
   private timerStatus: ReturnType<typeof setInterval> | undefined;
@@ -154,6 +156,7 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
       const stream = await abrirCamera(camerasDoAparelho()[this.camera().enderecoExibicao] ?? null);
       if (this.encerrado) return pararCamera(stream);
       this.stream = stream;
+      this.imagem.set(stream);
       stream.getVideoTracks()[0].onended = () => {
         if (!document.hidden) this.falha(new Error('A câmera foi desconectada.'));
       };
@@ -165,7 +168,6 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
         if (this.encerrado) return;
       }
       this.mensagem.set('');
-      this.mostrarNoCelular();
       void this.manterTelaLigada();
       this.avisarServidor();
       this.agendarQuadro(0);
@@ -180,6 +182,7 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
     if (this.encerrado) return;
     clearTimeout(this.timerQuadro);
     this.falhou.set(true);
+    this.imagem.set(null);
     this.mensagem.set(mensagemErroCamera(erro));
     if (this.soltarTrava) this.avisarServidor(false);
     // Bloqueio pelo usuário só se resolve com ele; o resto (cabo solto, câmera ocupada) pode voltar sozinho.
@@ -253,13 +256,6 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
     if (this.encerrado) return;
     if (r.tipo === 'erro') throw new Error(`A leitura parou. (${r.mensagem})`);
     if (r.tipo === 'quadro') r.passagens.forEach((p) => this.fila.adicionar(c.id, p));
-  }
-
-  /** No celular a câmera fica no fim da página; sem vê-la não dá para enquadrar a placa. */
-  private mostrarNoCelular(): void {
-    if (this.jaMostrada || !matchMedia('(pointer: coarse)').matches) return;
-    this.jaMostrada = true;
-    this.video().nativeElement.scrollIntoView({ block: 'center' });
   }
 
   private avisarServidor(conectada = !this.falhou() && !this.mensagem()): void {

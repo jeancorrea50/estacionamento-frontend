@@ -77,7 +77,7 @@ describe('LeiturasDialogComponent', () => {
     const { el } = await criar();
     expect(api.listarLeituras).toHaveBeenCalledOnce();
     expect(api.listarLeituras.mock.calls[0][0]).toMatchObject({ cameraId: 2, incluirFoto: true, numeroPagina: 1 });
-    expect(el.textContent).toContain('ABC-1D23');
+    expect(el.textContent).toContain('ABC1D23');
     expect(el.textContent).toContain('11:00:00');
     expect([...el.querySelectorAll('img')].map((i) => i.src)).toEqual(['https://foto/1', 'https://foto/2']);
   });
@@ -157,12 +157,32 @@ describe('LeiturasDialogComponent', () => {
     expect(c.leituras()[0].fotoUrl).toBeNull();
   });
 
+  it('foto que ainda está subindo avisa e aparece sozinha quando fica pronta', async () => {
+    const subindo = { ...leitura(1, 'ABC1D23'), temFoto: false, fotoUrl: null, fotoSalvando: true };
+    api.listarLeituras.mockReturnValue(of({ data: [subindo], rowCount: 1, pageCount: 1 }));
+    const { el, passar } = await criar();
+    expect(el.textContent).toContain('Salvando foto...');
+
+    api.listarLeituras.mockReturnValueOnce(throwError(() => new Error('fora')));
+    await passar(8_000);
+    expect(el.textContent).toContain('Salvando foto...');
+
+    api.listarLeituras.mockReturnValue(of({ data: [leitura(1, 'ABC1D23')], rowCount: 1, pageCount: 1 }));
+    await passar(8_000);
+    expect(el.querySelector('.lei-card img')).toBeTruthy();
+    expect(el.textContent).not.toContain('Salvando foto...');
+
+    api.listarLeituras.mockClear();
+    await passar(30_000);
+    expect(api.listarLeituras).not.toHaveBeenCalled();
+  });
+
   it('falha ao buscar oferece tentar de novo', async () => {
     api.listarLeituras.mockReturnValueOnce(throwError(() => new Error('fora')));
     const { el, passar } = await criar(null);
     expect(el.textContent).toContain('Não foi possível buscar');
     [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Tentar de novo'))!.click();
     await passar(1);
-    expect(el.textContent).toContain('ABC-1D23');
+    expect(el.textContent).toContain('ABC1D23');
   });
 });

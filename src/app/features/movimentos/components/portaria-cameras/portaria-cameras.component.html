@@ -1,134 +1,78 @@
 @if (cameras().length) {
   <section class="ocr" aria-labelledby="ocrTitulo">
     <header class="ocr__head">
-      <h2 id="ocrTitulo" class="ocr__title">Leitura de placas</h2>
+      <h2 id="ocrTitulo">Câmeras</h2>
       @if (podeConfigurar) {
-        <a class="btn btn--secondary btn--sm" [routerLink]="rotaConfiguracao">Configurar</a>
+        <a [routerLink]="rotaConfiguracao">
+          <span class="material-symbols-outlined" aria-hidden="true">settings</span>Configurar
+        </a>
       }
     </header>
-    <p class="ocr__nota">
-      @if (temEntradaAutomatica()) {
-        A câmera registra a entrada de quem está agendado para o horário. A saída e a cancela continuam manuais.
-      } @else {
-        Modo observação: a leitura <strong>não registra entrada ou saída nem abre a cancela</strong>.
-      }
-    </p>
     @if (semComunicacao()) {
       <p class="ocr__alerta" role="status">Sem comunicação com o servidor. Os dados podem estar desatualizados.</p>
     }
 
-    @if (pendentes().length) {
-      <ul class="ocr-pendentes" role="status" aria-label="Veículos agendados aguardando entrada">
-        @for (p of pendentes(); track p.entradaSaidaId) {
-          <li>
-            <div class="ocr-pendentes__dados">
-              <span class="ocr-placa">{{ p.placa }}</span>
-              <strong>Agendado para {{ horaAgendada(p.dataHoraAgendada) }}</strong>
-              <span>{{ explicacao(p) }}</span>
-              <span>Motorista: {{ p.motorista || 'não informado' }}</span>
-              <span>Transportadora: {{ p.transportadora || 'não informada' }}</span>
-            </div>
-            @if (podeDecidir()) {
-              <button
-                type="button"
-                class="btn btn--primary"
-                [attr.aria-label]="'O que fazer com a placa ' + p.placa"
-                (click)="decidirPendente(p)"
-              >
-                O que fazer
-              </button>
-            }
-          </li>
-        }
-      </ul>
-    }
-
     @for (c of cameras(); track c.id) {
       @let st = estado(c);
+      @let ligada = c.agenteOnline && c.conectada;
       <article class="ocr-camera">
-        <header class="ocr-camera__head">
-          <div class="ocr-camera__nome">
-            <strong>{{ c.descricao }}</strong>
-            <span>{{ sentido(c.sentido) }}</span>
-          </div>
-          <span class="ocr-estado" [class]="'ocr-estado--' + st.tom">{{ st.texto }}</span>
-        </header>
-
-        <p class="ocr__nota">{{ st.detalhe }}</p>
-        <dl class="ocr-camera__dados">
-          <dt>Última comunicação</dt>
-          <dd>{{ hora(c.ultimoContatoUtc) }}</dd>
-          <dt>Última placa</dt>
-          <dd>
-            @if (c.ultimaLeitura; as l) {
-              <strong>{{ l.placa }}</strong> · {{ hora(l.dataHoraUtc) }}
-            } @else {
-              nenhuma
-            }
-          </dd>
-        </dl>
-
-        <div class="ocr-camera__video">
+        <div class="ocr-camera__video" [attr.data-camera]="c.id">
           @if (nesteAparelho(c)) {
             <app-leitor-aparelho [camera]="c" (andamento)="acompanhar($event)" />
           } @else if (noNavegador(c)) {
-            <p>
-              {{ c.agenteOnline ? 'Lendo em outro aparelho.' : 'Nenhum aparelho está lendo por esta câmera.' }}
-            </p>
-          } @else if (c.agenteOnline && c.conectada && c.videoUrl && !videosComFalha().has(c.videoUrl)) {
+            <p>{{ c.agenteOnline ? 'Lendo em outro aparelho.' : 'Nenhum aparelho está lendo por esta câmera.' }}</p>
+          } @else if (temVideo(c)) {
             <img
               #video
               [src]="c.videoUrl"
               [alt]="'Vídeo ao vivo: ' + c.descricao"
-              (error)="videoFalhou(c.videoUrl)"
+              (error)="videoFalhou(c.videoUrl!)"
             />
-          } @else if (c.agenteOnline && c.conectada && c.videoUrl) {
+            <span class="ocr-camera__vivo">Ao vivo</span>
+          } @else if (ligada && c.videoUrl) {
             <p>O vídeo ao vivo abre só no computador da portaria onde a leitura está instalada.</p>
-            <button type="button" class="btn btn--secondary btn--sm" (click)="tentarVideo(c.videoUrl)">
-              Tentar de novo
-            </button>
+            <button type="button" class="ocr-camera__acao" (click)="tentarVideo(c.videoUrl)">Tentar de novo</button>
           } @else {
-            <p>Sem imagem da câmera.</p>
+            <p>Sem imagem da câmera</p>
           }
-        </div>
-
-        <div class="ocr-processo" [class]="'ocr-processo--' + (processos()[c.id]?.tom ?? 'vazio')" role="status">
-          @if (processos()[c.id]; as pr) {
-            <div class="ocr-processo__topo">
-              <span class="ocr-placa">{{ pr.placa }}</span>
-              <strong>{{ pr.titulo }}</strong>
-            </div>
-            <ol class="ocr-processo__passos">
-              <li class="feito">Placa lida</li>
-              <li [class.feito]="pr.concluido" [class.atual]="!pr.concluido">Agendamento</li>
-              <li [class.feito]="pr.concluido">Resultado</li>
-            </ol>
-            <span class="ocr-processo__detalhe">{{ pr.detalhe }}</span>
-            @if (podeDecidir() && pr.leitura; as leitura) {
-              <button type="button" class="btn btn--primary" (click)="decidirLeitura(leitura, pr.caso)">O que fazer</button>
-            }
+          @if (!ligada && !nesteAparelho(c)) {
+            <button
+              type="button"
+              class="ocr-camera__acao"
+              [disabled]="verificandoId() !== null"
+              [attr.aria-label]="'Verificar conexão da câmera ' + c.descricao"
+              (click)="verificarConexao(c)"
+            >
+              {{ verificandoId() === c.id ? 'Verificando...' : 'Verificar conexão' }}
+            </button>
           }
+          <button
+            type="button"
+            class="ocr-camera__ampliar"
+            [attr.aria-label]="'Ampliar a câmera ' + c.descricao"
+            (click)="ampliar(c)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
+          </button>
         </div>
-
+        <div class="ocr-camera__pe">
+          <span class="ocr-camera__nome">
+            <strong>{{ c.descricao }}</strong>
+            <span>{{ sentido(c.sentido) }}</span>
+          </span>
+          <span class="cfg-selo" [class]="'cfg-selo--' + st.tom" [title]="st.detalhe">{{ st.texto }}</span>
+        </div>
         <button
           type="button"
-          class="btn btn--secondary"
-          [disabled]="verificandoId() !== null"
-          [attr.aria-label]="'Verificar conexão da câmera ' + c.descricao"
-          (click)="verificarConexao(c)"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">wifi_find</span>
-          {{ verificandoId() === c.id ? 'Verificando...' : 'Verificar conexão' }}
-        </button>
-        <button
-          type="button"
-          class="btn btn--secondary"
-          [attr.aria-label]="'Ver últimos registros da câmera ' + c.descricao"
+          class="ocr-camera__fotos"
+          [attr.aria-label]="'Histórico de fotos da câmera ' + c.descricao"
           (click)="verRegistros(c.id)"
         >
-          <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>
-          Últimos registros
+          <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>Histórico de fotos
         </button>
+        @if (andamento()[c.id]; as a) {
+          <p class="ocr-camera__andamento" role="status"><app-placa [valor]="a.placa" /> {{ a.texto }}</p>
+        }
       </article>
     }
   </section>

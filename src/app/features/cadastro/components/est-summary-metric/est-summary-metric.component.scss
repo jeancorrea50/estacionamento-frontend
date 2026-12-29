@@ -60,7 +60,7 @@
 
   &--success .est-metric__icon {
     background: color-mix(in srgb, var(--est-success, #22c55e) 16%, transparent);
-    color: var(--est-success, #22c55e);
+    color: color-mix(in srgb, var(--est-success, #22c55e) 75%, var(--text));
     border: 1px solid color-mix(in srgb, var(--est-success, #22c55e) 35%, transparent);
   }
 

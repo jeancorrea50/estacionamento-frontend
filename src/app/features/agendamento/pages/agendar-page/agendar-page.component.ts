@@ -50,6 +50,9 @@ import type { ModalidadeAgendamento } from '../../models/janela-agendamento.mode
 import { AgendamentoService } from '../../services/agendamento.service';
 import { JanelaAgendamentoService } from '../../services/janela-agendamento.service';
 import { JanelaDisponibilidadeRealtimeService } from '../../services/janela-disponibilidade-realtime.service';
+import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type Periodo = 'proximos' | 'hoje' | 'mes' | 'todos';
 type Situacao = 'agendado' | 'no_patio' | 'concluido' | 'cancelado';
@@ -184,7 +187,7 @@ function linhaDe(item: AgendamentoSearchItem): Linha {
 @Component({
   selector: 'app-agendar-page',
   standalone: true,
-  imports: [FormsModule, DatePipe, MatMenuModule, AgGridAngular, AgendamentoNovoModalComponent],
+  imports: [CampoBuscaComponent, PlacaComponent, FormsModule, DatePipe, MatMenuModule, AgGridAngular, AgendamentoNovoModalComponent],
   templateUrl: './agendar-page.component.html',
   styleUrls: ['./agendar-page.component.scss'],
 })
@@ -375,8 +378,9 @@ export class AgendarPageComponent implements OnInit {
     },
     {
       headerName: 'Placa',
+      cellRenderer: gtsPlacaRenderer,
       field: 'placa',
-      minWidth: 120,
+      minWidth: 124,
       flex: 0.8,
       cellClass: 'gts-grid__key',
       valueGetter: (p: ValueGetterParams<GridRow>) => {

@@ -116,8 +116,8 @@
   padding: 0.3rem 0.65rem;
   border-radius: 8px;
   border: 1px solid var(--border-subtle, #363642);
-  background: color-mix(in srgb, #2a2a36 88%, transparent);
-  color: inherit;
+  background: var(--surface-2, #2a2a36);
+  color: var(--text);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;

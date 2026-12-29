@@ -93,6 +93,7 @@ import {
   somarDias,
 } from '../destinacao.mapper';
 import { CampoDataComponent } from '../../../../../../shared/ui/campo-data/campo-data.component';
+import { CampoBuscaComponent } from '../../../../../../shared/ui/campo-busca/campo-busca.component';
 
 /**
  * Modal amplo (quase tela cheia) — fecha só por X / Cancelar / Esc com confirmação.
@@ -128,7 +129,7 @@ type Operacao =
 @Component({
   selector: 'app-destinacao-form-dialog',
   standalone: true,
-  imports: [CampoDataComponent, FormsModule, DatePipe, QtyStepperComponent, AgGridAngular],
+  imports: [CampoBuscaComponent, CampoDataComponent, FormsModule, DatePipe, QtyStepperComponent, AgGridAngular],
   templateUrl: './destinacao-form-dialog.component.html',
   styleUrl: './destinacao-form-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

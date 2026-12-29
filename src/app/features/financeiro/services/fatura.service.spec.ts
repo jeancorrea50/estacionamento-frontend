@@ -254,4 +254,9 @@ describe('FaturaService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush({});
   });
+
+  it('exclui com a versão vista na tela', () => {
+    service.excluir(4, 'A+/=').subscribe();
+    httpMock.expectOne(`${base}/4?rowVersion=A%2B%2F%3D`).flush({});
+  });
 });

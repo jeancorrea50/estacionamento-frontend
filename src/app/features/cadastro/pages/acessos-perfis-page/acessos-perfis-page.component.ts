@@ -65,6 +65,7 @@ import {
   gtsPillColumn,
   injectGtsGridTheme,
 } from '../../../../shared/grid';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type ModalKind = 'create' | 'edit' | 'delete' | 'view' | null;
 
@@ -74,7 +75,7 @@ const AVISO_SEM_ENDPOINT =
 @Component({
   selector: 'app-acessos-perfis-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatCheckboxModule, MatExpansionModule, MatTooltipModule, AgGridAngular, CabecalhoPaginaComponent],
+  imports: [CampoBuscaComponent, CommonModule, FormsModule, MatCheckboxModule, MatExpansionModule, MatTooltipModule, AgGridAngular, CabecalhoPaginaComponent],
   templateUrl: './acessos-perfis-page.component.html',
   styleUrls: ['./acessos-perfis-page.component.scss'],
 })

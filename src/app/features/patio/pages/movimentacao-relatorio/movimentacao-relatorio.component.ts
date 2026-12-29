@@ -42,6 +42,7 @@ import {
   rotuloPermanenciaRelatorio,
 } from './movimentacao-relatorio-pdf.helpers';
 import { RELATORIO_BOOL_OPCOES, RELATORIO_MOV_STATUS_OPCOES } from './movimentacao-relatorio.types';
+import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
 
 @Component({
   selector: 'app-movimentacao-relatorio',
@@ -99,9 +100,10 @@ export class MovimentacaoRelatorioComponent implements OnInit {
   readonly columnDefs: ColDef<MovimentacaoRelatorioItem>[] = [
     {
       headerName: 'Placa',
+      cellRenderer: gtsPlacaRenderer,
       colId: 'placa',
-      width: 115,
-      minWidth: 105,
+      width: 130,
+      minWidth: 124,
       cellClass: 'gts-grid__key',
       cellClassRules: { 'rel-placa--excedente': (p) => !!p.data?.ehExcedente },
       valueGetter: (p) => (p.data ? this.formatarPlaca(p.data.placaVeiculo) : ''),

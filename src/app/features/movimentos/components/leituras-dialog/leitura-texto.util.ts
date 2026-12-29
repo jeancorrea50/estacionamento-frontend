@@ -1,11 +1,15 @@
 import { instanteUtc } from '../../../configuracoes/models/estado-camera.util';
-import { SentidoCamera, SituacaoLeitura, type LeituraPlaca } from '../../../configuracoes/models/vision.models';
+import { ResultadoLeitura, SentidoCamera, SituacaoLeitura, type LeituraPlaca } from '../../../configuracoes/models/vision.models';
 
 export function sentidoLeitura(s: number): string {
+  if (s === SentidoCamera.EntradaSaida) return 'Entrada e saída';
   return s === SentidoCamera.Entrada ? 'Entrada' : 'Saída';
 }
 
 export function situacaoLeitura(l: LeituraPlaca): string {
+  if (l.resultado === ResultadoLeitura.Entrada && l.situacao !== SituacaoLeitura.EntradaAutomatica)
+    return 'Entrada pelo operador';
+  if (l.resultado === ResultadoLeitura.Saida) return 'Saída registrada';
   switch (l.situacao) {
     case SituacaoLeitura.EntradaAutomatica:
       return 'Entrada registrada';
@@ -17,6 +21,10 @@ export function situacaoLeitura(l: LeituraPlaca): string {
       return 'Saída sem entrada';
     case SituacaoLeitura.VeiculoCadastrado:
       return 'Veículo cadastrado';
+    case SituacaoLeitura.Bloqueada:
+      return 'Bloqueada';
+    case SituacaoLeitura.Recusada:
+      return 'Recusada';
     default:
       return 'Sem cadastro';
   }

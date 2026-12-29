@@ -24,8 +24,7 @@
       </app-cabecalho-pagina>
 
       <div class="usuarios-toolbar" role="toolbar" aria-label="Filtros">
-        <label class="usuarios-search">
-          <span class="material-symbols-outlined usuarios-search__icon" aria-hidden="true">search</span>
+        <app-campo-busca class="usuarios-search">
           <input
             type="text"
             class="usuarios-search__input"
@@ -35,7 +34,7 @@
             autocomplete="off"
             aria-label="Buscar por nome, e-mail ou login"
           />
-        </label>
+        </app-campo-busca>
         <select class="input-control usuarios-select" [(ngModel)]="filtros.perfilNome" aria-label="Filtrar por perfil">
           <option value="">Perfil (todos)</option>
           @for (p of perfisList; track p.id ?? p.name) {
@@ -49,8 +48,7 @@
         </select>
         @if (exibeFiltrosGlobais) {
           <div class="vinculo-combo usuarios-filtro-vinculo">
-            <div class="vinculo-busca-row">
-              <div class="vinculo-busca-input-wrap">
+            <app-campo-busca rotuloLimpar="Limpar filtro de estacionamento" (buscar)="buscarFiltroEstacionamento()" (limpo)="limparFiltroEstacionamento()">
                 <input
                   type="text"
                   class="input-control input-control--vinculo-search"
@@ -62,27 +60,7 @@
                   (keydown)="onFiltroEstacionamentoKeydown($event)"
                   (blur)="fecharFiltroDropdownsComDelay()"
                 />
-                @if (filtroEstacionamentoTermo) {
-                  <button
-                    type="button"
-                    class="vinculo-clear-btn"
-                    aria-label="Limpar filtro de estacionamento"
-                    (click)="limparFiltroEstacionamento()"
-                  >
-                    ×
-                  </button>
-                }
-              </div>
-              <button
-                type="button"
-                class="btn btn-secondary vinculo-busca-btn"
-                aria-label="Buscar estacionamento"
-                (click)="buscarFiltroEstacionamento()"
-                [disabled]="filtroEstacionamentoCarregando()"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-              </button>
-            </div>
+            </app-campo-busca>
             @if (filtroEstacionamentoDropdownOpen()) {
               <ul class="autocomplete-dropdown vinculo-dropdown">
                 @for (o of filtroEstacionamentoOptions(); track o.id) {
@@ -94,8 +72,7 @@
             }
           </div>
           <div class="vinculo-combo usuarios-filtro-vinculo">
-            <div class="vinculo-busca-row">
-              <div class="vinculo-busca-input-wrap">
+            <app-campo-busca rotuloLimpar="Limpar filtro de transportadora" (buscar)="buscarFiltroTransportadora()" (limpo)="limparFiltroTransportadora()">
                 <input
                   type="text"
                   class="input-control input-control--vinculo-search"
@@ -107,27 +84,7 @@
                   (keydown)="onFiltroTransportadoraKeydown($event)"
                   (blur)="fecharFiltroDropdownsComDelay()"
                 />
-                @if (filtroTransportadoraTermo) {
-                  <button
-                    type="button"
-                    class="vinculo-clear-btn"
-                    aria-label="Limpar filtro de transportadora"
-                    (click)="limparFiltroTransportadora()"
-                  >
-                    ×
-                  </button>
-                }
-              </div>
-              <button
-                type="button"
-                class="btn btn-secondary vinculo-busca-btn"
-                aria-label="Buscar transportadora"
-                (click)="buscarFiltroTransportadora()"
-                [disabled]="filtroTransportadoraCarregando()"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
-              </button>
-            </div>
+            </app-campo-busca>
             @if (filtroTransportadoraDropdownOpen()) {
               <ul class="autocomplete-dropdown vinculo-dropdown">
                 @for (o of filtroTransportadoraOptions(); track o.codExportacao) {
@@ -365,8 +322,7 @@
               <div class="form-group">
                 <label for="g-perfil-busca">Perfil <span class="required">*</span></label>
                 <div class="vinculo-combo">
-                  <div class="vinculo-busca-row">
-                    <div class="vinculo-busca-input-wrap">
+                  <app-campo-busca rotuloLimpar="Limpar busca de perfil" (buscar)="abrirPerfilDropdown()" (limpo)="limparPerfilBusca()">
                       <input
                         id="g-perfil-busca"
                         type="text"
@@ -378,21 +334,7 @@
                         (keydown)="onPerfilBuscaKeydown($event)"
                         (blur)="fecharPerfilDropdownComDelay()"
                       />
-                      @if (perfilBuscaTermo) {
-                        <button
-                          type="button"
-                          class="vinculo-clear-btn"
-                          aria-label="Limpar busca de perfil"
-                          (click)="limparPerfilBusca()"
-                        >
-                          ×
-                        </button>
-                      }
-                    </div>
-                    <button type="button" class="btn btn-secondary vinculo-busca-btn" (click)="abrirPerfilDropdown()">
-                      <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                    </button>
-                  </div>
+                  </app-campo-busca>
                   @if (perfilDropdownOpen()) {
                     <ul class="autocomplete-dropdown vinculo-dropdown">
                       @for (p of perfisFiltrados; track p.id ?? p.name ?? p.perfil ?? p.nome) {
@@ -439,8 +381,7 @@
                 <div class="form-group form-group--full" (focusin)="onEstacionamentoFieldFocus()">
                   <label for="g-estac-busca">Estacionamento <span class="required">*</span></label>
                   <div class="vinculo-combo">
-                    <div class="vinculo-busca-row">
-                      <div class="vinculo-busca-input-wrap">
+                    <app-campo-busca rotuloLimpar="Limpar busca de estacionamento" (buscar)="buscarVinculo()" (limpo)="limparBuscaEstacionamento()">
                         <input
                           id="g-estac-busca"
                           type="text"
@@ -451,21 +392,7 @@
                           (keydown)="onVinculoBuscaKeydown($event)"
                           (blur)="fecharVinculoDropdownComDelay()"
                         />
-                        @if (estacionamentoBuscaTermo) {
-                          <button
-                            type="button"
-                            class="vinculo-clear-btn"
-                            aria-label="Limpar busca de estacionamento"
-                            (click)="limparBuscaEstacionamento()"
-                          >
-                            ×
-                          </button>
-                        }
-                      </div>
-                      <button type="button" class="btn btn-secondary vinculo-busca-btn" (click)="buscarVinculo()" [disabled]="EstacionamentoCarregando()">
-                        <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                      </button>
-                    </div>
+                    </app-campo-busca>
                     @if (vinculoDropdownOpen()) {
                       <ul class="autocomplete-dropdown vinculo-dropdown">
                         @for (o of EstacionamentoOptions(); track o.id) {
@@ -484,8 +411,7 @@
                 <div class="form-group form-group--full" (focusin)="onTransportadoraFieldFocus()">
                   <label for="g-transportadora-busca">Transportadora <span class="required">*</span></label>
                   <div class="vinculo-combo">
-                    <div class="vinculo-busca-row">
-                      <div class="vinculo-busca-input-wrap">
+                    <app-campo-busca rotuloLimpar="Limpar busca de transportadora" (buscar)="buscarVinculo()" (limpo)="limparTransportadora()">
                         <input
                           id="g-transportadora-busca"
                           type="text"
@@ -496,21 +422,7 @@
                           (keydown)="onVinculoBuscaKeydown($event)"
                           (blur)="fecharVinculoDropdownComDelay()"
                         />
-                        @if (transportadoraBuscaTermo) {
-                          <button
-                            type="button"
-                            class="vinculo-clear-btn"
-                            aria-label="Limpar busca de transportadora"
-                            (click)="limparTransportadora()"
-                          >
-                            ×
-                          </button>
-                        }
-                      </div>
-                      <button type="button" class="btn btn-secondary vinculo-busca-btn" (click)="buscarVinculo()" [disabled]="transportadoraCarregando()">
-                        <span class="material-symbols-outlined" aria-hidden="true">search</span>
-                      </button>
-                    </div>
+                    </app-campo-busca>
                     @if (vinculoDropdownOpen()) {
                       <ul class="autocomplete-dropdown vinculo-dropdown">
                         @for (o of transportadoraOptions(); track o.id) {

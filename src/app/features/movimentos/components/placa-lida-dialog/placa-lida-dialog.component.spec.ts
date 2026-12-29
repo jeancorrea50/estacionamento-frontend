@@ -7,36 +7,34 @@ import { vi } from 'vitest';
 import { VisionService } from '../../../configuracoes/services/vision.service';
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
 import { PlacaLidaDialogComponent } from './placa-lida-dialog.component';
-import type { PlacaLidaDialogData } from './placa-lida.util';
+import { DecisaoLeitura } from '../../../configuracoes/models/vision.models';
+import type { PendenteCamera } from './placa-lida.util';
 
 describe('PlacaLidaDialogComponent', () => {
-  const vision = { listarLeituras: vi.fn() };
+  const vision = { listarLeituras: vi.fn(), recusarEntrada: vi.fn() };
   const api = { previaEntradaAgendada: vi.fn(), entrarPeloAgendamento: vi.fn(), getById: vi.fn() };
   const router = { navigateByUrl: vi.fn() };
   const ref = { close: vi.fn(), disableClose: false };
 
-  const agendado: PlacaLidaDialogData = {
-    caso: 'agendado',
-    placa: 'GTS4B27',
-    cameraId: 1,
+  const pendente: PendenteCamera = {
     leituraId: 5,
-    placaCadastro: null,
+    decisao: DecisaoLeitura.EntradaAgendada,
+    sentido: 1,
+    dataHoraUtc: '2026-12-28T18:00:00',
+    temFoto: true,
+    placaLida: 'GTS4B27',
+    cameraId: 1,
+    camera: 'pista 1',
     entradaSaidaId: 9,
-    veiculoCadastrado: true,
-    soAgendado: false,
-    agendado: {
-      entradaSaidaId: 9,
-      placa: 'GTS4B27',
-      motorista: 'Ana',
-      transportadora: 'Trans Sul',
-      dataHoraAgendada: '2026-12-29T15:00:00',
-      horario: 2,
-      motivo: null,
-    },
-    podeMudarJanela: true,
+    placa: 'GTS4B27',
+    motorista: 'Ana',
+    transportadora: 'Trans Sul',
+    dataHoraAgendada: '2026-12-29T15:00:00',
+    horario: 2,
+    motivo: null,
   };
 
-  function criar(data: Partial<PlacaLidaDialogData> = {}) {
+  function criar(p: Partial<PendenteCamera> = {}, fila = { posicao: 1, total: 1 }) {
     TestBed.configureTestingModule({
       imports: [PlacaLidaDialogComponent],
       providers: [
@@ -44,7 +42,7 @@ describe('PlacaLidaDialogComponent', () => {
         { provide: EntradaSaidaService, useValue: api },
         { provide: Router, useValue: router },
         { provide: MatDialogRef, useValue: ref },
-        { provide: MAT_DIALOG_DATA, useValue: { ...agendado, ...data } },
+        { provide: MAT_DIALOG_DATA, useValue: { pendente: { ...pendente, ...p }, ...fila, timeZoneId: 'America/Cuiaba', podeMudarJanela: true } },
       ],
     });
     const f = TestBed.createComponent(PlacaLidaDialogComponent);
@@ -69,22 +67,39 @@ describe('PlacaLidaDialogComponent', () => {
     api.entrarPeloAgendamento.mockReturnValue(of(undefined));
   });
 
-  it('fora do horário só dá entrada depois de tocar em cada aviso', () => {
-    const { el, clicar } = criar();
-    expect(el.textContent).toContain('Chegou 1 dia antes');
-    expect(el.textContent).toContain('29/12/2026 às 15:00');
+  it('fora do horário só dá entrada depois de marcar cada aviso', () => {
+    const { f, el, clicar } = criar({}, { posicao: 1, total: 2 });
+    for (const t of ['1 de 2', 'Chegou 1 dia antes', '29/12/2026 às 15:00', 'Ana', 'Trans Sul', 'pista 1 · '])
+      expect(el.textContent).toContain(t);
     expect(el.querySelector('img')).not.toBeNull();
+    expect(el.querySelector('.gts-placa--mercosul')!.textContent).toContain('GTS4B27');
 
-    clicar('Entra agora');
-    clicar('Vaga fica livre');
-    clicar('Falta 1 aviso');
+    const avisos = [...el.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
+    avisos[0].click();
+    avisos[1].click();
+    clicar('Dar entrada');
     expect(api.entrarPeloAgendamento).not.toHaveBeenCalled();
-    expect(el.textContent).toContain('Toque nos avisos que faltam');
+    expect(el.textContent).toContain('Marque os avisos');
 
-    clicar('Ocupa hoje');
+    avisos[2].click();
+    f.detectChanges();
     clicar('Dar entrada');
     expect(api.entrarPeloAgendamento).toHaveBeenCalledWith(9);
     expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'darEntrada', entradaSaidaId: 9 }));
+  });
+
+  it('recusar pede confirmação e não registra a entrada', () => {
+    vision.recusarEntrada.mockReturnValue(of(undefined));
+    const { el, clicar } = criar();
+    clicar('Recusar entrada');
+    expect(el.textContent).toContain('O agendamento continua valendo.');
+    clicar('Voltar');
+    expect(vision.recusarEntrada).not.toHaveBeenCalled();
+    clicar('Recusar entrada');
+    clicar('Confirmar recusa');
+    expect(vision.recusarEntrada).toHaveBeenCalledWith(5);
+    expect(api.entrarPeloAgendamento).not.toHaveBeenCalled();
+    expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'recusar' }));
   });
 
   it('recusa da API aparece no modal, que continua aberto', () => {
@@ -116,31 +131,32 @@ describe('PlacaLidaDialogComponent', () => {
   });
 
   it('sem agendamento usa a placa do cadastro ao registrar a entrada', () => {
-    const { clicar } = criar({ caso: 'semAgendamento', agendado: null, entradaSaidaId: null, placaCadastro: 'GTS4127' });
+    const { clicar } = criar({ decisao: DecisaoLeitura.EntradaSemAgendamento, entradaSaidaId: 0, placa: 'GTS4127' });
     clicar('Registrar entrada');
-    expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'registrarEntrada', placa: 'GTS4127' }));
+    expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'registrarEntrada', placa: 'GTS4127', entradaSaidaId: null }));
   });
 
   const movimento = { id: 9, dataHoraEntrada: '2026-12-28T06:10:00', motorista: { pessoaFisica: { nome: 'Rita' } } };
 
   it('na saída oferece registrar, suspender ou decidir depois', () => {
     api.getById.mockReturnValue(of({ ...movimento, permanenciaSuspensa: false, finalizado: false }));
-    const { el, clicar } = criar({ caso: 'saida', agendado: null });
-    expect(el.textContent).toContain('Rita, entrou em 28/12/2026 às 06:10');
+    const { el, clicar } = criar({ decisao: DecisaoLeitura.Saida });
+    expect(el.textContent).toContain('Entrou em 28/12/2026 às 06:10');
+    expect(el.textContent).not.toContain('Recusar');
     clicar('Suspender');
     expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'suspender', suspenso: false }));
   });
 
   it('permanência suspensa volta ao pátio pelo retorno', () => {
     api.getById.mockReturnValue(of({ ...movimento, permanenciaSuspensa: true, finalizado: false }));
-    const { clicar } = criar({ caso: 'suspenso', agendado: null });
+    const { clicar } = criar({ decisao: DecisaoLeitura.Retorno });
     clicar('Retornar ao pátio');
     expect(ref.close).toHaveBeenCalledWith(expect.objectContaining({ acao: 'retornar', suspenso: true }));
   });
 
   it('quem já saiu não tem o que registrar', () => {
     api.getById.mockReturnValue(of({ ...movimento, permanenciaSuspensa: false, finalizado: true }));
-    const { el } = criar({ caso: 'saida', agendado: null });
+    const { el } = criar({ decisao: DecisaoLeitura.Saida });
     expect(el.textContent).toContain('A saída já foi registrada');
     expect(el.textContent).not.toContain('Registrar saída');
   });

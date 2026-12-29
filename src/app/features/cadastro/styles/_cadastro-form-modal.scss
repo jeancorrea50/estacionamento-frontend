@@ -1,0 +1,197 @@
+/* Formulários de veículo e motorista (.modal-content--cad): seções com título e campos em colunas que se ajustam. */
+.modal-content--frota.modal-content--cad {
+  max-width: 980px;
+  border-radius: 16px;
+
+  /* Só o corpo rola: cabeçalho e botões ficam sempre à vista. */
+  > form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .modal-header {
+    padding: 16px 20px;
+
+    h2 {
+      font-size: 1.125rem;
+      letter-spacing: 0;
+    }
+  }
+
+  .modal-header__main {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .modal-header__icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    color: color-mix(in srgb, var(--primary) 80%, var(--text));
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+
+  .frota-modal-topbar {
+    display: flex;
+    gap: 4px;
+    padding: 0 20px;
+  }
+
+  .frota-modal-tab {
+    height: 44px;
+    padding: 0 14px;
+    font-size: 0.875rem;
+  }
+
+  .modal-body.cad-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px 20px 20px;
+  }
+
+  .cad-form__painel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .cad-form__secao {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--border-subtle, var(--border));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--text) 2.5%, transparent);
+  }
+
+  .cad-form__titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 0 0 14px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text);
+
+    .material-symbols-outlined {
+      font-size: 20px;
+      color: color-mix(in srgb, var(--primary) 80%, var(--text));
+    }
+
+    small {
+      margin-left: auto;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+  }
+
+  .cad-form__grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px 16px;
+  }
+
+  .cad-form__campo {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-width: 0;
+
+    &--duplo {
+      grid-column: span 2;
+    }
+
+    &--largo {
+      grid-column: 1 / -1;
+    }
+
+    > label:not(.cad-form__status) {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 6px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+  }
+
+  .modal-body .input-control {
+    height: 40px;
+    min-height: 40px;
+    padding-inline: 12px;
+    font-size: 0.875rem;
+  }
+
+  .modal-body textarea.input-control {
+    height: auto;
+    min-height: 64px;
+    padding-block: 10px;
+    resize: vertical;
+  }
+
+  .modal-body label.cad-form__status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+
+    input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--primary);
+    }
+  }
+
+  .field-hint {
+    margin: 6px 0 0;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .modal-footer {
+    padding: 12px 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .modal-content--frota.modal-content--cad {
+    .modal-body.cad-form,
+    .cad-form__secao {
+      padding: 12px;
+    }
+
+    .cad-form__grade {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .cad-form__campo--duplo {
+      grid-column: 1 / -1;
+    }
+
+    /* 16px evita o zoom automático do iPhone ao focar. */
+    .modal-body .input-control {
+      min-height: 44px;
+      font-size: 16px;
+    }
+
+    .modal-footer .btn {
+      flex: 1;
+    }
+  }
+}

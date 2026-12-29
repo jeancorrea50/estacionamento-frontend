@@ -82,6 +82,7 @@ import {
   aplicarTransferenciaSaldo,
   type SlotTransferenciaResultado,
 } from './transferencia-saldo.util';
+import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
 
 type FiltroStatus = StatusRegra | 'todas';
 type ModalidadeVisao = 'estacionamento' | 'limpeza';
@@ -135,7 +136,7 @@ export class DestinacaoPaginatorIntl extends MatPaginatorIntl {
 @Component({
   selector: 'app-destinacao-painel',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     FormsModule,
     DatePipe,
     MatMenuModule,

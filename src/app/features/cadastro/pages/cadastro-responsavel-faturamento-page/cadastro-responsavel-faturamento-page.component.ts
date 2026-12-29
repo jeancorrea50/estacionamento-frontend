@@ -27,11 +27,12 @@ import {
   gtsServerPagedGridOptions,
   injectGtsGridTheme,
 } from '../../../../shared/grid';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 @Component({
   selector: 'app-cadastro-responsavel-faturamento-page',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
     CommonModule,
     FormsModule,
     MatDialogModule,

@@ -1,47 +1,17 @@
+<app-aviso-passagem />
 <div class="page-container">
   @if (!canVisualizar) {
     <p class="empty-msg">Sem permissão para visualizar Entrada/Saída.</p>
   } @else {
     @if (isPortariaView()) {
+    <app-cabecalho-pagina
+      class="portaria-cabecalho"
+      titulo="Entrada e saída"
+      descricao="Controle operacional de entradas e saídas no pátio."
+      icone="local_shipping"
+    />
     <section class="portaria-layout" [class.portaria-layout--sem-cameras]="!portariaCameras.cameras().length" aria-label="Operação de entrada e saída">
       <div class="portaria-layout__main">
-        <header class="dashboard-card portaria-hero" aria-label="Entrada e Saída">
-          <div class="portaria-hero__media" aria-hidden="true">
-            <img
-              class="portaria-hero__img"
-              src="/portaria-hero-truck.jpg"
-              alt=""
-              decoding="async"
-              fetchpriority="low"
-            />
-            <div class="portaria-hero__overlay"></div>
-          </div>
-
-          <div class="portaria-hero__content">
-            <div class="portaria-hero__brand">
-              <div class="portaria-hero__icon" aria-hidden="true">
-                <span class="material-symbols-outlined">local_shipping</span>
-              </div>
-              <div class="portaria-hero__text">
-                <h1 class="portaria-hero__title">Entrada e Saída</h1>
-                <p class="portaria-hero__sub">
-                  Controle operacional de entradas e saídas no pátio.
-                </p>
-              </div>
-            </div>
-
-            <div class="portaria-hero__clock" aria-live="polite">
-              <span class="material-symbols-outlined portaria-hero__clock-ico" aria-hidden="true"
-                >schedule</span
-              >
-              <div class="portaria-hero__clock-text">
-                <span class="portaria-hero__clock-date">{{ dataHeroPortaria() }}</span>
-                <span class="portaria-hero__clock-time">{{ horaHeroPortaria() }}</span>
-              </div>
-            </div>
-          </div>
-        </header>
-
         <section class="dashboard-kpis dashboard-kpis--portaria" aria-label="Indicadores do dia">
           <article class="kpi-card kpi-card--trend">
             <div class="kpi-card__top">
@@ -170,6 +140,13 @@
           }
         </ng-template>
 
+        <app-fila-decisoes
+          [pendentes]="portariaCameras.pendentes()"
+          [podeDecidir]="canGravar"
+          [timeZoneId]="timeZoneId()"
+          (decidir)="portariaCameras.decidirPendente($event)"
+        />
+
         @if (podeAcoesOperacionaisPatio) {
           <div class="portaria-cta" role="group" aria-label="Ações de entrada e saída">
             <button
@@ -182,8 +159,7 @@
                 <span class="material-symbols-outlined">login</span>
               </span>
               <span class="portaria-cta__text">
-                <span class="portaria-cta__title">Entrada</span>
-                <span class="portaria-cta__sub">Registrar entrada de veículo</span>
+                <span class="portaria-cta__title">Registrar entrada manual</span>
               </span>
             </button>
             <button
@@ -196,11 +172,18 @@
                 <span class="material-symbols-outlined">logout</span>
               </span>
               <span class="portaria-cta__text">
-                <span class="portaria-cta__title">Saída</span>
-                <span class="portaria-cta__sub">Registrar saída de veículo</span>
+                <span class="portaria-cta__title">Registrar saída manual</span>
               </span>
             </button>
           </div>
+        }
+
+        @if (portariaCameras.cameras().length) {
+          <app-ultimas-passagens
+            [passagens]="portariaCameras.passagens()"
+            [timeZoneId]="timeZoneId()"
+            (verTodas)="portariaCameras.verRegistros()"
+          />
         }
 
         <article class="dashboard-card dashboard-card--alertas">
@@ -219,6 +202,9 @@
                 <li class="alert-list__item">
                   <span class="alert-list__title">{{ alerta.titulo }}</span>
                   <span class="alert-list__sep" aria-hidden="true">·</span>
+                  @if (alerta.placa) {
+                    <app-placa [valor]="alerta.placa" />
+                  }
                   <span class="alert-list__desc">{{ alerta.descricao }}</span>
                   <span class="alert-list__time">{{ alerta.tempoRelativo }}</span>
                 </li>
@@ -445,7 +431,7 @@
                 <ul class="est-aside__list">
                   <li>
                     <span class="est-aside__k">Placa</span>
-                    <span class="est-aside__v">{{ placaDetalhe(detalhe) }}</span>
+                    <app-placa [valor]="placaDetalhe(detalhe)" />
                   </li>
                   <li>
                     <span class="est-aside__k">Motorista</span>
@@ -571,7 +557,11 @@
             <h3 id="entrada-sec-veiculo" class="registro-section__title">Dados do Veículo e Motorista</h3>
             <div class="registro-grid">
               <label class="field">
-                <span>Placa do veículo <abbr class="field__req" title="Obrigatório">*</abbr></span>
+                <span>Placa do veículo <abbr class="field__req" title="Obrigatório">*</abbr>
+                  @if (placaDesenhada(registroRapido.placa)) {
+                    <app-placa class="field__placa" [valor]="registroRapido.placa" />
+                  }
+                </span>
                 <input
                   class="input-control"
                   type="text"
@@ -587,7 +577,7 @@
                 />
               </label>
               <label class="field">
-                <span>CPF do motorista <abbr class="field__req" title="Obrigatório">*</abbr></span>
+                <span>CPF do motorista @if (motoristaObrigatorio()) { <abbr class="field__req" title="Obrigatório">*</abbr> }</span>
                 <input
                   class="input-control"
                   type="text"
@@ -595,8 +585,8 @@
                   autocomplete="off"
                   placeholder="000.000.000-00"
                   maxlength="14"
-                  required
-                  aria-required="true"
+                  [required]="motoristaObrigatorio()"
+                  [attr.aria-required]="motoristaObrigatorio()"
                   [ngModel]="registroRapido.motoristaCpf"
                   (ngModelChange)="onMotoristaCpfInput($event)"
                   [readonly]="buscandoPlacaRegistroRapido || camposBloqueadosPorPlaca"
@@ -604,13 +594,13 @@
                 />
               </label>
               <label class="field">
-                <span>Motorista <abbr class="field__req" title="Obrigatório">*</abbr></span>
+                <span>Motorista @if (motoristaObrigatorio()) { <abbr class="field__req" title="Obrigatório">*</abbr> }</span>
                 <input
                   class="input-control"
                   type="text"
                   placeholder="Nome"
-                  required
-                  aria-required="true"
+                  [required]="motoristaObrigatorio()"
+                  [attr.aria-required]="motoristaObrigatorio()"
                   [(ngModel)]="registroRapido.motorista"
                   [readonly]="buscandoPlacaRegistroRapido || camposBloqueadosPorPlaca || buscandoMotoristaPorCpf || motoristaAutoPreenchidoPorCpf"
                   [attr.maxlength]="registroRapidoMaxTexto"
@@ -836,8 +826,7 @@
         </header>
 
         <div class="es-modal__toolbar">
-          <label class="es-modal__search">
-            <span class="material-symbols-outlined es-modal__search-ico" aria-hidden="true">search</span>
+          <app-campo-busca class="es-modal__search">
         <input
               class="input-control"
               type="search"
@@ -847,7 +836,7 @@
               [ngModelOptions]="{ standalone: true }"
               aria-label="Buscar veículos em aberto"
             />
-          </label>
+          </app-campo-busca>
           <button
             type="button"
             class="btn btn-secondary btn--sm"
@@ -974,7 +963,7 @@
             <div class="saida-modal__identidade">
               <p class="saida-modal__placa" aria-label="Placa do veículo">
                 <span class="saida-modal__placa-label">Placa:</span>
-                <span class="saida-modal__placa-valor">{{ formatarPlaca(placaSelecionada()) }}</span>
+                <app-placa [valor]="placaSelecionada()" />
               </p>
               <span
                 class="saida-modal__status"

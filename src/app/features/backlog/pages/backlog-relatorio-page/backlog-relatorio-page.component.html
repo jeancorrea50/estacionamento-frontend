@@ -70,12 +70,14 @@
       </label>
       <label class="br__busca">
         Busca
-        <input
-          type="search"
-          name="texto"
-          placeholder="Número, texto, usuário ou pátio"
-          [(ngModel)]="filtro.texto"
-        />
+        <app-campo-busca>
+          <input
+            type="search"
+            name="texto"
+            placeholder="Número, texto, usuário ou pátio"
+            [(ngModel)]="filtro.texto"
+          />
+        </app-campo-busca>
       </label>
       <button type="submit" class="br__btn br__btn--primario" [disabled]="carregando()">
         {{ carregando() ? 'Buscando...' : 'Buscar' }}

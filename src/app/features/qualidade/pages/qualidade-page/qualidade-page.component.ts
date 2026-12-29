@@ -24,11 +24,12 @@ import {
 } from '../../services/qualidade-catalog.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import { QUALIDADE_ROUTE } from '../../qualidade-rotas';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 @Component({
   selector: 'app-qualidade-page',
   standalone: true,
-  imports: [CabecalhoPaginaComponent, CommonModule, FormsModule],
+  imports: [CampoBuscaComponent, CabecalhoPaginaComponent, CommonModule, FormsModule],
   templateUrl: './qualidade-page.component.html',
   styleUrls: ['./qualidade-page.component.scss'],
   providers: [

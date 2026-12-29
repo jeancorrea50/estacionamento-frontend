@@ -2,14 +2,18 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, i
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef, type MatDialogConfig } from '@angular/material/dialog';
-import { catchError, of, switchMap, tap } from 'rxjs';
+import { catchError, EMPTY, of, switchMap, tap, timer } from 'rxjs';
 
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 import { formatPlacaDisplay } from '../../../cadastro/utils/placa-br';
 import { SituacaoLeitura, type LeituraPlaca } from '../../../configuracoes/models/vision.models';
 import { VisionService } from '../../../configuracoes/services/vision.service';
 import { horaLeitura, sentidoLeitura, situacaoLeitura } from './leitura-texto.util';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 const POR_PAGINA = 10;
+/** De quanto em quanto tempo procura as fotos que ainda estão subindo. */
+const ESPERA_FOTO_MS = 8_000;
 
 interface LeiturasFiltro {
   placa: string;
@@ -47,7 +51,7 @@ export function leiturasDialogConfig(data: LeiturasDialogData): MatDialogConfig<
 @Component({
   selector: 'app-leituras-dialog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [CampoBuscaComponent, FormsModule, PlacaComponent],
   templateUrl: './leituras-dialog.component.html',
   styleUrl: './leituras-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,6 +113,22 @@ export class LeiturasDialogComponent {
         this.fotosRenovadas.clear();
         this.leituras.set(p?.data ?? []);
         this.total.set(p?.rowCount ?? 0);
+      });
+
+    // Só troca a foto das leituras que esperam: a lista não muda de lugar debaixo de quem está olhando.
+    toObservable(this.leituras)
+      .pipe(
+        switchMap((lista) => (lista.some((l) => l.fotoSalvando) ? timer(ESPERA_FOTO_MS) : EMPTY)),
+        switchMap(() =>
+          this.api
+            .listarLeituras({ ...this.filtro(), numeroPagina: this.pagina(), tamanhoPagina: POR_PAGINA, incluirFoto: true })
+            .pipe(catchError(() => of(null)))
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((p) => {
+        const novas = new Map(p?.data.map((l) => [l.id, l]));
+        this.leituras.update((lista) => lista.map((l) => (l.fotoSalvando ? (novas.get(l.id) ?? { ...l }) : l)));
       });
   }
 
@@ -194,6 +214,7 @@ export class LeiturasDialogComponent {
   }
 
   tom(l: LeituraPlaca): string {
+    if (l.resultado) return 'ok';
     switch (l.situacao) {
       case SituacaoLeitura.EntradaAutomatica:
       case SituacaoLeitura.NoPatio:

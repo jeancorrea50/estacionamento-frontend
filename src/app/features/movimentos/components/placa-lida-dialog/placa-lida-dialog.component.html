@@ -1,86 +1,105 @@
 @let t = tela();
-<div class="pl" [class]="'pl--' + (t?.tom ?? 'info')" [attr.aria-busy]="!t && !falha()">
+<div class="pl" [attr.aria-busy]="!t && !falha()">
   <header class="pl__topo">
-    <span class="material-symbols-outlined" aria-hidden="true">{{ t?.icone ?? 'photo_camera' }}</span>
-    <h2 id="placaLidaTitulo">{{ t?.titulo ?? 'Placa lida' }}</h2>
-    <button type="button" class="pl__fechar" aria-label="Fechar sem registrar" (click)="fechar()">
+    <h2 id="placaLidaTitulo">Aguardando sua decisão</h2>
+    @if (data.total > 1) {
+      <span>{{ data.posicao }} de {{ data.total }}</span>
+    }
+    <button type="button" class="pl__fechar" aria-label="Fechar e decidir depois" (click)="fechar()">
       <span class="material-symbols-outlined" aria-hidden="true">close</span>
     </button>
   </header>
 
   <div class="pl__corpo">
+    <div class="pl__foto">
+      @if (foto(); as url) {
+        <img [src]="url" [alt]="'Foto da placa ' + p.placaLida" (error)="foto.set(null)" />
+      } @else {
+        <p>{{ fotoSalvando() ? 'A foto ainda está sendo salva' : buscandoFoto() ? 'Buscando foto...' : 'Sem foto desta leitura' }}</p>
+      }
+      <span class="pl__selo">{{ p.camera }} · {{ hora }}</span>
+    </div>
+
     <div class="pl__id">
-      <div class="pl__foto">
-        @if (foto(); as url) {
-          <img [src]="url" [alt]="'Foto da placa ' + placa" (error)="foto.set(null)" />
-        } @else {
-          <span>{{ buscandoFoto() ? 'Buscando foto...' : 'Sem foto' }}</span>
-        }
-      </div>
-      <div class="pl__dados">
-        <span class="pl__placa">{{ placa }}</span>
+      <app-placa class="pl__placa" [valor]="p.placaLida" />
+      <div class="pl__situacao">
+        <strong>{{ t?.titulo ?? 'Consultando...' }}</strong>
         @if (t) {
-          <p>{{ t.resumo }}</p>
+          <span>{{ t.resumo }}</span>
         }
-        @if (placaCadastro) {
-          <p>No cadastro: {{ placaCadastro }}</p>
+        @if (outraPlaca) {
+          <span class="pl__cadastro">No cadastro: <app-placa [valor]="outraPlaca" /></span>
         }
       </div>
     </div>
 
+    <dl class="pl__dados">
+      <div>
+        <dt>Motorista</dt>
+        <dd>{{ p.motorista || 'Não informado' }}</dd>
+      </div>
+      <div>
+        <dt>Transportadora</dt>
+        <dd>{{ p.transportadora || 'Não informada' }}</dd>
+      </div>
+      <div>
+        <dt>Sentido</dt>
+        <dd>{{ sentido }}</dd>
+      </div>
+    </dl>
+
     @if (falha(); as mensagem) {
-      <p class="pl__erro" role="alert">{{ mensagem }}</p>
-      <button type="button" class="pl__opcao pl__opcao--principal" (click)="carregar()">
-        <strong>Tentar de novo</strong>
-      </button>
-      <button type="button" class="pl__opcao" (click)="fechar()"><strong>Decidir depois</strong></button>
-    } @else if (!t) {
-      <p class="pl__consulta" role="status">Consultando...</p>
-    } @else {
+      <p class="pl__nota pl__nota--erro" role="alert">{{ mensagem }}</p>
+    } @else if (t) {
       @if (t.nota) {
-        <p class="pl__nota">{{ t.nota }}</p>
+        <p class="pl__nota" [class.pl__nota--erro]="t.impedida">{{ t.nota }}</p>
       }
       @for (aviso of t.avisos; track $index) {
-        @let ciente = cientes().has($index);
-        <button
-          type="button"
-          class="pl__aviso"
-          [attr.aria-pressed]="ciente"
-          [disabled]="registrando()"
-          (click)="alternarCiente($index)"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">{{ ciente ? 'check_circle' : 'touch_app' }}</span>
-          <span class="pl__aviso-texto">{{ aviso }}</span>
-          <small>{{ ciente ? 'Ciente' : 'Tocar' }}</small>
-        </button>
-      }
-
-      @for (o of t.opcoes; track o.titulo; let primeira = $first) {
-        <button
-          type="button"
-          class="pl__opcao"
-          [class.pl__opcao--principal]="primeira && o.acao !== 'depois'"
-          [class.pl__opcao--liberada]="o.acao === 'darEntrada' && faltam() === 0"
-          [disabled]="registrando()"
-          (click)="escolher(o)"
-        >
-          <strong>{{ tituloOpcao(o) }}</strong>
-          <span>{{ o.efeito }}</span>
-        </button>
-      }
-      <p class="pl__erro" role="alert">{{ erro() }}</p>
-
-      @if (t.passos.length) {
-        <details class="pl__detalhes">
-          <summary>Ver detalhes</summary>
-          <ol>
-            @for (passo of t.passos; track passo) {
-              <li>{{ passo }}</li>
-            }
-          </ol>
-          <p>{{ t.detalhe }}</p>
-        </details>
+        <label class="pl__nota pl__aviso">
+          <input
+            type="checkbox"
+            [checked]="cientes().has($index)"
+            [disabled]="registrando()"
+            (change)="alternarCiente($index)"
+          />
+          <span>{{ aviso }}</span>
+        </label>
       }
     }
   </div>
+
+  <footer class="pl__acoes">
+    <p class="pl__erro" role="alert">{{ erro() }}</p>
+    @if (recusando()) {
+      <p class="pl__nota pl__nota--erro" role="alert">
+        O veículo sai da fila e nada é registrado no pátio.
+        @if (agendado) {
+          O agendamento continua valendo.
+        }
+      </p>
+    }
+    @if (falha()) {
+      <button type="button" class="btn btn--secondary" (click)="fechar()">Decidir depois</button>
+      <button type="button" class="btn btn--primary" (click)="carregar()">Tentar de novo</button>
+    } @else if (recusando()) {
+      <button type="button" class="btn btn--secondary" [disabled]="registrando()" (click)="recusando.set(false)">Voltar</button>
+      <button type="button" class="btn btn--primary pl__confirmar" [disabled]="registrando()" (click)="confirmarRecusa()">
+        {{ registrando() ? 'Recusando...' : 'Confirmar recusa' }}
+      </button>
+    } @else {
+      @for (o of t?.opcoes; track o.acao; let ultima = $last) {
+        <button
+          type="button"
+          class="btn"
+          [class.btn--primary]="ultima && o.acao !== 'depois'"
+          [class.btn--secondary]="!ultima || o.acao === 'depois'"
+          [class.pl__recusar]="o.acao === 'recusar'"
+          [disabled]="registrando()"
+          (click)="escolher(o)"
+        >
+          {{ o.acao === 'darEntrada' && registrando() ? 'Registrando...' : o.titulo }}
+        </button>
+      }
+    }
+  </footer>
 </div>

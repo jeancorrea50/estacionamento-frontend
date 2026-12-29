@@ -30,6 +30,7 @@ import {
   type FiltroTriState,
   type PontoMapa
 } from '../../../../shared/maps/ponto-mapa.model';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 /** null = sem corte de raio (todos), ordenado por distância se houver GPS. */
 export type RaioProximidadeKm = 10 | 25 | 50 | 100 | null;
@@ -43,7 +44,7 @@ interface RotaCard {
 @Component({
   selector: 'app-rede-credenciada-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, BrasilMapaComponent],
+  imports: [CampoBuscaComponent, CommonModule, FormsModule, BrasilMapaComponent],
   templateUrl: './rede-credenciada-page.component.html',
   styleUrl: './rede-credenciada-page.component.scss'
 })

@@ -181,8 +181,9 @@ export class EntradaSaidaService {
     });
   }
 
+  /** Só administrador. O registro fica inativo no banco e some das telas, com as leituras e as fotos. */
   excluir(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiRoot}/${id}`);
+    return this.http.delete<unknown>(`${this.apiRoot}/${id}`).pipe(map((b) => throwIfServiceFailure(b)));
   }
 
   private buildBuscarParams(filtro: EntradaSaidaFiltro): HttpParams {

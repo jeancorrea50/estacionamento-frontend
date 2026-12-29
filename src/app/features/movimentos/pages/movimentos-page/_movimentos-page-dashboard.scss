@@ -1,3 +1,12 @@
+.portaria-cabecalho {
+  margin-bottom: 14px;
+}
+
+.field__placa {
+  margin-left: 8px;
+  font-size: 11px;
+}
+
 .dashboard-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -6,7 +15,7 @@
 }
 
 .dashboard-kpis--portaria {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   margin-bottom: 0;
 }
 
@@ -64,6 +73,7 @@
 
 .kpi-card__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
@@ -103,6 +113,7 @@
 .kpi-spark {
   width: 72px;
   min-width: 24px;
+  max-width: 100%;
   height: 28px;
   flex-shrink: 1;
 }
@@ -160,259 +171,6 @@
   max-width: 100%;
 }
 
-.portaria-hero {
-  --portaria-hero-radius: 12px;
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  min-height: 108px;
-  margin-bottom: 2px;
-  padding: 22px 24px;
-  border-radius: var(--portaria-hero-radius);
-  border: 1px solid color-mix(in srgb, var(--primary, #3d8bff) 14%, var(--border-subtle, #363642));
-  background:
-    radial-gradient(
-      120% 140% at 100% 50%,
-      color-mix(in srgb, var(--primary, #3d8bff) 16%, transparent) 0%,
-      transparent 52%
-    ),
-    linear-gradient(
-      118deg,
-      #14141c 0%,
-      color-mix(in srgb, var(--bg-content, #1d1d27) 92%, #101820) 38%,
-      color-mix(in srgb, var(--surface, #292934) 70%, #121a28) 72%,
-      #10141f 100%
-    );
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #ffffff 6%, transparent) inset,
-    0 0 0 1px color-mix(in srgb, #000000 35%, transparent) inset,
-    0 14px 36px color-mix(in srgb, #000000 38%, transparent),
-    0 0 48px color-mix(in srgb, var(--primary, #3d8bff) 8%, transparent);
-}
-
-.portaria-hero::before {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  top: -40%;
-  right: -8%;
-  width: min(52%, 420px);
-  height: 180%;
-  pointer-events: none;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--primary, #3d8bff) 22%, transparent) 0%,
-    color-mix(in srgb, var(--primary, #3d8bff) 8%, transparent) 42%,
-    transparent 72%
-  );
-  opacity: 0.55;
-  filter: blur(2px);
-}
-
-.portaria-hero::after {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, #ffffff 4%, transparent) 0%,
-    transparent 28%,
-    transparent 72%,
-    color-mix(in srgb, #000000 22%, transparent) 100%
-  );
-}
-
-.portaria-hero__media {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.portaria-hero__img {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: min(64%, 580px);
-  height: 100%;
-  object-fit: cover;
-  object-position: 78% center;
-  opacity: 0.4;
-  filter: saturate(0.78) contrast(1.08) brightness(0.92);
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.08) 18%,
-    rgba(0, 0, 0, 0.45) 42%,
-    rgba(0, 0, 0, 0.85) 68%,
-    #000 100%
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.08) 18%,
-    rgba(0, 0, 0, 0.45) 42%,
-    rgba(0, 0, 0, 0.85) 68%,
-    #000 100%
-  );
-}
-
-.portaria-hero__overlay {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      100deg,
-      #12121a 0%,
-      color-mix(in srgb, #12121a 96%, transparent) 28%,
-      color-mix(in srgb, #12121a 72%, transparent) 48%,
-      color-mix(in srgb, #12121a 28%, transparent) 72%,
-      color-mix(in srgb, #0a1018 55%, transparent) 100%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, #000000 28%, transparent) 0%,
-      transparent 42%,
-      color-mix(in srgb, #000000 36%, transparent) 100%
-    );
-}
-
-.portaria-hero__content {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  min-width: 0;
-}
-
-.portaria-hero__brand {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-}
-
-.portaria-hero__icon {
-  flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  color: #e8f1ff;
-  background:
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--primary, #3d8bff) 34%, #152238) 0%,
-      color-mix(in srgb, var(--primary-deep, #2563eb) 22%, #101826) 100%
-    );
-  border: 1px solid color-mix(in srgb, var(--primary, #3d8bff) 42%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, #ffffff 8%, transparent) inset,
-    0 0 22px color-mix(in srgb, var(--primary, #3d8bff) 28%, transparent),
-    0 8px 18px color-mix(in srgb, #000000 35%, transparent);
-}
-
-.portaria-hero__icon .material-symbols-outlined {
-  font-size: 26px;
-  line-height: 1;
-  font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24;
-}
-
-.portaria-hero__text {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
-  padding-top: 1px;
-}
-
-.portaria-hero__title {
-  margin: 0;
-  font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.35rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-  color: var(--text, #f1f1f5);
-  text-shadow:
-    0 1px 2px color-mix(in srgb, #000000 55%, transparent),
-    0 0 24px color-mix(in srgb, var(--primary, #3d8bff) 12%, transparent);
-}
-
-.portaria-hero__sub {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.45;
-  letter-spacing: 0.01em;
-  color: color-mix(in srgb, var(--muted, #92929f) 88%, var(--text, #f1f1f5));
-  max-width: 44ch;
-  text-shadow: 0 1px 2px color-mix(in srgb, #000000 40%, transparent);
-}
-
-.portaria-hero__clock {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, rgba(18, 20, 30, 0.72) 70%, var(--surface-elevated, #2c2c37));
-  border: 1px solid color-mix(in srgb, var(--primary, #3d8bff) 18%, rgba(255, 255, 255, 0.08));
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #ffffff 8%, transparent) inset,
-    0 0 0 1px color-mix(in srgb, #000000 30%, transparent) inset,
-    0 10px 24px color-mix(in srgb, #000000 30%, transparent),
-    0 0 20px color-mix(in srgb, var(--primary, #3d8bff) 10%, transparent);
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
-}
-
-.portaria-hero__clock-ico {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  font-size: 20px;
-  color: var(--primary, #3d8bff);
-  background: color-mix(in srgb, var(--primary, #3d8bff) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--primary, #3d8bff) 28%, transparent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--primary, #3d8bff) 22%, transparent);
-}
-
-.portaria-hero__clock-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  line-height: 1.15;
-}
-
-.portaria-hero__clock-date {
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  color: color-mix(in srgb, var(--muted, #92929f) 92%, #ffffff);
-  white-space: nowrap;
-}
-
-.portaria-hero__clock-time {
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  color: var(--text, #f1f1f5);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--primary, #3d8bff) 18%, transparent);
-}
-
 /* Movimentações — título no padrão do sistema (fundo = cor da tela) */
 .cfg-page-head {
   display: flex;
@@ -458,66 +216,6 @@
   margin: 2px 0 0;
   font-size: 0.9rem;
   color: var(--text-muted, var(--muted, #92929f));
-}
-
-@media (max-width: 900px) {
-  .portaria-hero {
-    padding: 18px;
-    min-height: 0;
-  }
-
-  .portaria-hero__img {
-    width: min(74%, 460px);
-    opacity: 0.32;
-  }
-
-  .portaria-hero__content {
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 14px;
-  }
-
-  .portaria-hero__clock {
-    width: 100%;
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 560px) {
-  .portaria-hero {
-    padding: 16px;
-  }
-
-  .portaria-hero__brand {
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .portaria-hero__icon {
-    width: 44px;
-    height: 44px;
-  }
-
-  .portaria-hero__sub {
-    max-width: none;
-  }
-
-  .portaria-hero__img {
-    width: 86%;
-    opacity: 0.22;
-  }
-
-  .portaria-hero__clock {
-    padding: 11px 12px;
-  }
-
-  .portaria-hero__clock-time {
-    font-size: 1.15rem;
-  }
-
-  .portaria-hero__clock-date {
-    white-space: normal;
-  }
 }
 
 .portaria-link {
@@ -587,7 +285,7 @@
   appearance: none;
   border: 1px solid transparent;
   border-radius: 12px;
-  min-height: 64px;
+  min-height: 56px;
   padding: 12px 16px;
   display: flex;
   align-items: center;
@@ -614,12 +312,12 @@
 }
 
 .portaria-cta__btn--entrada {
-  background: #16a34a;
+  background: #15803d;
   border-color: #15803d;
 }
 
 .portaria-cta__btn--saida {
-  background: #dc2626;
+  background: #b91c1c;
   border-color: #b91c1c;
 }
 
@@ -650,12 +348,6 @@
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.2;
-}
-
-.portaria-cta__sub {
-  font-size: 0.78rem;
-  font-weight: 500;
-  opacity: 0.92;
 }
 
 .portaria-secondary {
@@ -809,7 +501,7 @@
   gap: 6px;
 }
 
-.field span {
+.field > span {
   font-size: 0.78rem;
   color: var(--muted);
 }
@@ -879,6 +571,10 @@
   min-width: 0;
   padding: 8px 0;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.alert-list__item app-placa {
+  font-size: 12px;
 }
 
 .alert-list__item:last-child {
@@ -996,6 +692,11 @@
 
   .portaria-layout__cameras {
     position: static;
+
+    /* Este aparelho é a câmera: quem segura precisa ver a imagem para enquadrar a placa. */
+    &:has(app-leitor-aparelho) {
+      order: -1;
+    }
   }
 
   .dashboard-card--camera,
@@ -1020,97 +721,6 @@
   }
 }
 
-/* Hero da portaria no tema claro — evita fundo dark com texto ilegível */
-:host-context(html.theme-light) {
-  .portaria-hero {
-    border-color: color-mix(in srgb, var(--primary, #3d8bff) 18%, var(--border-subtle, #d6dbe5));
-    background:
-      radial-gradient(
-        120% 140% at 100% 50%,
-        color-mix(in srgb, var(--primary, #3d8bff) 10%, transparent) 0%,
-        transparent 55%
-      ),
-      linear-gradient(
-        118deg,
-        var(--surface, #ffffff) 0%,
-        color-mix(in srgb, var(--surface, #ffffff) 88%, var(--primary, #3d8bff) 6%) 48%,
-        color-mix(in srgb, var(--surface-2, #f4f6fb) 92%, #e8eef8) 100%
-      );
-    box-shadow:
-      0 1px 0 color-mix(in srgb, #ffffff 80%, transparent) inset,
-      0 8px 24px color-mix(in srgb, #0f172a 8%, transparent);
-  }
-
-  .portaria-hero::before {
-    opacity: 0.28;
-  }
-
-  .portaria-hero::after {
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, #ffffff 55%, transparent) 0%,
-      transparent 36%,
-      color-mix(in srgb, #0f172a 4%, transparent) 100%
-    );
-  }
-
-  .portaria-hero__img {
-    opacity: 0.22;
-    filter: saturate(0.85) contrast(1.02) brightness(1.08);
-  }
-
-  .portaria-hero__overlay {
-    background:
-      linear-gradient(
-        100deg,
-        var(--surface, #ffffff) 0%,
-        color-mix(in srgb, var(--surface, #ffffff) 94%, transparent) 34%,
-        color-mix(in srgb, var(--surface, #ffffff) 55%, transparent) 62%,
-        color-mix(in srgb, var(--surface, #ffffff) 12%, transparent) 100%
-      ),
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, #ffffff 40%, transparent) 0%,
-        transparent 50%,
-        color-mix(in srgb, #0f172a 4%, transparent) 100%
-      );
-  }
-
-  .portaria-hero__icon {
-    color: var(--primary, #2563eb);
-    background: color-mix(in srgb, var(--primary, #3d8bff) 14%, #ffffff);
-    border-color: color-mix(in srgb, var(--primary, #3d8bff) 28%, var(--border-subtle, #d6dbe5));
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary, #3d8bff) 12%, transparent);
-  }
-
-  .portaria-hero__title {
-    color: var(--text, #0f172a);
-    text-shadow: none;
-  }
-
-  .portaria-hero__sub {
-    color: var(--muted, #64748b);
-    text-shadow: none;
-  }
-
-  .portaria-hero__clock {
-    background: color-mix(in srgb, var(--surface, #ffffff) 88%, #eef2ff);
-    border-color: color-mix(in srgb, var(--primary, #3d8bff) 16%, var(--border-subtle, #d6dbe5));
-    box-shadow: 0 4px 14px color-mix(in srgb, #0f172a 6%, transparent);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .portaria-hero__clock-date {
-    color: var(--muted, #64748b);
-  }
-
-  .portaria-hero__clock-time {
-    color: var(--text, #0f172a);
-    text-shadow: none;
-  }
-}
-
 /* Contraste no tema escuro — tokens globais */
 :host-context(html.theme-dark) {
   .page-title,
@@ -1118,7 +728,6 @@
   .dashboard-card__header h2,
   .kpi-card__valor,
   .alert-list__title,
-  .portaria-hero__title,
   .cfg-page-head__title,
   .portaria-empty__title {
     color: var(--text, #f1f1f5);
@@ -1127,12 +736,11 @@
   .page-subtitle,
   .dk-page-subtitle,
   .kpi-card__label,
-  .field span,
+  .field > span,
   .registro-section__title,
   .dashboard-card__header p,
   .alert-list__desc,
   .alert-list__time,
-  .portaria-hero__sub,
   .cfg-page-head__sub,
   .portaria-empty__sub {
     color: var(--muted, #92929f);
@@ -1143,7 +751,7 @@
     border-color: var(--dark-border, #363642);
   }
 
-  .dashboard-card:not(.portaria-hero),
+  .dashboard-card,
   .kpi-card {
     background: var(--dark-card, #292934);
     border-color: var(--dark-border, #363642);

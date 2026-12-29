@@ -32,8 +32,7 @@
         <div class="perfis-toolbar" role="toolbar" aria-label="Filtros e ações de perfis">
           <div class="perfis-toolbar__filters">
             <div class="perfis-search-group">
-              <div class="perfis-search">
-                <span class="material-symbols-outlined perfis-search__icon" aria-hidden="true">search</span>
+              <app-campo-busca class="perfis-search" (limpo)="limparBuscaPerfil()">
                 <input
                   type="text"
                   class="perfis-search__input"
@@ -43,18 +42,7 @@
                   autocomplete="off"
                   aria-label="Termo para buscar perfil"
                 />
-                @if (searchDraft.trim() || searchTerm.trim()) {
-                  <button
-                    type="button"
-                    class="perfis-search__clear"
-                    (click)="limparBuscaPerfil()"
-                    aria-label="Limpar busca"
-                    title="Limpar"
-                  >
-                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
-                  </button>
-                }
-              </div>
+              </app-campo-busca>
               <button
                 type="button"
                 class="btn btn-secondary perfis-buscar-btn"

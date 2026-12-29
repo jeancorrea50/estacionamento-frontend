@@ -27,13 +27,14 @@ import {
   gtsServerPagedGridOptions,
   injectGtsGridTheme,
 } from '../../../../shared/grid';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type StepKey = 1 | 2 | 3 | 4;
 
 @Component({
   selector: 'app-convites-transportadora-page',
   standalone: true,
-  imports: [CommonModule, DatePipe, FormsModule, MatSnackBarModule, RouterLink, AgGridAngular],
+  imports: [CampoBuscaComponent, CommonModule, DatePipe, FormsModule, MatSnackBarModule, RouterLink, AgGridAngular],
   templateUrl: './convites-transportadora-page.component.html',
   styleUrls: ['./convites-transportadora-page.component.scss'],
 })

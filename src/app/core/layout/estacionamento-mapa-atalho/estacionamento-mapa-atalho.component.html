@@ -42,13 +42,15 @@
         <div class="est-mapa__busca" role="search">
           <label class="est-mapa__campo">
             <span>Cidade</span>
-            <input
-              type="search"
-              [value]="cidade()"
-              (input)="atualizarCidade($event)"
-              placeholder="Ex.: Cuiabá"
-              autocomplete="off"
-            />
+            <app-campo-busca>
+              <input
+                type="search"
+                [value]="cidade()"
+                (input)="atualizarCidade($event)"
+                placeholder="Ex.: Cuiabá"
+                autocomplete="off"
+              />
+            </app-campo-busca>
           </label>
           <label class="est-mapa__campo">
             <span>Estado</span>

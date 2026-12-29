@@ -18,6 +18,7 @@ import {
 } from '../../../../features/cadastro/services/estacionamento-lookup.service';
 import { formatCnpj } from '../../../../features/cadastro/directives/cnpj-format.directive';
 import { formatTelefone } from '../../../../features/cadastro/directives/telefone-format.directive';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 export interface PatioSwitcherData {
   /** A tela de destino precisa de pátio: mostra o aviso (entrar sem pátio não abre a tela). */
@@ -54,6 +55,7 @@ interface Secao {
  */
 @Component({
   selector: 'app-patio-switcher',
+  imports: [CampoBuscaComponent],
   standalone: true,
   templateUrl: './patio-switcher.dialog.html',
   styleUrl: './patio-switcher.dialog.scss',

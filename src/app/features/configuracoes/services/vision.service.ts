@@ -39,11 +39,12 @@ export class VisionService {
     return this.http.get<unknown>(`${API}/cameras`).pipe(map((b) => unwrapServiceResult<VisionCamera[]>(b) ?? []));
   }
 
-  salvarCamera(id: number | null, input: VisionCameraInput): Observable<void> {
+  /** Devolve a câmera gravada: o servidor numera o nome quando ele já existe no pátio. */
+  salvarCamera(id: number | null, input: VisionCameraInput): Observable<VisionCamera> {
     const req = id
       ? this.http.put<unknown>(`${API}/cameras/${id}`, input)
       : this.http.post<unknown>(`${API}/cameras`, input);
-    return req.pipe(map((b) => throwIfServiceFailure(b)));
+    return req.pipe(map((b) => unwrapServiceResult<VisionCamera>(b)));
   }
 
   alternarOcr(id: number, ativo: boolean): Observable<void> {
@@ -80,6 +81,11 @@ export class VisionService {
       if (valor != null && valor !== '') params = params.set(chave, String(valor));
     }
     return this.http.get<unknown>(`${API}/leituras`, { params }).pipe(map((b) => unwrapServiceResult<LeituraPlacaPagina>(b)));
+  }
+
+  /** O veículo não vai entrar: sai da fila de todos os aparelhos. O agendamento continua valendo. */
+  recusarEntrada(leituraId: number): Observable<void> {
+    return this.http.post<unknown>(`${API}/leituras/${leituraId}/recusar`, {}).pipe(map((b) => throwIfServiceFailure(b)));
   }
 
   /** URL temporária da foto no armazenamento. */

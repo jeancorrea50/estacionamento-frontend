@@ -276,7 +276,8 @@ export class VeiculoService {
     const marcaModeloCombined = joinMarcaModelo(marcaDescricao, modeloDescricao) || undefined;
     const ano = get('ano') ?? get('Ano');
     const anoFabricacaoRaw = get('anoFabricacao') ?? get('AnoFabricacao');
-    const anoModeloRaw = get('anoModelo') ?? get('AnoModelo');
+    const detalhe = (get('detalhe') ?? undefined) as Record<string, unknown> | undefined;
+    const anoModeloRaw = get('anoModelo') ?? get('AnoModelo') ?? detalhe?.['anoModelo'];
     const anoNum = ano != null ? Number(ano) : undefined;
     const anoFabricacao =
       anoFabricacaoRaw != null ? Number(anoFabricacaoRaw) : anoNum !== undefined ? anoNum : undefined;
@@ -318,6 +319,7 @@ export class VeiculoService {
     const transportadora = extrairTransportadoraLinha(result, get);
     return {
       id,
+      detalhe,
       transportadoraId: transportadora.id,
       placa: String(get('placa') ?? ''),
       motoristaId,
@@ -512,6 +514,7 @@ export class VeiculoService {
     if (cor) payload['cor'] = cor;
     if (tipoCarga != null) payload['tipoCarga'] = tipoCarga;
     if (ano != null) payload['ano'] = ano;
+    if (dto.detalhe) payload['veiculoDetalhe'] = dto.detalhe;
 
     if (marcaDesc) {
       payload['marca'] = { descricao: marcaDesc };

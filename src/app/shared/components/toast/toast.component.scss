@@ -45,6 +45,10 @@
   flex-shrink: 0;
 }
 
+.toast__placa {
+  font-size: 13px;
+}
+
 .toast__message {
   flex: 1;
   font-size: 0.9375rem;
@@ -102,6 +106,6 @@
 :host-context(html.theme-dark) {
   .toast--success { --toast-success-bg: #047857; }
   .toast--error   { --toast-error-bg: #dc2626; }
-  .toast--warning { --toast-warning-bg: #d97706; }
+  .toast--warning { --toast-warning-bg: #b45309; }
   .toast--info    { --toast-info-bg: #2563eb; }
 }

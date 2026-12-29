@@ -14,6 +14,7 @@ import {
 } from './services/estacionamento-form-step.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PermissionCacheService } from '../../core/services/permission-cache.service';
+import { CampoBuscaComponent } from '../../shared/ui/campo-busca/campo-busca.component';
 
 /** Etapa do formulário pela URL. Aceita a rota canônica (`estacionamentos`) e a legada (`estacionamento`). */
 export function modoFormularioEstacionamento(url: string): 'novo' | 'editar' | null {
@@ -24,7 +25,7 @@ export function modoFormularioEstacionamento(url: string): 'novo' | 'editar' | n
 @Component({
   selector: 'app-estacionamento-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, FormsModule],
+  imports: [CampoBuscaComponent, CommonModule, RouterOutlet, RouterLink, FormsModule],
   templateUrl: './estacionamento-layout.component.html',
   styleUrls: ['./estacionamento-layout.component.scss']
 })

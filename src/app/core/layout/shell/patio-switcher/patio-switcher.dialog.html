@@ -42,23 +42,24 @@
     </div>
   } @else {
     <div class="ps__search">
-      <span class="material-symbols-outlined" aria-hidden="true">search</span>
-      <input
-        id="ps-busca"
-        type="search"
-        role="combobox"
-        autocomplete="off"
-        placeholder="Nome, CNPJ, cidade, bairro ou telefone"
-        aria-label="Buscar pátio por nome, CNPJ, cidade, bairro ou telefone"
-        aria-controls="ps-lista"
-        aria-expanded="true"
-        aria-autocomplete="list"
-        [attr.aria-activedescendant]="ativo() ? 'ps-opt-' + ativo()!.id : null"
-        [value]="busca()"
-        [disabled]="salvando()"
-        (input)="onBusca($any($event.target).value)"
-        (keydown)="onKeydown($event)"
-      />
+      <app-campo-busca>
+        <input
+          id="ps-busca"
+          type="search"
+          role="combobox"
+          autocomplete="off"
+          placeholder="Nome, CNPJ, cidade, bairro ou telefone"
+          aria-label="Buscar pátio por nome, CNPJ, cidade, bairro ou telefone"
+          aria-controls="ps-lista"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          [attr.aria-activedescendant]="ativo() ? 'ps-opt-' + ativo()!.id : null"
+          [value]="busca()"
+          [disabled]="salvando()"
+          (input)="onBusca($any($event.target).value)"
+          (keydown)="onKeydown($event)"
+        />
+      </app-campo-busca>
     </div>
 
     <div id="ps-lista" class="ps__lista" role="listbox" aria-label="Pátios">

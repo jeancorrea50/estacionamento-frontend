@@ -3,13 +3,15 @@
     <div class="modal-content" (click)="$event.stopPropagation()">
       <h2>{{ titulo() }}</h2>
       <div class="busca-topo">
-        <input
-          class="input-control"
-          [ngModel]="termoLocal()"
-          (ngModelChange)="termoLocal.set($event)"
-          [placeholder]="placeholder()"
-          (keydown.enter)="onPesquisar()"
-        />
+        <app-campo-busca>
+          <input
+            class="input-control"
+            [ngModel]="termoLocal()"
+            (ngModelChange)="termoLocal.set($event)"
+            [placeholder]="placeholder()"
+            (keydown.enter)="onPesquisar()"
+          />
+        </app-campo-busca>
         <button class="btn btn-secondary" type="button" (click)="onPesquisar()">Pesquisar</button>
       </div>
 
@@ -54,7 +56,13 @@
                   />
                 </span>
               }
-              <span class="linha__col linha__col--titulo">{{ item.titulo }}</span>
+              <span class="linha__col linha__col--titulo">
+                @if (coluna1Label() === 'Placa') {
+                  <app-placa [valor]="item.titulo" />
+                } @else {
+                  {{ item.titulo }}
+                }
+              </span>
               <span class="linha__col">{{ item.campo2 ?? item.subtitulo ?? '—' }}</span>
               <span class="linha__col">{{ item.campo3 ?? '—' }}</span>
               @if (mostrarColuna4()) {

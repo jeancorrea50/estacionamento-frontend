@@ -39,6 +39,7 @@ import {
   type SituacaoMigracao,
 } from '../../../services/banco-dados-painel.util';
 import { BD_CORES, criarTemaGraficos } from './bd-grafico-tema';
+import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
 
 const SITUACAO_LABEL: Record<SituacaoMigracao, string> = {
   'em-dia': 'Em dia',
@@ -71,7 +72,7 @@ export interface MigLinha {
 @Component({
   selector: 'app-bd-migracoes',
   standalone: true,
-  imports: [DatePipe, FormsModule, NgApexchartsModule, AgGridAngular],
+  imports: [CampoBuscaComponent, DatePipe, FormsModule, NgApexchartsModule, AgGridAngular],
   templateUrl: './bd-migracoes.component.html',
   styleUrls: ['./bd-abas.scss', './bd-migracoes.component.scss'],
 })

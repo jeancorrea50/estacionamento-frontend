@@ -1,0 +1,86 @@
+/* Placa de veículo (app-placa e coluna das grades). Global porque a grade não recebe estilo encapsulado.
+   As cores são as da placa real nos dois temas; no escuro só a borda clareia, para destacar do fundo. */
+.gts-placa {
+  --placa-borda: #111827;
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  width: 7.6em;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 0.1em solid var(--placa-borda);
+  border-radius: 0.24em;
+  background: #fff;
+  color: #111827 !important;
+  line-height: 1;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.gts-placa__pais {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 0.72em;
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.gts-placa__pais > span {
+  font-size: 0.46em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.gts-placa__texto {
+  padding: 0.1em 0 0.12em;
+  font-size: 1.24em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.gts-placa--antiga {
+  background: #c9ced6;
+}
+
+.gts-placa--antiga .gts-placa__pais {
+  background: transparent;
+  color: #374151;
+}
+
+.gts-placa--outra {
+  width: auto;
+  min-width: 0;
+  padding: 0.2em 0.6em;
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  background: transparent;
+  color: var(--text) !important;
+}
+
+.gts-placa--outra .gts-placa__texto {
+  padding: 0;
+  font-size: 1em;
+  letter-spacing: 0;
+}
+
+/* Rótulos e formulários pintam `span` por conta própria; dentro da placa vale sempre a cor da placa. */
+.gts-placa__texto,
+.gts-placa__pais > span {
+  color: inherit !important;
+}
+
+html.theme-dark .gts-placa--mercosul,
+html.theme-dark .gts-placa--antiga {
+  --placa-borda: #6b7280;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
+}
+
+.frota-placa-previa {
+  margin-left: 8px;
+  font-size: 11px;
+}
+
+.gts-grid .gts-placa {
+  font-size: 12px;
+}

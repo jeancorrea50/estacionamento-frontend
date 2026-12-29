@@ -1,13 +1,11 @@
-@if (visible && message) {
-  <div
-    class="toast"
-    [ngClass]="levelClass"
-    role="alert"
-    (click)="close()"
-  >
-    <span class="toast__icon material-symbols-outlined" aria-hidden="true">{{ icon }}</span>
-    <span class="toast__message">{{ message.message }}</span>
-    <button type="button" class="toast__close" (click)="close(); $event.stopPropagation()" aria-label="Fechar">
+@for (t of abertos(); track t.id) {
+  <div class="toast" [class]="'toast--' + t.level" role="alert" (click)="fechar(t.id)">
+    <span class="toast__icon material-symbols-outlined" aria-hidden="true">{{ icones[t.level] }}</span>
+    @if (t.placa) {
+      <app-placa class="toast__placa" [valor]="t.placa" />
+    }
+    <span class="toast__message">{{ t.message }}</span>
+    <button type="button" class="toast__close" (click)="fechar(t.id); $event.stopPropagation()" aria-label="Fechar">
       <span class="material-symbols-outlined">close</span>
     </button>
   </div>

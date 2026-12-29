@@ -36,6 +36,9 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import { ApiError } from '../../../../core/api/models';
 import type { DecisaoPlaca } from '../../components/placa-lida-dialog/placa-lida.util';
+import { abrirConfirmacaoCadastro } from '../../../cadastro/components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
+import { AvisoPassagemComponent } from '../../components/aviso-passagem/aviso-passagem.component';
+import { AvisoPassagemService } from '../../components/aviso-passagem/aviso-passagem.service';
 import { PortariaCamerasComponent } from '../../components/portaria-cameras/portaria-cameras.component';
 import {
   SaidaPagamentoDialogComponent,
@@ -138,6 +141,14 @@ import {
   tendenciaDaSerie
 } from './kpi-tendencia.util';
 import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
+import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
+import { CabecalhoPaginaComponent } from '../../../../shared/ui/cabecalho-pagina/cabecalho-pagina.component';
+import { desenharPlaca } from '../../../../shared/ui/placa/placa.util';
+import { DadosObrigatoriosEntrada, type ParametrosEntrada } from '../../../configuracoes/models/parametros-entrada.models';
+import { ParametrosEntradaService } from '../../../configuracoes/services/parametros-entrada.service';
+import { FilaDecisoesComponent, UltimasPassagensComponent } from '../../components/portaria-cameras/portaria-leituras.component';
+import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type PermanenciaAcao = 'suspender' | 'retornar' | 'finalizar';
 type StatusMonitoramento = 'entrada' | 'saida' | 'aberto';
@@ -190,6 +201,8 @@ interface MonitoramentoItemVm {
 interface AlertaItemVm {
   id: string;
   titulo: string;
+  /** Quando a descrição é "Placa X - transportadora": a placa vai desenhada. */
+  placa: string | null;
   descricao: string;
   tempoRelativo: string;
 }
@@ -232,11 +245,16 @@ const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>
 @Component({
   selector: 'app-movimentos-page',
   standalone: true,
-  imports: [
+  imports: [CampoBuscaComponent, 
+    CabecalhoPaginaComponent,
+    FilaDecisoesComponent,
+    PlacaComponent,
+    UltimasPassagensComponent,
     CampoDataComponent,
     CommonModule,
     FormsModule,
     PortariaCamerasComponent,
+    AvisoPassagemComponent,
     TelefoneFormatDirective,
     MovimentosFiltrosPanelComponent,
     AgGridAngular,
@@ -251,9 +269,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   private readonly entradaAgendadaAvisos = inject(EntradaAgendadaAvisosService);
   private readonly signalrDashboardService = inject(SignalrDashboardService);
   private readonly portariaAlertas = inject(PortariaAlertasStore);
+  private readonly parametrosEntradaService = inject(ParametrosEntradaService);
   private readonly transportadoraService = inject(TransportadoraService);
   private readonly motoristaService = inject(MotoristaService);
   private readonly toast = inject(ToastService);
+  private readonly avisoPassagem = inject(AvisoPassagemService);
   private readonly auth = inject(AuthService);
   private readonly sessionAccess = inject(SessionAccessService);
   private readonly router = inject(Router);
@@ -301,36 +321,14 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return this.canVisualizar && this.podeAcoesOperacionaisPatio;
   }
 
+  /** O servidor também confere. */
   get canExcluir(): boolean {
-    return this.canVisualizar && this.podeAcoesOperacionaisPatio;
+    return this.canVisualizar && this.auth.isAdmin();
   }
 
   private readonly viewMode = signal<MovimentosViewMode>('portaria');
   readonly isOperacaoView = computed(() => this.viewMode() === 'operacao');
   readonly isPortariaView = computed(() => this.viewMode() === 'portaria');
-
-  /** Relógio do hero da portaria (apenas UI; não afeta contrato/API). */
-  private readonly agoraPortaria = signal(new Date());
-  private relogioPortariaId: ReturnType<typeof setInterval> | null = null;
-  readonly dataHeroPortaria = computed(() => {
-    const data = new Intl.DateTimeFormat('pt-BR', {
-      timeZone: this.timeZoneId()?.trim() || undefined,
-      weekday: 'long',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    }).format(this.agoraPortaria());
-    return data.charAt(0).toUpperCase() + data.slice(1);
-  });
-  readonly horaHeroPortaria = computed(() =>
-    new Intl.DateTimeFormat('pt-BR', {
-      timeZone: this.timeZoneId()?.trim() || undefined,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false
-    }).format(this.agoraPortaria())
-  );
 
   readonly filtroResumoChip = signal<FiltroResumoChip>('noPatio');
   readonly resumoMovimentoId = signal<number | null>(null);
@@ -575,6 +573,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   /** Modal portaria: registrar entrada. */
   readonly entradaModalOpen = signal(false);
   readonly entradaPelaCamera = signal(false);
+  private readonly parametrosEntrada = signal<ParametrosEntrada | null>(null);
+  /** Configurações → Parâmetros. Sem resposta do servidor, pede o cadastro completo, como sempre foi. */
+  readonly motoristaObrigatorio = computed(
+    () => this.parametrosEntrada()?.dadosObrigatoriosEntrada !== DadosObrigatoriosEntrada.SomentePlaca
+  );
   /** Modal portaria: lista de veículos em aberto para saída. */
   readonly saidaModalOpen = signal(false);
   readonly saidaModalLoading = signal(false);
@@ -684,9 +687,20 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     if (this.viewMode() === 'operacao') {
       this.aplicarFiltroResumo('noPatio');
     } else {
-      this.iniciarRelogioPortaria();
+      this.carregarParametrosEntrada();
       this.carregarMonitoramentoDoPatio();
     }
+  }
+
+  private carregarParametrosEntrada(): void {
+    this.parametrosEntradaService.obter().subscribe({
+      next: (p) => this.parametrosEntrada.set(p),
+      error: () => undefined
+    });
+  }
+
+  placaDesenhada(placa: string): boolean {
+    return desenharPlaca(placa).modelo !== 'outra';
   }
 
   /** Fuso do pátio para exibir as datas. A tolerância só é buscada ao abrir a saída, que é onde ela é usada. */
@@ -746,7 +760,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.pararRelogioPortaria();
     this.cancelarValorEstacionamento$.next();
     this.cancelarValorEstacionamento$.complete();
     this.cancelarSaidaModalLista$.next();
@@ -756,19 +769,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.contagensChipsSub?.unsubscribe();
     this.fecharReciboConfirm(false);
     this.fecharPreviewRecibo();
-  }
-
-  private iniciarRelogioPortaria(): void {
-    this.pararRelogioPortaria();
-    this.agoraPortaria.set(new Date());
-    this.relogioPortariaId = setInterval(() => this.agoraPortaria.set(new Date()), 1000);
-  }
-
-  private pararRelogioPortaria(): void {
-    if (this.relogioPortariaId != null) {
-      clearInterval(this.relogioPortariaId);
-      this.relogioPortariaId = null;
-    }
   }
 
   /** Recarrega só o que a visão atual mostra: a portaria não exibe a lista de movimentos. */
@@ -1254,10 +1254,9 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => this.permanenciaProcessandoId.set(null)))
       .subscribe({
         next: () => {
-          this.toast.success(
-            retornar ? 'Retorno ao pátio realizado.' : 'Permanência suspensa com sucesso.'
-          );
           const placa = item.placaVeiculo?.trim() || 'não informada';
+          if (retornar) void this.avisoPassagem.mostrar({ tipo: 'retorno', placa });
+          else this.toast.success('Permanência suspensa com sucesso.');
           const transportadora = item.nomeTransportadora?.trim() || '—';
           this.portariaAlertas.push({
             id: `${retornar ? 'retorno' : 'suspensao'}-${item.id}-${Date.now()}`,
@@ -1406,14 +1405,29 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   }
 
   excluir(item: EntradaSaidaSearchOutput): void {
-    if (!this.canExcluir || !confirm(`Excluir o registro da placa ${item.placaVeiculo}?`)) return;
-    this.service.excluir(item.id).subscribe({
-      next: () => {
-        this.toast.success('Registro excluído.');
-        this.buscar();
-      },
-      error: (err: ApiError) => this.handleApiError(err, 'Erro ao excluir registro.')
-    });
+    if (!this.canExcluir) return;
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: 'Excluir movimento',
+      mensagem:
+        `Excluir o movimento da placa ${this.formatarPlaca(item.placaVeiculo)}?\n\n` +
+        'A vaga volta a ficar livre e a cobrança sem pagamento é cancelada. O registro e as fotos somem das telas e dos relatórios, e não dá para desfazer por aqui.',
+      confirmLabel: 'Excluir',
+    })
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.service.excluir(item.id))
+      )
+      .subscribe({
+        next: () => {
+          this.toast.success('Movimento excluído.', item.placaVeiculo);
+          if (this.resumoMovimentoId() === item.id) {
+            this.resumoMovimentoId.set(null);
+            this.resumoDetalhe.set(null);
+          }
+          this.atualizarTela();
+        },
+        error: (err: ApiError) => this.handleApiError(err, 'Não foi possível excluir o movimento.')
+      });
   }
 
   irParaPagina(pagina: number): void {
@@ -1507,8 +1521,9 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     {
       ...this.colunaOrdenavelHistorico('placa'),
       headerName: 'Placa',
-      width: 120,
-      minWidth: 110,
+      cellRenderer: gtsPlacaRenderer,
+      width: 130,
+      minWidth: 124,
       cellClass: 'gts-grid__key',
       cellClassRules: {
         'historico-placa--excedente': (p) => !!movimentoDaLinha(p.data)?.ehExcedente
@@ -1672,6 +1687,18 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
             const m = movimentoDaLinha(r);
             if (m) this.executarSuspensaoOuRetorno(m);
           }
+        },
+        {
+          id: 'excluir',
+          icon: 'delete',
+          label: 'Excluir',
+          overflow: true,
+          variant: 'danger',
+          hidden: () => !this.canExcluir,
+          run: (r) => {
+            const m = movimentoDaLinha(r);
+            if (m) this.excluir(m);
+          }
         }
       ]
     })
@@ -1731,8 +1758,9 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     {
       headerName: 'Veículo',
       colId: 'placa',
-      width: 110,
-      minWidth: 100,
+      cellRenderer: gtsPlacaRenderer,
+      width: 130,
+      minWidth: 124,
       cellClass: 'gts-grid__key',
       valueGetter: (p) => (p.data ? this.formatarPlaca(p.data.placa) : '')
     },
@@ -1766,9 +1794,10 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   readonly saidaColumnDefs: ColDef<EntradaSaidaSearchOutput>[] = [
     {
       headerName: 'Placa',
+      cellRenderer: gtsPlacaRenderer,
       colId: 'placa',
-      width: 110,
-      minWidth: 100,
+      width: 130,
+      minWidth: 124,
       cellClass: 'gts-grid__key',
       valueGetter: (p) => (p.data ? this.formatarPlaca(p.data.placaVeiculo) : '')
     },
@@ -2081,7 +2110,10 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return [...byId.values()]
       .sort((a, b) => b.sortMs - a.sortMs)
       .slice(0, 5)
-      .map(({ id, titulo, descricao, tempoRelativo }) => ({ id, titulo, descricao, tempoRelativo }));
+      .map(({ id, titulo, descricao, tempoRelativo }) => {
+        const [, placa = null, resto = descricao] = /^Placa ([A-Z]{3}-?\w{4}) - (.*)$/i.exec(descricao) ?? [];
+        return { id, titulo, placa, descricao: resto, tempoRelativo };
+      });
   });
 
   private tituloAlertaMonitoramento(item: MovimentacaoTempoRealVm): string {
@@ -2146,6 +2178,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     if (!this.canGravar || this.processandoRegistroRapido()) return;
     this.limparRegistroRapido();
     this.entradaPelaCamera.set(false);
+    this.carregarParametrosEntrada();
     this.entradaModalOpen.set(true);
   }
 
@@ -2170,9 +2203,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
         return;
       case 'corrigirPlaca':
         this.abrirModalEntrada();
-        return;
-      case 'procurarPatio':
-        this.abrirModalSaida();
         return;
       case 'registrarSaida':
         this.abrirPermanencia(movimento, 'finalizar');
@@ -2352,7 +2382,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
         this.service.create(payload).subscribe({
           next: (criado) => {
             this.processandoRegistroRapido.set(false);
-            // Confirmação imediata no retorno do POST (antes de buscar/limpar).
             void this.ofertarReciboAposOperacao({
               id: criado?.id ?? 0,
               modo: ModoRecibo.Entrada,
@@ -2361,7 +2390,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
               acordoCobrancaId: criado?.acordoCobrancaId ?? null,
               mensagem: 'Entrada registrada. Deseja visualizar o recibo de entrada?'
             });
-            this.toast.success('Entrada registrada com sucesso.');
             this.entradaModalOpen.set(false);
             this.atualizarTela();
             this.limparRegistroRapido();
@@ -2397,11 +2425,16 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
         status: EntradaSaidaStatus.Entrada,
         dataHoraEntrada: toLocalIsoDateTime(),
         observacao: this.observacaoParaApi(this.registroRapido.observacao),
-        motorista: {
-          id: Number(motorista?.id) > 0 ? Number(motorista?.id) : undefined,
-          cpf: cpfDigits || undefined,
-          nome: String(this.registroRapido.motorista ?? '').trim() || undefined
-        },
+        // Pátio que exige só a placa: sem CPF, a entrada fica sem motorista.
+        ...(cpfDigits
+          ? {
+              motorista: {
+                id: Number(motorista?.id) > 0 ? Number(motorista?.id) : undefined,
+                cpf: cpfDigits,
+                nome: String(this.registroRapido.motorista ?? '').trim() || undefined
+              }
+            }
+          : {}),
         transportadora: {
           id: Number(transportadora?.id) > 0 ? Number(transportadora?.id) : undefined,
           cnpj: cnpjDigits || undefined,
@@ -2455,7 +2488,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.service.saida(placaNorm, this.registroRapidoEntradaId).subscribe({
       next: () => {
         this.processandoRegistroRapido.set(false);
-        this.toast.success('Saída registrada com sucesso.');
+        void this.avisoPassagem.mostrar({ tipo: 'saida', placa: placaNorm });
         this.atualizarTela();
         this.limparRegistroRapido();
       },
@@ -2687,6 +2720,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     avulso?: boolean | null;
     acordoCobrancaId?: number | null;
   }): Promise<void> {
+    // O aviso confirma o registro; a pergunta do recibo vem depois, sem ficar atrás dele.
+    await this.avisoPassagem.mostrar({
+      tipo: opts.modo === ModoRecibo.Saida ? 'saida' : 'entrada',
+      placa: opts.placa
+    });
     const aceitar = await this.perguntarImprimirRecibo(opts.mensagem);
     if (!aceitar) return;
 
@@ -2859,8 +2897,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return veiculo?.placa ?? veiculo?.Placa ?? '—';
   }
 
-  private finalizarAcaoPermanencia(msg: string): void {
-    this.toast.success(msg);
+  private finalizarAcaoPermanencia(): void {
     this.permanenciaOpen.set(false);
     this.resetSaidaValorState();
     this.atualizarTela();
@@ -3005,7 +3042,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
             acordoCobrancaId: item.acordoCobrancaId ?? null,
             mensagem: 'Saída registrada. Deseja visualizar o recibo de saída?'
           });
-          this.finalizarAcaoPermanencia('Saída registrada com sucesso.');
+          this.finalizarAcaoPermanencia();
           this.limparRegistroRapido();
         },
         error: (err: ApiError) => this.handleApiError(err, 'Erro ao registrar saída.')
@@ -3357,7 +3394,10 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     if (!placaCompleta(placaNorm)) {
       return 'Informe uma placa válida.';
     }
-    if (!String(this.registroRapido.motorista ?? '').trim()) {
+    const nome = String(this.registroRapido.motorista ?? '').trim();
+    const cpf = String(this.registroRapido.motoristaCpf ?? '').trim();
+    if (!this.motoristaObrigatorio() && !nome && !cpf) return null;
+    if (!nome) {
       return 'Informe o nome do motorista.';
     }
     if (!this.cpfPossui11Digitos(this.registroRapido.motoristaCpf)) {

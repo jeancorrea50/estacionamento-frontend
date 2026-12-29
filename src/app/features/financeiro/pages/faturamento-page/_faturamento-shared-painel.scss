@@ -921,6 +921,8 @@ html.theme-light .fat-quick-chip--active .fat-quick-chip__count {
 
 .rec-kpi-card__value--green { color: #10b981; }
 .rec-kpi-card__value--orange { color: #f59e0b; }
+:host-context(html.theme-light) .rec-kpi-card__value--green { color: #047857; }
+:host-context(html.theme-light) .rec-kpi-card__value--orange { color: #b45309; }
 .rec-kpi-card__value--blue { color: #3b82f6; }
 
 .rec-kpi-card__sub {

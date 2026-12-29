@@ -297,3 +297,8 @@
 .mat-mdc-menu-item.gts-menu-success .gts-menu-ico {
   color: var(--success, #22c55e);
 }
+
+/* No claro, o tom puro (laranja, verde) fica apagado como texto pequeno. */
+html.theme-light .gts-pill {
+  color: color-mix(in srgb, var(--tone) 55%, #0f172a);
+}

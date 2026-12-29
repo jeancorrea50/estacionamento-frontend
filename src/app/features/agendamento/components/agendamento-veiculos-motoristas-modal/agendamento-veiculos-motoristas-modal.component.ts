@@ -11,6 +11,7 @@ import { ModalBuscaMotoristaComponent } from '../../../movimentos/entrada-saida/
 import { ModalBuscaVeiculoComponent } from '../../../movimentos/entrada-saida/components/modal-busca-veiculo/modal-busca-veiculo.component';
 import { AgendamentoService } from '../../services/agendamento.service';
 import type { AgendamentoPlacaSelecionada } from '../agendamento-novo-modal/agendamento-placa.model';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 
 /**
  * Modal para montar a frota do agendamento: N placas + motorista por placa.
@@ -20,6 +21,7 @@ import type { AgendamentoPlacaSelecionada } from '../agendamento-novo-modal/agen
   selector: 'app-agendamento-veiculos-motoristas-modal',
   standalone: true,
   imports: [
+    PlacaComponent,
     CommonModule,
     EntityLookupFieldComponent,
     ModalBuscaVeiculoComponent,

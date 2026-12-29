@@ -367,7 +367,7 @@
               <ul class="placas" aria-label="Placas adicionadas">
                 @for (p of placas(); track p.id) {
                   <li class="placa">
-                    <span class="placa__txt mono">{{ formatPlaca(p.placa) }}</span>
+                    <app-placa [valor]="p.placa" />
                     @if (p.motoristaNome) {
                       <span class="placa__mot">{{ p.motoristaNome }}</span>
                     }

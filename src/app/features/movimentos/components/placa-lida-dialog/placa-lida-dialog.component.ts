@@ -6,14 +6,15 @@ import { catchError, finalize, map, of, repeat, takeWhile, type Observable } fro
 
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import { JANELAS_ROUTE } from '../../../agendamento/agendamento-rotas';
-import { formatPlacaDisplay } from '../../../cadastro/utils/placa-br';
+import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
+import { DecisaoLeitura } from '../../../configuracoes/models/vision.models';
 import { VisionService } from '../../../configuracoes/services/vision.service';
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
+import { horaLeitura, sentidoLeitura } from '../leituras-dialog/leitura-texto.util';
 import {
   telaAgendado,
   telaMovimento,
   telaSemAgendamento,
-  telaSemEntrada,
   type DecisaoPlaca,
   type OpcaoPlaca,
   type PlacaLidaDialogData,
@@ -31,7 +32,7 @@ export function placaLidaDialogConfig(data: PlacaLidaDialogData): MatDialogConfi
     ariaLabelledBy: 'placaLidaTitulo',
     // Fechar equivale a "Decidir depois": nada é registrado.
     disableClose: false,
-    width: 'min(460px, calc(100vw - 32px))',
+    width: 'min(680px, calc(100vw - 32px))',
     maxWidth: '100vw',
     maxHeight: '100dvh',
     // Abre sozinho: um Enter ou espaço que já estava sendo digitado não pode escolher uma opção.
@@ -44,6 +45,7 @@ export function placaLidaDialogConfig(data: PlacaLidaDialogData): MatDialogConfi
 @Component({
   selector: 'app-placa-lida-dialog',
   standalone: true,
+  imports: [PlacaComponent],
   templateUrl: './placa-lida-dialog.component.html',
   styleUrl: './placa-lida-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,16 +58,24 @@ export class PlacaLidaDialogComponent implements OnInit {
   private readonly ref = inject<MatDialogRef<PlacaLidaDialogComponent, DecisaoPlaca>>(MatDialogRef);
   readonly data = inject<PlacaLidaDialogData>(MAT_DIALOG_DATA);
 
-  readonly placa = formatPlacaDisplay(this.data.placa);
-  readonly placaCadastro = this.data.placaCadastro ? formatPlacaDisplay(this.data.placaCadastro) : null;
+  readonly p = this.data.pendente;
+  readonly hora = horaLeitura(this.p.dataHoraUtc, this.data.timeZoneId, false);
+  readonly sentido = sentidoLeitura(this.p.sentido);
+  /** O cadastro está no outro padrão da mesma placa. */
+  readonly outraPlaca = this.p.placa !== this.p.placaLida ? this.p.placa : null;
 
   /** Null enquanto consulta o servidor. */
   readonly tela = signal<TelaPlaca | null>(null);
   readonly falha = signal<string | null>(null);
   readonly erro = signal<string | null>(null);
   readonly registrando = signal(false);
+  /** O operador pediu para recusar; falta confirmar. */
+  readonly recusando = signal(false);
+  readonly agendado = this.p.decisao === DecisaoLeitura.EntradaAgendada;
   readonly foto = signal<string | null>(null);
   readonly buscandoFoto = signal(true);
+  /** A leitura já está gravada; a decisão não depende da foto. */
+  readonly fotoSalvando = signal(false);
   readonly cientes = signal<ReadonlySet<number>>(new Set());
   readonly faltam = computed(() => (this.tela()?.avisos.length ?? 0) - this.cientes().size);
   private suspenso = false;
@@ -96,14 +106,6 @@ export class PlacaLidaDialogComponent implements OnInit {
     });
   }
 
-  tituloOpcao(o: OpcaoPlaca): string {
-    if (o.acao !== 'darEntrada') return o.titulo;
-    if (this.registrando()) return 'Registrando...';
-    const n = this.faltam();
-    if (!n) return o.titulo;
-    return n === 1 ? 'Falta 1 aviso' : `Faltam ${n} avisos`;
-  }
-
   escolher({ acao }: OpcaoPlaca): void {
     if (this.registrando()) return;
     switch (acao) {
@@ -117,6 +119,10 @@ export class PlacaLidaDialogComponent implements OnInit {
       case 'darEntrada':
         this.darEntrada();
         return;
+      case 'recusar':
+        this.erro.set(null);
+        this.recusando.set(true);
+        return;
       default:
         this.concluir(acao);
     }
@@ -128,15 +134,23 @@ export class PlacaLidaDialogComponent implements OnInit {
 
   private darEntrada(): void {
     if (this.faltam() > 0) {
-      this.erro.set('Toque nos avisos que faltam para dar a entrada.');
+      this.erro.set('Marque os avisos para dar a entrada.');
       return;
     }
+    this.registrar(this.movimentos.entrarPeloAgendamento(this.p.entradaSaidaId), 'darEntrada', 'Não foi possível registrar a entrada.');
+  }
+
+  confirmarRecusa(): void {
+    if (this.registrando()) return;
+    this.registrar(this.vision.recusarEntrada(this.p.leituraId), 'recusar', 'Não foi possível recusar a entrada.');
+  }
+
+  private registrar(pedido: Observable<unknown>, acao: DecisaoPlaca['acao'], falha: string): void {
     this.erro.set(null);
     this.registrando.set(true);
     // Fechar no meio esconderia o resultado do operador.
     this.ref.disableClose = true;
-    this.movimentos
-      .entrarPeloAgendamento(this.data.entradaSaidaId!)
+    pedido
       .pipe(
         finalize(() => {
           this.registrando.set(false);
@@ -144,48 +158,46 @@ export class PlacaLidaDialogComponent implements OnInit {
         })
       )
       .subscribe({
-        next: () => this.concluir('darEntrada'),
-        error: (err: unknown) => this.erro.set(mensagemErroApi(err, 'Não foi possível registrar a entrada.')),
+        next: () => this.concluir(acao),
+        error: (err: unknown) => this.erro.set(mensagemErroApi(err, falha)),
       });
   }
 
   private concluir(acao: DecisaoPlaca['acao']): void {
     this.ref.close({
       acao,
-      placa: this.data.placaCadastro ?? this.data.placa,
-      entradaSaidaId: this.data.entradaSaidaId,
+      placa: this.p.placa,
+      entradaSaidaId: this.p.entradaSaidaId || null,
       suspenso: this.suspenso,
     });
   }
 
   private consultar(): Observable<TelaPlaca> {
-    const { caso, agendado, entradaSaidaId } = this.data;
-    switch (caso) {
-      case 'agendado':
-        return this.movimentos
-          .previaEntradaAgendada(entradaSaidaId!)
-          .pipe(map((previa) => telaAgendado(agendado!, previa, this.data.podeMudarJanela)));
-      case 'semAgendamento':
-        return of(telaSemAgendamento(this.data.veiculoCadastrado));
-      case 'semEntrada':
-        return of(telaSemEntrada(this.data.soAgendado));
-      default:
-        return this.movimentos.getById(entradaSaidaId!).pipe(
-          map((d) => {
-            if (!d) throw { message: 'Movimento não localizado.' };
-            this.suspenso = d.permanenciaSuspensa;
-            return telaMovimento(caso, d);
-          })
-        );
-    }
+    const { decisao, entradaSaidaId } = this.p;
+    if (decisao === DecisaoLeitura.EntradaSemAgendamento) return of(telaSemAgendamento(this.p));
+    if (decisao === DecisaoLeitura.EntradaAgendada)
+      return this.movimentos
+        .previaEntradaAgendada(entradaSaidaId)
+        .pipe(map((previa) => telaAgendado(this.p, previa, this.data.podeMudarJanela)));
+    return this.movimentos.getById(entradaSaidaId).pipe(
+      map((d) => {
+        if (!d) throw { message: 'Movimento não localizado.' };
+        this.suspenso = d.permanenciaSuspensa;
+        return telaMovimento(d, decisao === DecisaoLeitura.Retorno);
+      })
+    );
   }
 
   private buscarFoto(): void {
-    const { cameraId, placa, leituraId } = this.data;
+    const { cameraId, placaLida: placa, leituraId } = this.p;
     this.vision
       .listarLeituras({ cameraId, placa, incluirFoto: true, numeroPagina: 1, tamanhoPagina: 5 })
       .pipe(
-        map(({ data }) => (leituraId === null ? data[0] : data.find((l) => l.id === leituraId))?.fotoUrl ?? null),
+        map(({ data }) => {
+          const leitura = data.find((l) => l.id === leituraId);
+          this.fotoSalvando.set(leitura?.fotoSalvando ?? false);
+          return leitura?.fotoUrl ?? null;
+        }),
         repeat({ count: FOTO_TENTATIVAS, delay: FOTO_INTERVALO_MS }),
         takeWhile((url) => !url, true),
         catchError(() => of(null)),

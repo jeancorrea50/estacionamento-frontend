@@ -48,8 +48,7 @@
     </header>
 
     <form class="toolbar list__filters" role="search" (ngSubmit)="buscar()">
-      <label class="input input--search">
-        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+      <app-campo-busca class="input input--search">
         <input
           type="search"
           name="busca"
@@ -58,7 +57,7 @@
           [ngModel]="buscaDigitada()"
           (ngModelChange)="buscaDigitada.set($event)"
         />
-      </label>
+      </app-campo-busca>
       <select
         class="input"
         name="modalidade"

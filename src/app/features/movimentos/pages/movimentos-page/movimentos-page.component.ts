@@ -39,6 +39,9 @@ import type { DecisaoPlaca } from '../../components/placa-lida-dialog/placa-lida
 import { abrirConfirmacaoCadastro } from '../../../cadastro/components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { AvisoPassagemComponent } from '../../components/aviso-passagem/aviso-passagem.component';
 import { AvisoPassagemService } from '../../components/aviso-passagem/aviso-passagem.service';
+import { ConexaoService } from '../../../leitura-placas/conexao.service';
+import { FilaLeituras } from '../../../leitura-placas/fila-leituras';
+import { FaixaConexaoComponent } from '../../components/faixa-conexao/faixa-conexao.component';
 import { PortariaCamerasComponent } from '../../components/portaria-cameras/portaria-cameras.component';
 import {
   SaidaPagamentoDialogComponent,
@@ -254,6 +257,7 @@ const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>
     CommonModule,
     FormsModule,
     PortariaCamerasComponent,
+    FaixaConexaoComponent,
     AvisoPassagemComponent,
     TelefoneFormatDirective,
     MovimentosFiltrosPanelComponent,
@@ -289,6 +293,15 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   /** Fuso de Gerenciamento → Horário (`America/Cuiaba`, etc.). */
   readonly timeZoneId = signal<string | null>(null);
+  readonly fila = inject(FilaLeituras);
+  private readonly conexao = inject(ConexaoService);
+  /** Hora da última resposta do servidor, só enquanto está sem conexão. */
+  readonly numerosDe = computed(() => {
+    const quando = this.conexao.ultimoContato();
+    if (this.conexao.estado() !== 'sem' || quando === null) return '';
+    const timeZone = this.timeZoneId()?.trim() || undefined;
+    return new Date(quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone });
+  });
   /** Tolerância (min) de Configuração Valores do estacionamento. */
   readonly minutosToleranciaPermanencia = signal<number | null>(null);
 

@@ -7,6 +7,7 @@ import { ToastService } from '../../../../core/api/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SessionAccessService } from '../../../../core/services/session-access.service';
 import type { VisionCamera } from '../../../configuracoes/models/vision.models';
+import { FilaLeituras, type AndamentoLeitura } from '../../../leitura-placas/fila-leituras';
 import { VisionService } from '../../../configuracoes/services/vision.service';
 import { AvisoPassagemService } from '../aviso-passagem/aviso-passagem.service';
 import { CameraAmpliadaDialogComponent } from '../camera-ampliada-dialog/camera-ampliada-dialog.component';
@@ -29,7 +30,11 @@ const camera = {
 describe('PortariaCamerasComponent', () => {
   const api = { listarCameras: vi.fn(), listarLeituras: vi.fn(() => of({ data: [], rowCount: 0, pageCount: 0 })) };
   const toast = { error: vi.fn(), success: vi.fn(), show: vi.fn() };
-  beforeEach(() => vi.clearAllMocks());
+  let andamento = new Subject<AndamentoLeitura>();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    andamento = new Subject();
+  });
 
   async function criar(cameras: VisionCamera[] | Error) {
     api.listarCameras.mockReturnValue(cameras instanceof Error ? throwError(() => cameras) : of(cameras));
@@ -39,6 +44,7 @@ describe('PortariaCamerasComponent', () => {
         provideRouter([]),
         { provide: VisionService, useValue: api },
         { provide: ToastService, useValue: toast },
+        { provide: FilaLeituras, useValue: { iniciar: vi.fn(), andamento } },
         { provide: AuthService, useValue: { isAdmin: () => true } },
         { provide: SessionAccessService, useValue: { canAccessRoute: () => false } },
       ],
@@ -69,6 +75,19 @@ describe('PortariaCamerasComponent', () => {
       'Ampliar a câmera Pista 2',
       'Histórico de fotos da câmera Pista 2',
     ]);
+  });
+
+  it('placa que ficou no aparelho avisa no centro da tela e, ao registrar, busca o resultado', async () => {
+    const f = await criar([camera]);
+    andamento.next({ cameraId: 1, placa: 'ABC1D23', etapa: 'semInternet' });
+    f.detectChanges();
+    expect(TestBed.inject(AvisoPassagemService).atual()?.tipo).toBe('guardado');
+    expect(texto(f)).toContain('Guardada neste aparelho');
+    api.listarCameras.mockClear();
+    andamento.next({ cameraId: 1, placa: 'ABC1D23', etapa: 'registrada' });
+    f.detectChanges();
+    expect(api.listarCameras).toHaveBeenCalledTimes(1);
+    expect(texto(f)).not.toContain('Guardada neste aparelho');
   });
 
   it('verificar conexão consulta na hora e explica a câmera desconectada', async () => {

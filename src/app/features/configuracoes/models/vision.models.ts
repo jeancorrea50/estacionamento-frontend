@@ -139,6 +139,21 @@ export interface LeituraPlacaInput {
   dataHora: string;
 }
 
+/** Queda de internet (1) ou falta de espaço (2) no aparelho da portaria, para o monitor de erros. */
+export interface OcorrenciaAparelhoInput {
+  id: string;
+  tipo: number;
+  inicio: string;
+  fim: string | null;
+  semConexao: boolean;
+  quedas: number;
+  guardados: number;
+  recebidos: number;
+  naoAceitos: number;
+  semGravar: number;
+  cameraIds: number[];
+}
+
 export interface LeituraPlacaFiltro {
   cameraId?: number | null;
   placa?: string;

@@ -2,15 +2,20 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { SKIP_MUTATION_THROTTLE_HEADER } from '../../../core/api/interceptors/mutation-throttle.interceptor';
 import { throwIfServiceFailure, unwrapServiceResult } from '../../../core/api/utils/service-result.util';
 import type {
   LeituraPlacaFiltro,
   LeituraPlacaInput,
   LeituraPlacaPagina,
+  OcorrenciaAparelhoInput,
   VisionAgente,
   VisionCamera,
   VisionCameraInput,
 } from '../models/vision.models';
+
+/** A fila repete o mesmo envio de propósito, e o servidor não duplica. */
+const REPETIR = { headers: { [SKIP_MUTATION_THROTTLE_HEADER]: '1' } };
 
 const API = `${environment.API_BASE_URL}/vision`;
 
@@ -65,13 +70,19 @@ export class VisionService {
 
   registrarLeitura(cameraId: number, input: LeituraPlacaInput): Observable<{ uploadUrl: string | null }> {
     return this.http
-      .post<unknown>(`${API}/cameras/${cameraId}/leituras`, input)
+      .post<unknown>(`${API}/cameras/${cameraId}/leituras`, input, REPETIR)
       .pipe(map((b) => unwrapServiceResult<{ uploadUrl: string | null }>(b)));
   }
 
   confirmarFoto(cameraId: number, eventoId: string): Observable<void> {
     return this.http
-      .post<unknown>(`${API}/cameras/${cameraId}/leituras/${eventoId}/foto-enviada`, {})
+      .post<unknown>(`${API}/cameras/${cameraId}/leituras/${eventoId}/foto-enviada`, {}, REPETIR)
+      .pipe(map((b) => throwIfServiceFailure(b)));
+  }
+
+  registrarOcorrencia(input: OcorrenciaAparelhoInput): Observable<void> {
+    return this.http
+      .post<unknown>(`${API}/aparelho/ocorrencias`, input, REPETIR)
       .pipe(map((b) => throwIfServiceFailure(b)));
   }
 

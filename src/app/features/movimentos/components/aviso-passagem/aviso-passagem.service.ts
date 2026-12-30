@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type TipoPassagem = 'entrada' | 'saida' | 'retorno';
+export type TipoPassagem = 'entrada' | 'saida' | 'retorno' | 'guardado';
 
 export interface AvisoPassagem {
   tipo: TipoPassagem;

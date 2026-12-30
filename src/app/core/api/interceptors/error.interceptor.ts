@@ -10,7 +10,7 @@ import { AuthService } from '../../services/auth.service';
  * ou erro de rede — mesmo quando a aba Rede mostra 4xx/5xx (corpo inacessível ao JS).
  */
 const DEFAULT_MESSAGES: Record<number, string> = {
-  0: 'Não foi possível ler a resposta (rede ou CORS). Na aba Rede confira o status HTTP; se for 5xx, veja os logs da API no Azure.',
+  0: 'Sem conexão com o servidor. Verifique a internet e tente de novo.',
   400: 'Requisição inválida.',
   401: 'Não autorizado. Faça login novamente.',
   403: 'Acesso negado.',
@@ -210,9 +210,14 @@ function isSugerirNomeBancoGet(req: HttpRequest<unknown>): boolean {
   return req.url.toLowerCase().includes('/bancodadosconexao/sugerir-nome');
 }
 
-/** Leitura de placas pela câmera do navegador: roda sozinha e tenta de novo; toast repetido atrapalharia a portaria. */
+/**
+ * Câmeras e leitura de placas: rodam sozinhas e tentam de novo; toast repetido atrapalharia a portaria.
+ * A tela mostra a situação da conexão na faixa do topo.
+ */
 function isLeituraPlacaAutomatica(req: HttpRequest<unknown>): boolean {
-  return req.method === 'POST' && /\/vision\/cameras\/\d+\/(status|leituras)/i.test(req.url);
+  return req.method === 'GET'
+    ? /\/vision\/cameras$/i.test(req.url)
+    : req.method === 'POST' && /\/vision\/(cameras\/\d+\/(status|leituras)|aparelho\/ocorrencias)/i.test(req.url);
 }
 
 /**

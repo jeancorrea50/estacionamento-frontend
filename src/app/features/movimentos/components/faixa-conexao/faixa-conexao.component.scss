@@ -1,0 +1,83 @@
+/* Cores fixas: o texto tem o mesmo contraste nos temas claro e escuro. */
+:host {
+  display: block;
+}
+
+.fx {
+  --fundo: #fef3c7;
+  --texto: #713f12;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 0.875rem;
+
+  &--sem {
+    --fundo: #b91c1c;
+    --texto: #fff;
+  }
+
+  &--voltou {
+    --fundo: #15803d;
+    --texto: #fff;
+  }
+
+  > .material-symbols-outlined {
+    flex: none;
+    font-size: 22px;
+  }
+
+  p {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: inherit;
+    line-height: 1.4;
+  }
+
+  strong {
+    margin-right: 6px;
+    font-weight: 700;
+  }
+
+  button {
+    flex: none;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid currentcolor;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: rgb(127 127 127 / 20%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentcolor;
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .fx {
+    flex-wrap: wrap;
+
+    p {
+      flex-basis: calc(100% - 40px);
+    }
+
+    button {
+      width: 100%;
+      min-height: 44px;
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
 import type { LeituraPlaca } from '../../../configuracoes/models/vision.models';
+import type { RegistroAparelho } from '../../../leitura-placas/fila-leituras';
 import { horaLeitura } from '../leituras-dialog/leitura-texto.util';
 import { situacaoPendente, type PendenteCamera } from '../placa-lida-dialog/placa-lida.util';
 import { textoPassagem } from './passagem.util';
@@ -55,6 +56,9 @@ export class FilaDecisoesComponent {
   }
 }
 
+/** As demais aparecem em "Ver pendentes". */
+const GUARDADAS = 5;
+
 /** Últimos veículos que passaram pelas câmeras e o que aconteceu com cada um. */
 @Component({
   selector: 'app-ultimas-passagens',
@@ -71,6 +75,16 @@ export class FilaDecisoesComponent {
         </button>
       </header>
       <ul>
+        @for (g of naoEnviadas(); track g.eventoId) {
+          <li>
+            <app-placa [valor]="g.placa" />
+            <span class="lst__texto">
+              <strong>Placa lida, ainda não chegou ao servidor</strong>
+              <span>{{ g.camera }} · {{ g.hora }}</span>
+            </span>
+            <span class="cfg-selo cfg-selo--alerta">Aguardando envio</span>
+          </li>
+        }
         @for (x of linhas(); track x.l.id) {
           <li>
             <app-placa [valor]="x.l.placa" />
@@ -80,7 +94,8 @@ export class FilaDecisoesComponent {
             </span>
             <span class="cfg-selo" [class]="'cfg-selo--' + x.t.tom">{{ x.t.selo }}</span>
           </li>
-        } @empty {
+        }
+        @if (!linhas().length && !naoEnviadas().length) {
           <li class="lst__vazia">Nenhum veículo passou pelas câmeras ainda.</li>
         }
       </ul>
@@ -90,7 +105,16 @@ export class FilaDecisoesComponent {
 export class UltimasPassagensComponent {
   readonly passagens = input.required<LeituraPlaca[]>();
   readonly timeZoneId = input<string | null>(null);
+  /** Registros deste aparelho; mostra os que o servidor ainda não recebeu. */
+  readonly guardadas = input<RegistroAparelho[]>([]);
   readonly verTodas = output<void>();
+  readonly naoEnviadas = computed(() =>
+    this.guardadas()
+      .filter((r) => r.etapa === 'enviar')
+      .slice(-GUARDADAS)
+      .reverse()
+      .map((r) => ({ ...r, hora: horaLeitura(new Date(r.instante).toISOString(), this.timeZoneId(), false) }))
+  );
   readonly linhas = computed(() =>
     this.passagens().map((l) => ({ l, t: textoPassagem(l), hora: horaLeitura(l.dataHoraUtc, this.timeZoneId(), false) }))
   );

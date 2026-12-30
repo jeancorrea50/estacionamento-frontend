@@ -48,7 +48,8 @@ import {
 import { estadoCamera } from '../../../configuracoes/models/estado-camera.util';
 import { VisionService } from '../../../configuracoes/services/vision.service';
 import { camerasDoAparelho } from '../../../leitura-placas/aparelho';
-import type { AndamentoLeitura } from '../../../leitura-placas/fila-leituras';
+import { ConexaoService } from '../../../leitura-placas/conexao.service';
+import { FilaLeituras, type AndamentoLeitura } from '../../../leitura-placas/fila-leituras';
 import { LeitorAparelhoComponent } from '../../../leitura-placas/leitor-aparelho.component';
 import { JANELAS_ROUTE } from '../../../agendamento/agendamento-rotas';
 import {
@@ -83,8 +84,8 @@ const ROTA_CONFIGURACAO = '/app/configuracoes/cameras';
 /** O que mostrar enquanto a leitura deste aparelho não chega ao servidor. */
 const ANDAMENTO: Record<Exclude<AndamentoLeitura['etapa'], 'registrada'>, string> = {
   lida: 'Consultando...',
-  semInternet: 'Aguardando a internet para enviar.',
-  recusada: 'Leitura não aceita. Registre pela entrada manual.',
+  semInternet: 'Guardada neste aparelho. Será enviada quando a internet voltar.',
+  recusada: 'Leitura não aceita. Use Registrar entrada.',
 };
 
 /**
@@ -101,6 +102,8 @@ const ANDAMENTO: Record<Exclude<AndamentoLeitura['etapa'], 'registrada'>, string
 })
 export class PortariaCamerasComponent implements OnInit {
   private readonly api = inject(VisionService);
+  private readonly conexao = inject(ConexaoService);
+  private readonly fila = inject(FilaLeituras);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toast = inject(ToastService);
   private readonly aviso = inject(AvisoPassagemService);
@@ -125,7 +128,6 @@ export class PortariaCamerasComponent implements OnInit {
   private readonly podeMudarJanela = this.acesso.canAccessRoute(JANELAS_ROUTE);
 
   readonly cameras = signal<VisionCamera[]>([]);
-  readonly semComunicacao = signal(false);
   /** `videoUrl` que não abriu: o token muda quando o agente reinicia, e aí a tela tenta de novo sozinha. */
   readonly videosComFalha = signal<ReadonlySet<string>>(new Set());
   /** Fila do operador, do que espera há mais tempo ao mais recente. */
@@ -169,14 +171,15 @@ export class PortariaCamerasComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    defer(() => this.api.listarCameras().pipe(catchError(() => of(null))))
+    this.fila.iniciar();
+    this.fila.andamento.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((a) => this.acompanhar(a));
+    defer(() => this.conexao.medir(this.api.listarCameras()).pipe(catchError(() => of(null))))
       .pipe(
         repeat({ delay: () => timer(this.intervalo()).pipe(switchMap(() => this.abaVisivel())) }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((cameras) => {
         this.falhou = cameras === null;
-        this.semComunicacao.set(cameras === null && this.cameras().length > 0);
         if (cameras) this.aplicar(cameras);
       });
   }
@@ -310,6 +313,8 @@ export class PortariaCamerasComponent implements OnInit {
     const andamento = etapa === 'registrada' ? undefined : { placa, texto: ANDAMENTO[etapa] };
     this.andamento.update((a) => ({ ...a, [cameraId]: andamento }));
     if (etapa === 'registrada') this.atualizar();
+    if (etapa === 'semInternet')
+      void this.aviso.mostrar({ tipo: 'guardado', placa, detalhe: 'Será enviado quando a internet voltar.' });
   }
 
   /** Consulta agora, sem esperar o próximo intervalo. */

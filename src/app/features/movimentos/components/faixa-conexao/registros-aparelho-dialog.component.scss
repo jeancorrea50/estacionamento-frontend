@@ -1,0 +1,98 @@
+@use '../../../configuracoes/cfg-form';
+
+.ra {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.875rem;
+
+  header,
+  footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+  }
+
+  header {
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  footer {
+    justify-content: flex-end;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  h3 {
+    margin: 0;
+    padding: 14px 0 6px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  app-placa {
+    font-size: 15px;
+  }
+}
+
+.ra__corpo {
+  min-height: 0;
+  padding: 0 20px 14px;
+  overflow-y: auto;
+}
+
+.ra__texto {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--text);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
+
+.ra__fechar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}

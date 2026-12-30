@@ -386,6 +386,20 @@ app-filtro {
     display: none;
   }
 
+  /* Botão principal com texto que não pode sumir: linha própria, para não espremer a busca. */
+  .barra-filtros__linha:has(> .btn) {
+    flex-wrap: wrap;
+
+    > app-campo-busca {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    > .btn {
+      flex: 1 1 100%;
+    }
+  }
+
   .barra-filtros__novo-celular {
     --bf-altura: 44px;
 

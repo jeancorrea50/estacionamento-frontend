@@ -24,89 +24,6 @@
   box-sizing: border-box;
 }
 
-.operacao-toolbar--compact {
-  padding: 8px 12px;
-}
-
-.operacao-toolbar--compact .operacao-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  min-height: 32px;
-  width: 100%;
-}
-
-.operacao-actions__chips {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.operacao-toolbar--compact .resumo-chip {
-  height: 32px;
-  padding: 0 8px;
-  font-size: 0.75rem;
-}
-
-.operacao-busca {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  margin: 0 0 0 auto;
-  overflow: visible;
-  position: relative;
-  z-index: 30;
-}
-
-.operacao-toolbar--compact,
-.operacao-toolbar--compact .operacao-actions,
-.operacao-actions__busca {
-  overflow: visible;
-}
-
-.operacao-busca__check {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
-  color: var(--muted);
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-}
-
-.operacao-busca__check input {
-  margin: 0;
-}
-
-.operacao-busca__btn {
-  flex: 0 0 auto;
-  min-width: 72px;
-  height: 32px;
-  padding: 0 14px;
-  white-space: nowrap;
-  border-radius: var(--radius-sm, 8px) !important;
-}
-
-.operacao-busca__export {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 auto;
-  min-height: 32px;
-  height: 32px;
-  padding: 0 10px;
-  white-space: nowrap;
-  border-radius: var(--radius-sm, 8px) !important;
-
-  .material-symbols-outlined {
-    font-size: 1.05rem;
-    line-height: 1;
-  }
-}
-
 .operacao-busca__input {
   width: 104px;
   max-width: 104px;
@@ -122,7 +39,6 @@
   box-sizing: border-box;
 }
 
-.operacao-toolbar,
 .historico-toolbar,
 .historico-resumo-wrap {
   width: 100%;
@@ -133,18 +49,6 @@
 
 .historico-resumo-wrap .historico-chips {
   justify-content: center;
-}
-
-/* Barra compacta (Movimentações) usa flex com quebra: a grade abaixo sobrepunha os filtros aos contadores. */
-.operacao-toolbar:not(.operacao-toolbar--compact) .operacao-actions {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(140px, min(280px, 100%));
-  align-items: center;
-  gap: var(--space-md, 12px);
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: 40px;
 }
 
 .operacao-actions__entrada {
@@ -163,13 +67,6 @@
   .btn-primary:hover:not(:disabled) {
     filter: brightness(1.08);
   }
-}
-
-.operacao-actions__busca {
-  min-width: 0;
-  width: auto;
-  max-width: none;
-  justify-self: end;
 }
 
 /* Filtros: coluna central — chips agrupados sem “vão” gigante até a Entrada */
@@ -300,7 +197,6 @@
   box-sizing: border-box;
 }
 
-.operacao-toolbar--compact .operacao-busca__input,
 .historico-header-busca .operacao-busca__input {
   width: 104px;
   max-width: 104px;
@@ -443,38 +339,7 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .operacao-toolbar--compact .operacao-actions {
-    align-items: flex-start;
-  }
-
-  .operacao-toolbar--compact .operacao-actions__busca {
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  .operacao-toolbar:not(.operacao-toolbar--compact) .operacao-actions {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto;
-  }
-
-  .operacao-toolbar .operacao-actions__busca {
-    grid-column: 1 / -1;
-    max-width: none;
-    justify-self: stretch;
-  }
-}
-
 @media (max-width: 768px) {
-  .operacao-toolbar:not(.operacao-toolbar--compact) .operacao-actions {
-    grid-template-columns: 1fr;
-    justify-items: stretch;
-  }
-
-  .operacao-toolbar .operacao-actions__busca {
-    max-width: none;
-    justify-self: stretch;
-  }
 
   .resumo-chip {
     height: 36px;

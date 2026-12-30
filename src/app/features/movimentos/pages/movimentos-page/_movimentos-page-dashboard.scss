@@ -289,13 +289,6 @@
   color: var(--text);
 }
 
-.portaria-empty__sub {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--muted);
-  max-width: 320px;
-}
-
 .portaria-ops {
   display: flex;
   flex-direction: column;
@@ -656,19 +649,6 @@
   box-sizing: border-box;
 }
 
-.card.operacao-toolbar {
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 15px;
-  box-shadow: none;
-  box-sizing: border-box;
-  overflow: visible;
-}
-
-.historico-card__header {
-  padding: 14px 16px 10px;
-}
-
 .historico-card__header--with-busca {
   display: flex;
   align-items: center;
@@ -680,12 +660,6 @@
 
 .historico-header-busca {
   flex-shrink: 0;
-}
-
-.historico-card__header h2 {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
 }
 
 @media (max-width: 1200px) {
@@ -754,8 +728,7 @@
   .field > span,
   .registro-section__title,
   .dashboard-card__header p,
-  .cfg-page-head__sub,
-  .portaria-empty__sub {
+  .cfg-page-head__sub {
     color: var(--muted, #92929f);
   }
 

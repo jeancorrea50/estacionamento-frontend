@@ -20,8 +20,7 @@
 }
 
 .br__topo,
-.br__acoes,
-.br__filtros {
+.br__acoes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -34,24 +33,6 @@
   h1 {
     @include tk.t-title;
     margin: 0;
-  }
-}
-
-.br__filtros {
-  align-items: flex-end;
-
-  label {
-    display: grid;
-    flex: 1 1 140px;
-    gap: 4px;
-    max-width: 200px;
-    color: var(--gts-muted);
-    font-size: 12px;
-  }
-
-  .br__busca {
-    flex-basis: 240px;
-    max-width: 360px;
   }
 }
 
@@ -101,8 +82,4 @@
 .br__btn {
   @include f.botao;
   text-decoration: none;
-
-  &--primario {
-    @include f.botao-primario;
-  }
 }

@@ -145,16 +145,6 @@
   border-color: color-mix(in srgb, var(--est-primary, #3b82f6) 40%, var(--border-subtle));
 }
 
-.cfg-search-bar__btn--primary {
-  color: #fff;
-  background: var(--est-primary, #2563eb);
-  border-color: var(--est-primary, #2563eb);
-}
-
-.cfg-search-bar__btn--primary:hover:not(:disabled) {
-  filter: brightness(1.05);
-}
-
 .cfg-date-field {
   display: flex;
   flex-direction: column;

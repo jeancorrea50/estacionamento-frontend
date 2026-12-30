@@ -193,28 +193,6 @@
   background: var(--cfg-page-hover);
 }
 
-.cfg-search-bar__btn--primary {
-  color: #fff;
-  background: var(--cfg-page-primary);
-  border-color: var(--cfg-page-primary);
-}
-
-.cfg-search-bar__btn--primary:hover:not(:disabled) {
-  filter: brightness(1.05);
-}
-
-.cfg-search-bar__sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .cfg-before-search {
   min-height: 160px;
   padding: 32px 24px;

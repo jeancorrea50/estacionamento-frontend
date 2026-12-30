@@ -130,54 +130,8 @@
   padding: 12px;
 }
 
-.tb__main {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 2 1 300px;
-  min-width: 0;
-}
-
-.tb__busca {
-  flex: 1;
-  height: 40px;
-}
-
 .tb__only-mobile {
   display: none;
-}
-
-.tb__filtros-btn {
-  position: relative;
-}
-
-.tb__badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  display: grid;
-  place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--gts-primary);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.tb__filtros {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  flex: 1 1 auto;
-}
-
-.tb__transp {
-  width: 260px;
-  min-width: 0;
 }
 
 .date-stepper {
@@ -194,30 +148,6 @@
     width: 40px;
     height: 40px;
   }
-}
-
-.tb__buscar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.tb__acoes {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-}
-
-.tb__caret {
-  margin-left: -2px;
-  font-size: 18px;
 }
 
 // ═══ Indicadores ════════════════════════════════════════════════════════
@@ -583,13 +513,6 @@
   padding: 28px 16px;
 }
 
-// Ícones dos itens do mat-menu (o painel do menu é renderizado fora do host).
-::ng-deep .mat-mdc-menu-item .pa-menu-ico {
-  margin-right: 10px;
-  font-size: 18px;
-  vertical-align: -4px;
-}
-
 // ═══ Responsivo ═════════════════════════════════════════════════════════
 @media (max-width: 1279px) {
   .kpis {
@@ -598,10 +521,6 @@
 
   .kpi--hero {
     grid-column: 1 / -1;
-  }
-
-  .tb__acoes {
-    margin-left: 0;
   }
 }
 
@@ -655,39 +574,9 @@
     padding: 8px;
   }
 
-  .tb__main {
-    flex-basis: 100%;
-  }
-
-  .tb__busca {
-    height: 44px;
-  }
-
   .tb__only-mobile {
     display: inline-flex;
     width: 44px;
-    height: 44px;
-  }
-
-  .tb__filtros {
-    display: none;
-    flex-direction: column;
-    align-items: stretch;
-    flex-basis: 100%;
-    padding-top: 4px;
-
-    &.is-open {
-      display: flex;
-    }
-  }
-
-  .tb__transp,
-  .tb__buscar {
-    width: 100%;
-  }
-
-  .tb__buscar {
-    justify-content: center;
     height: 44px;
   }
 
@@ -703,10 +592,6 @@
       width: 44px;
       height: 44px;
     }
-  }
-
-  .tb__acoes {
-    display: none;
   }
 
   // Indicadores: o principal inteiro; os 3 de apoio compactos lado a lado.

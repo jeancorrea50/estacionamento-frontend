@@ -137,28 +137,6 @@
   border-color: color-mix(in srgb, var(--primary, #3b82f6) 40%, var(--border-subtle));
 }
 
-.cfg-search-bar__btn--primary {
-  color: #fff;
-  background: var(--primary, #2563eb);
-  border-color: var(--primary, #2563eb);
-}
-
-.cfg-search-bar__btn--primary:hover:not(:disabled) {
-  filter: brightness(1.05);
-}
-
-.cfg-search-bar__sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* Calendário embutido na barra de busca (mantém painel rec-cal) */
 .cfg-search-bar .rec-data-picker {
   position: relative;

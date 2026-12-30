@@ -12,7 +12,7 @@ export const CONFIGURACOES_ROUTES: Routes = [
         data: {
           cabecalho: {
             titulo: 'Parâmetros',
-            descricao: 'Regras de funcionamento do pátio, separadas por tela.',
+            descricao: 'Regras de funcionamento do pátio, separadas por assunto.',
             icone: 'tune',
           },
         },

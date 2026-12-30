@@ -9,143 +9,207 @@
     </p>
   }
   <section class="cfg-card">
-    <div class="cfg-abas" role="tablist" aria-label="Telas">
-      <button type="button" role="tab" [attr.aria-selected]="aba() === 'entrada'" (click)="aba.set('entrada')">
+    <div class="cfg-abas par__abas" role="tablist" aria-label="Telas">
+      <button
+        type="button"
+        role="tab"
+        class="par--azul"
+        [attr.aria-selected]="aba() === 'entrada'"
+        (click)="abrirAba('entrada')"
+      >
         <span class="material-symbols-outlined" aria-hidden="true">sync_alt</span>Entrada e saída
       </button>
-      <button type="button" role="tab" [attr.aria-selected]="aba() === 'agendamento'" (click)="aba.set('agendamento')">
-        <span class="material-symbols-outlined" aria-hidden="true">event_available</span>Agendamento
+      <button
+        type="button"
+        role="tab"
+        class="par--roxo"
+        [attr.aria-selected]="aba() === 'camera'"
+        (click)="abrirAba('camera')"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>Câmera
       </button>
     </div>
 
-    <fieldset class="par" role="tabpanel" [disabled]="!v.configurado || salvando()">
+    <div role="tabpanel">
       @if (aba() === 'entrada') {
-        <h2>Dados obrigatórios na entrada</h2>
-        <p class="par__sub">Define o que precisa ser informado para registrar a entrada.</p>
-        <label class="par__opcao" [class.par__opcao--ativa]="v.dadosObrigatoriosEntrada === Dados.CadastroCompleto">
-          <input
-            type="radio"
-            name="dados"
-            [value]="Dados.CadastroCompleto"
-            [ngModel]="v.dadosObrigatoriosEntrada"
-            (ngModelChange)="mudar({ dadosObrigatoriosEntrada: $event })"
-          />
-          <span class="cfg-linha__texto">
-            <strong>Cadastro completo</strong>
-            <span>Placa e motorista (nome e CPF). A transportadora é opcional.</span>
+        <div class="par__linha par--azul">
+          <span class="material-symbols-outlined par__icone" aria-hidden="true">badge</span>
+          <span class="par__nome">
+            Dados obrigatórios
+            <ng-container
+              [ngTemplateOutlet]="botaoAjuda"
+              [ngTemplateOutletContext]="{ $implicit: 'dados' }"
+            />
           </span>
-        </label>
-        <label class="par__opcao" [class.par__opcao--ativa]="v.dadosObrigatoriosEntrada === Dados.SomentePlaca">
-          <input
-            type="radio"
-            name="dados"
-            [value]="Dados.SomentePlaca"
-            [ngModel]="v.dadosObrigatoriosEntrada"
-            (ngModelChange)="mudar({ dadosObrigatoriosEntrada: $event })"
+          <div class="par__opcoes" role="radiogroup" aria-label="Dados obrigatórios">
+            <label>
+              <input
+                type="radio"
+                name="dados"
+                [value]="Dados.SomentePlaca"
+                [disabled]="travado()"
+                [ngModel]="v.dadosObrigatoriosEntrada"
+                (ngModelChange)="mudar({ dadosObrigatoriosEntrada: $event })"
+              />
+              <span>Só a placa</span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="dados"
+                [value]="Dados.CadastroCompleto"
+                [disabled]="travado()"
+                [ngModel]="v.dadosObrigatoriosEntrada"
+                (ngModelChange)="mudar({ dadosObrigatoriosEntrada: $event })"
+              />
+              <span>Placa e motorista</span>
+            </label>
+          </div>
+          <ng-container
+            [ngTemplateOutlet]="textoAjuda"
+            [ngTemplateOutletContext]="{ $implicit: 'dados' }"
           />
-          <span class="cfg-linha__texto">
-            <strong>Somente a placa</strong>
-            <span>Motorista e transportadora ficam opcionais.</span>
-          </span>
-        </label>
+        </div>
 
-        <h2 class="par__grupo">Entrada pela câmera</h2>
-        <p class="par__sub">Define quando a câmera pode registrar a entrada sem o operador. A cancela não abre sozinha.</p>
-        <label class="cfg-linha">
-          <span class="cfg-linha__texto">
-            <strong>Liberação automática via câmera</strong>
-            <span>Vale para as câmeras com esta opção marcada em Configurações → Câmeras.</span>
+        <div class="par__linha par--verde">
+          <span class="material-symbols-outlined par__icone" aria-hidden="true"
+            >event_available</span
+          >
+          <span class="par__nome">
+            <label for="par-agendados">Somente veículos agendados</label>
+            <ng-container
+              [ngTemplateOutlet]="botaoAjuda"
+              [ngTemplateOutletContext]="{ $implicit: 'agendados' }"
+            />
           </span>
           <input
-            type="checkbox"
-            role="switch"
-            class="cfg-chave"
-            name="liberacao"
-            [ngModel]="v.liberacaoAutomaticaCamera"
-            (ngModelChange)="mudar({ liberacaoAutomaticaCamera: $event })"
-          />
-        </label>
-
-        <h3>O que fazer em cada situação</h3>
-        <div class="cfg-linha">
-          <span class="cfg-linha__texto">
-            <strong>Agendado, dentro do horário</strong>
-            <span>Registra a entrada sozinha, se houver vaga e a leitura for confiável.</span>
-          </span>
-          @if (v.liberacaoAutomaticaCamera) {
-            <span class="cfg-selo cfg-selo--ok">Entrada automática</span>
-          } @else {
-            <span class="cfg-selo cfg-selo--alerta">Pede ao operador</span>
-          }
-        </div>
-        <div class="cfg-linha">
-          <span class="cfg-linha__texto">
-            <strong>Agendado, fora do horário</strong>
-            <span>Mostra o aviso em Entrada e saída e espera a permissão.</span>
-          </span>
-          <span class="cfg-selo cfg-selo--alerta">Pede ao operador</span>
-        </div>
-        <div class="cfg-linha">
-          <span class="cfg-linha__texto">
-            <strong>Sem agendamento</strong>
-            <span>{{
-              v.somenteAgendamento
-                ? 'Este pátio só recebe veículos agendados (aba Agendamento).'
-                : v.dadosObrigatoriosEntrada === Dados.CadastroCompleto
-                  ? 'No automático, só entra o veículo que já tem um motorista no cadastro. Os outros vão ao operador.'
-                  : 'No automático, a câmera registra a entrada só com a placa.'
-            }}</span>
-          </span>
-          @if (v.somenteAgendamento) {
-            <span class="cfg-selo cfg-selo--erro">Entrada bloqueada</span>
-          } @else {
-            <select
-              class="input-control par__select"
-              name="regra"
-              aria-label="Veículo sem agendamento"
-              [disabled]="!v.liberacaoAutomaticaCamera"
-              [ngModel]="v.regraSemAgendamento"
-              (ngModelChange)="mudar({ regraSemAgendamento: $event })"
-            >
-              <option [ngValue]="Regra.PedirOperador">Pedir ao operador</option>
-              <option [ngValue]="Regra.LiberarAutomatico">Liberar automático</option>
-            </select>
-          }
-        </div>
-        <div class="cfg-linha">
-          <span class="cfg-linha__texto">
-            <strong>Veículo já está no pátio</strong>
-            <span>Não abre outra entrada. O operador confirma a saída ou o retorno.</span>
-          </span>
-          <span class="cfg-selo cfg-selo--alerta">Pede ao operador</span>
-        </div>
-      } @else {
-        <h2>Veículos aceitos</h2>
-        <label class="cfg-linha">
-          <span class="cfg-linha__texto">
-            <strong>Receber somente veículos agendados</strong>
-            <span>Sem agendamento, a entrada é recusada na câmera e na entrada manual.</span>
-          </span>
-          <input
+            id="par-agendados"
             type="checkbox"
             role="switch"
             class="cfg-chave"
             name="somenteAgendamento"
+            [disabled]="travado()"
             [ngModel]="v.somenteAgendamento"
             (ngModelChange)="mudar({ somenteAgendamento: $event })"
           />
-        </label>
+          <ng-container
+            [ngTemplateOutlet]="textoAjuda"
+            [ngTemplateOutletContext]="{ $implicit: 'agendados' }"
+          />
+        </div>
+      } @else {
+        <div class="par__linha par--roxo">
+          <span class="material-symbols-outlined par__icone" aria-hidden="true">photo_camera</span>
+          <span class="par__nome">
+            <label for="par-liberacao">Entrada automática</label>
+            <ng-container
+              [ngTemplateOutlet]="botaoAjuda"
+              [ngTemplateOutletContext]="{ $implicit: 'camera' }"
+            />
+          </span>
+          <input
+            id="par-liberacao"
+            type="checkbox"
+            role="switch"
+            class="cfg-chave"
+            name="liberacao"
+            [disabled]="travado()"
+            [ngModel]="v.liberacaoAutomaticaCamera"
+            (ngModelChange)="mudar({ liberacaoAutomaticaCamera: $event })"
+          />
+          <ng-container
+            [ngTemplateOutlet]="textoAjuda"
+            [ngTemplateOutletContext]="{ $implicit: 'camera' }"
+          />
+        </div>
+
+        <div class="par__linha par--roxo">
+          <span class="material-symbols-outlined par__icone" aria-hidden="true"
+            >directions_car</span
+          >
+          <span class="par__nome">
+            Sem agendamento
+            <ng-container
+              [ngTemplateOutlet]="botaoAjuda"
+              [ngTemplateOutletContext]="{ $implicit: 'regra' }"
+            />
+          </span>
+          @if (v.somenteAgendamento) {
+            <span class="cfg-selo cfg-selo--erro">Bloqueado</span>
+          } @else {
+            <div class="par__opcoes" role="radiogroup" aria-label="Veículo sem agendamento">
+              <label>
+                <input
+                  type="radio"
+                  name="regra"
+                  [value]="Regra.LiberarAutomatico"
+                  [disabled]="travado() || !v.liberacaoAutomaticaCamera"
+                  [ngModel]="v.regraSemAgendamento"
+                  (ngModelChange)="mudar({ regraSemAgendamento: $event })"
+                />
+                <span>Liberar</span>
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="regra"
+                  [value]="Regra.PedirOperador"
+                  [disabled]="travado() || !v.liberacaoAutomaticaCamera"
+                  [ngModel]="v.regraSemAgendamento"
+                  (ngModelChange)="mudar({ regraSemAgendamento: $event })"
+                />
+                <span>Pedir ao operador</span>
+              </label>
+            </div>
+          }
+          <ng-container
+            [ngTemplateOutlet]="textoAjuda"
+            [ngTemplateOutletContext]="{ $implicit: 'regra' }"
+          />
+          @if (v.somenteAgendamento) {
+            <p class="par__nota par--vermelho">
+              A aba Entrada e saída só aceita veículos agendados.
+              <button type="button" class="par__atalho" (click)="abrirAba('entrada')">
+                Alterar
+              </button>
+            </p>
+          } @else if (
+            v.liberacaoAutomaticaCamera &&
+            v.regraSemAgendamento === Regra.LiberarAutomatico &&
+            v.dadosObrigatoriosEntrada === Dados.CadastroCompleto
+          ) {
+            <p class="par__nota par--ambar">
+              Só entra sozinho quem tem um único motorista vinculado.
+            </p>
+          }
+        </div>
+
+        <div class="par__operador">
+          @if (v.liberacaoAutomaticaCamera) {
+            <span>O operador decide:</span>
+            @for (situacao of situacoesOperador; track situacao) {
+              <span class="cfg-selo cfg-selo--alerta">{{ situacao }}</span>
+            }
+          } @else {
+            <span class="cfg-selo cfg-selo--alerta">Toda entrada passa pelo operador</span>
+          }
+        </div>
       }
-    </fieldset>
+    </div>
 
     <footer class="par__acoes">
-      <button type="button" class="btn btn--secondary" [disabled]="!alterado() || salvando()" (click)="cancelar()">
+      <button
+        type="button"
+        class="btn btn--secondary"
+        [disabled]="!alterado() || salvando()"
+        (click)="cancelar()"
+      >
         Cancelar
       </button>
       <button
         type="button"
         class="btn btn--primary"
-        [disabled]="!v.configurado || !alterado() || salvando()"
+        [disabled]="travado() || !alterado()"
         (click)="salvar()"
       >
         {{ salvando() ? 'Salvando...' : 'Salvar' }}
@@ -155,3 +219,22 @@
 } @else {
   <p class="cfg-status" role="status">Carregando parâmetros...</p>
 }
+
+<ng-template #botaoAjuda let-campo>
+  <button
+    type="button"
+    class="par__ajuda"
+    [attr.aria-label]="'O que faz: ' + ajudaDe(campo).nome"
+    [attr.aria-expanded]="ajuda() === campo"
+    [attr.aria-controls]="ajuda() === campo ? 'par-ajuda-' + campo : null"
+    (click)="alternarAjuda(campo)"
+  >
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+  </button>
+</ng-template>
+
+<ng-template #textoAjuda let-campo>
+  @if (ajuda() === campo) {
+    <p class="par__nota" [id]="'par-ajuda-' + campo">{{ ajudaDe(campo).texto }}</p>
+  }
+</ng-template>

@@ -106,7 +106,13 @@
     [attr.aria-label]="'Conta de ' + usuario()"
     [cdkMenuTriggerFor]="userMenu"
   >
-    <span class="tb__avatar" aria-hidden="true">{{ iniciais() }}</span>
+    <span class="tb__avatar" aria-hidden="true">
+      @if (foto.url(); as url) {
+        <img [src]="url" alt="" (error)="foto.aoFalhar()" />
+      } @else {
+        {{ iniciais() }}
+      }
+    </span>
     <span class="tb__user-txt">
       <span class="tb__user-nome">{{ usuario() }}</span>
       <span class="tb__user-perfil">{{ perfil() }}</span>
@@ -116,7 +122,13 @@
   <ng-template #userMenu>
     <div class="tb-pop tb-pop--user" cdkMenu>
       <div class="tb-pop__perfil">
-        <span class="tb__avatar tb__avatar--lg" aria-hidden="true">{{ iniciais() }}</span>
+        <span class="tb__avatar tb__avatar--lg" aria-hidden="true">
+          @if (foto.url(); as url) {
+            <img [src]="url" alt="" (error)="foto.aoFalhar()" />
+          } @else {
+            {{ iniciais() }}
+          }
+        </span>
         <span>
           <strong>{{ usuario() }}</strong>
           <small>{{ perfil() }}{{ patio() ? ' · ' + patio()!.nome : '' }}</small>

@@ -773,78 +773,61 @@ select.field__input.ng-invalid.ng-touched {
   cursor: not-allowed;
 }
 
+.fotos-corpo {
+  padding: 16px;
+}
+
 .foto-loading {
   padding: var(--space-16);
   color: var(--color-text-muted);
 }
 
 .foto-drop-zone {
-  margin-top: var(--space-8);
-  padding: var(--space-24);
-  border: 2px dashed var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2, rgba(255, 255, 255, 0.03));
-  text-align: center;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px dashed var(--gts-border);
+  border-radius: 10px;
+
+  > .material-symbols-outlined {
+    color: var(--gts-primary);
+    font-size: 32px;
+  }
 }
 
 .foto-drop-zone--over {
-  border-color: var(--focus, #5b7cff);
-  background: rgba(91, 124, 255, 0.08);
+  border-color: var(--gts-primary);
+  background: color-mix(in srgb, var(--gts-primary) 8%, transparent);
 }
 
 .foto-drop-zone--disabled {
   opacity: 0.7;
-  pointer-events: none;
 }
 
 .foto-drop-zone__text {
-  margin: 0 0 var(--space-12);
-  font-size: var(--input-size);
-  color: var(--color-text-muted);
-}
-
-.foto-count {
-  margin: var(--space-12) 0 var(--space-8);
-  font-size: var(--label-size);
-  color: var(--color-text-muted);
+  flex: 1 1 180px;
+  margin: 0;
+  color: var(--gts-muted);
+  font-size: 0.875rem;
 }
 
 .esteira-fotos {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: var(--space-16);
-  margin-top: var(--space-12);
-  padding: var(--space-12) 0;
-  width: 100%;
-  min-height: 120px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
 }
 
 .esteira-fotos__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-8);
-  flex: 1 1 0;
-  min-width: 100px;
-  max-width: 320px;
-  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--gts-border);
+  border-radius: 10px;
 }
 
-.esteira-fotos__ordem {
-  position: absolute;
-  top: 0;
-  left: 0;
-  font-size: 11px;
-  color: var(--color-text-muted);
-}
-
-.esteira-fotos__item--principal .esteira-fotos__thumb {
-  border-color: var(--focus, #5b7cff);
-  box-shadow: 0 0 0 2px rgba(91, 124, 255, 0.25);
+.esteira-fotos__item--principal {
+  border-color: var(--gts-primary);
 }
 
 .esteira-fotos__thumb {
@@ -853,12 +836,9 @@ select.field__input.ng-invalid.ng-touched {
   width: 100%;
   aspect-ratio: 4 / 3;
   padding: 0;
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  cursor: pointer;
-  background: var(--surface-2);
-  transition: border-color 0.2s ease, transform 0.15s ease;
+  border: 0;
+  background: color-mix(in srgb, var(--gts-text) 5%, transparent);
+  cursor: zoom-in;
 
   img {
     display: block;
@@ -867,65 +847,59 @@ select.field__input.ng-invalid.ng-touched {
     object-fit: cover;
   }
 
-  &:hover {
-    border-color: var(--focus, #5b7cff);
-    transform: scale(1.02);
+  &:focus-visible {
+    outline: 2px solid var(--gts-primary);
+    outline-offset: -2px;
   }
 }
 
 .esteira-fotos__badge-principal {
   position: absolute;
-  top: var(--space-8);
-  right: var(--space-8);
-  padding: 2px var(--space-8);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  top: 8px;
+  left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #2563eb;
   color: #fff;
-  background: var(--focus, #5b7cff);
-  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
-.esteira-fotos__set-principal {
-  padding: 0 var(--space-8);
-  height: 28px;
-  font-size: var(--label-size);
-  color: var(--color-text-muted);
-  background: transparent;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
+.esteira-fotos__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px;
 
-  &:hover {
-    color: var(--focus, #5b7cff);
-    border-color: var(--focus, #5b7cff);
+  button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--gts-text);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--gts-text) 8%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--gts-primary);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
   }
 
-  &--active {
-    color: var(--focus, #5b7cff);
-    border-style: solid;
-    border-color: var(--focus, #5b7cff);
-    font-weight: 600;
+  .esteira-fotos__remove {
+    color: var(--gts-danger);
   }
-}
-
-.esteira-fotos__remove {
-  padding: 0 var(--space-8);
-  height: 32px;
-  font-size: var(--label-size);
-  color: var(--color-text-muted);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.esteira-fotos__remove:hover {
-  color: var(--color-error);
-  border-color: rgba(244, 67, 54, 0.4);
 }
 
 .foto-ampliada {

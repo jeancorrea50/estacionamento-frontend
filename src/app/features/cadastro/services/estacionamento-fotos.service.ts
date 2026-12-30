@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, catchError, of, timeout, throwError } from 'rxjs';
+import { Observable, map, of, timeout, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { throwIfServiceFailure } from '../../../core/api/utils/service-result.util';
 import { EstacionamentoPaths } from '../constants/estacionamento-api.paths';
 
 const API_BASE = environment.API_BASE_URL;
@@ -35,8 +36,7 @@ type BuscarFotosRaw =
   | { result?: FotoBackendItem[] | string[]; data?: FotoBackendItem[] | string[]; fotos?: FotoBackendItem[] | string[] };
 
 /**
- * Serviço para operações de fotos do Estacionamento na Azure.
- * Endpoints alinhados ao Swagger: BuscarFotos/buscar-fotos/{id}, UploadFotos/upload-fotos, DeletarFotos/deletar-fotos/{fotoId}.
+ * Fotos do estacionamento, guardadas no Cloudflare R2 pela API (o navegador recebe links de 5 minutos).
  */
 @Injectable({
   providedIn: 'root'
@@ -48,16 +48,22 @@ export class EstacionamentoFotosService {
    * GET /api/Estacionamento/buscar-fotos/{id}
    * Lista fotos do Estacionamento. Retorna itens com id (quando o backend envia) para permitir DeletarFotos.
    */
-  buscarFotos(EstacionamentoId: number | string): Observable<FotoItem[]> {
+  buscarFotos(EstacionamentoId: number | string, codExportacao?: string): Observable<FotoItem[]> {
     const id = Number(EstacionamentoId);
     if (!Number.isFinite(id)) {
       return of([]);
     }
-    return this.http.get<BuscarFotosRaw>(`${Estacionamento}/${EstacionamentoPaths.buscarFotos(id)}`).pipe(
-      timeout(15000),
-      map((body) => this.normalizeBuscarFotosResponse(body)),
-      catchError(() => of([]))
-    );
+    const params: Record<string, string> = codExportacao ? { codExportacao } : {};
+    // A primeira consulta copia as fotos antigas para o R2 e pode demorar.
+    return this.http
+      .get<BuscarFotosRaw>(`${Estacionamento}/${EstacionamentoPaths.buscarFotos(id)}`, { params })
+      .pipe(
+        timeout(60000),
+        map((body) => {
+          throwIfServiceFailure(body);
+          return this.normalizeBuscarFotosResponse(body);
+        })
+      );
   }
 
   /**
@@ -66,7 +72,8 @@ export class EstacionamentoFotosService {
    */
   uploadFotos(
     EstacionamentoId: number | string,
-    files: FileList | File[]
+    files: FileList | File[],
+    codExportacao?: string
   ): Observable<unknown> {
     const id = Number(EstacionamentoId);
     if (!Number.isFinite(id)) {
@@ -78,13 +85,23 @@ export class EstacionamentoFotosService {
     }
     const form = new FormData();
     form.append('EstacionamentoId', String(id));
+    if (codExportacao) form.append('CodExportacao', codExportacao);
     fileList.forEach((file, index) => {
       form.append('Fotos', file, file.name || `foto-${index}`);
     });
     return this.http.post<unknown>(`${Estacionamento}/${EstacionamentoPaths.uploadFotos}`, form).pipe(
       timeout(60000),
-      catchError((err) => throwError(() => err))
+      map((body) => throwIfServiceFailure(body))
     );
+  }
+
+  definirPrincipal(fotoId: number): Observable<void> {
+    return this.http
+      .put<unknown>(`${Estacionamento}/${EstacionamentoPaths.fotoPrincipal(fotoId)}`, null)
+      .pipe(
+        timeout(15000),
+        map((body) => throwIfServiceFailure(body))
+      );
   }
 
   /**
@@ -95,9 +112,9 @@ export class EstacionamentoFotosService {
     if (!Number.isFinite(id)) {
       return throwError(() => new Error('ID da foto inválido'));
     }
-    return this.http.delete<void>(`${Estacionamento}/${EstacionamentoPaths.deletarFoto(id)}`).pipe(
+    return this.http.delete<unknown>(`${Estacionamento}/${EstacionamentoPaths.deletarFoto(id)}`).pipe(
       timeout(15000),
-      catchError((err) => throwError(() => err))
+      map((body) => throwIfServiceFailure(body))
     );
   }
 

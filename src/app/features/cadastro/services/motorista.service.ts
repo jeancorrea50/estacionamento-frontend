@@ -134,8 +134,10 @@ export class MotoristaService {
       timeout(15000),
       map((res) => {
         throwIfServiceFailure(res);
-        const { propagacao } = unwrapApiResultComPropagacao(res);
-        return { ...dto, propagacao };
+        const { result, propagacao } = unwrapApiResultComPropagacao(res);
+        // Na troca de transportadora o backend cria outro cadastro, com id novo.
+        const id = Number(result?.['id'] ?? result?.['Id']);
+        return { ...dto, id: Number.isFinite(id) && id > 0 ? id : dto.id, propagacao };
       }),
       catchError((err) => throwError(() => err))
     );

@@ -12,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AgGridAngular } from 'ag-grid-angular';
 import type { ColDef, ICellRendererParams } from 'ag-grid-community';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { filter, finalize, take } from 'rxjs/operators';
 import { GerenciamentoService } from '../../services/gerenciamento.service';
 import {
@@ -45,6 +45,7 @@ import {
 } from '../../../../shared/grid';
 import {
   CadastroConfirmDialogComponent,
+  abrirConfirmacaoCadastro,
   type CadastroConfirmDialogData
 } from '../../../cadastro/components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import type {
@@ -54,17 +55,21 @@ import type {
   UsuarioPapelOpcao
 } from '../../../../core/api/types/usuario-api.types';
 import { ApiError } from '../../../../core/api/models';
+import { UsuarioApiService } from '../../../../core/api/services/usuario-api.service';
+import { CampoFotoComponent } from '../../../../shared/ui/foto/campo-foto.component';
+import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 @Component({
   selector: 'app-gerenciamento-page',
   standalone: true,
-  imports: [CampoBuscaComponent, CommonModule, FormsModule, MatDialogModule, AgGridAngular, CabecalhoPaginaComponent],
+  imports: [CampoFotoComponent, CampoBuscaComponent, CommonModule, FormsModule, MatDialogModule, AgGridAngular, CabecalhoPaginaComponent],
   templateUrl: './gerenciamento-page.component.html',
   styleUrls: ['./gerenciamento-page.component.scss']
 })
 export class GerenciamentoPageComponent implements OnInit, OnDestroy {
   private gerenciamentoService = inject(GerenciamentoService);
+  private usuarioApi = inject(UsuarioApiService);
   private EstacionamentoLookup = inject(EstacionamentoLookupService);
   private transportadoraLookup = inject(TransportadoraLookupService);
   private profileStore = inject(ProfilePermissionsStoreService);
@@ -153,6 +158,10 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
   modalFormOpen = signal(false);
   modalVerOpen = signal(false);
   isEdit = signal(false);
+  fotoUrl = signal<string | null>(null);
+  enviandoFoto = signal(false);
+  /** Foto escolhida no cadastro novo; vai para a API depois que o usuário é criado. */
+  private fotoPendente: File | null = null;
   editItem = signal<UsuarioGerenciamentoItem | null>(null);
   itemVer = signal<UsuarioGerenciamentoItem | null>(null);
   saveError = signal<string | null>(null);
@@ -828,6 +837,7 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     }
     this.saveError.set(null);
     this.form = this.getEmptyForm();
+    this.definirFoto(null);
     this.isEdit.set(false);
     this.mostrarSenha = false;
     this.mostrarConfirmarSenha = false;
@@ -864,6 +874,7 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     }
     this.saveError.set(null);
     this.editItem.set(item);
+    this.definirFoto(null);
     this.isEdit.set(true);
     this.mostrarSenha = false;
     this.mostrarConfirmarSenha = false;
@@ -882,6 +893,7 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     this.gerenciamentoService.obterDetalhe(item.id).subscribe({
       next: (d) => {
         this.preencherFormDoDetalhe(d);
+        if (this.editItem()?.id === item.id) this.definirFoto(d.fotoUrl ?? null);
         this.carregandoDetalhe.set(false);
         this.cdr.markForCheck();
       },
@@ -980,7 +992,77 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  /** Cadastro salvo: envia na hora. Cadastro novo: guarda até o usuário existir. */
+  async escolherFoto(arquivo: File): Promise<void> {
+    const id = this.isEdit() ? this.editItem()?.id : null;
+    if (!id) {
+      this.definirFoto(URL.createObjectURL(arquivo), arquivo);
+      return;
+    }
+    await this.executarFoto(id, 'Foto salva.', () =>
+      firstValueFrom(this.usuarioApi.gravarFoto(id, arquivo, true)),
+    );
+  }
+
+  removerFoto(): void {
+    const id = this.isEdit() ? this.editItem()?.id : null;
+    if (!id) {
+      this.definirFoto(null);
+      return;
+    }
+    abrirConfirmacaoCadastro(this.dialog, {
+      titulo: 'Remover foto',
+      mensagem: 'Remover a foto deste usuário?',
+      confirmLabel: 'Remover',
+    }).subscribe((ok) => {
+      if (!ok) return;
+      void this.executarFoto(id, 'Foto removida.', async () => {
+        await firstValueFrom(this.usuarioApi.removerFoto(id));
+        return null;
+      });
+    });
+  }
+
+  private async executarFoto(
+    id: string,
+    sucesso: string,
+    acao: () => Promise<string | null>,
+  ): Promise<void> {
+    if (this.enviandoFoto()) return;
+    this.enviandoFoto.set(true);
+    try {
+      const url = await acao();
+      if (this.editItem()?.id === id) this.definirFoto(url);
+      this.toast.success(sucesso);
+    } catch (e) {
+      this.toast.error(mensagemErroApi(e, 'Não foi possível salvar a foto.'));
+    } finally {
+      this.enviandoFoto.set(false);
+    }
+  }
+
+  private definirFoto(url: string | null, pendente: File | null = null): void {
+    if (this.fotoPendente) URL.revokeObjectURL(this.fotoUrl() ?? '');
+    this.fotoPendente = pendente;
+    this.fotoUrl.set(url);
+  }
+
+  /** O usuário já foi criado: uma falha aqui só avisa. */
+  private async enviarFotoPendente(res: unknown, arquivo: File | null): Promise<void> {
+    if (!arquivo) return;
+    try {
+      const id = (res as RegistroResult | null)?.usuarioId;
+      if (!id) throw new Error('Abra o cadastro e envie de novo.');
+      await firstValueFrom(this.usuarioApi.gravarFoto(id, arquivo, false));
+    } catch (e) {
+      this.toast.error(
+        `Usuário cadastrado, mas a foto não foi enviada. ${mensagemErroApi(e, 'Tente de novo pelo cadastro.')}`,
+      );
+    }
+  }
+
   fecharModalForm(): void {
+    this.definirFoto(null);
     this.usuarioSomenteLeitura = false;
     this.modalFormOpen.set(false);
     this.saveError.set(null);
@@ -1351,6 +1433,7 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
           this.toast.success('Usuário atualizado.');
         } else {
           this.toastCadastroComEmail(res);
+          void this.enviarFotoPendente(res, this.fotoPendente);
         }
         this.fecharModalForm();
         this.buscar();

@@ -18,6 +18,8 @@ export interface MeuPerfil {
   nome: string | null;
   telefone: string | null;
   documento: string | null;
+  /** Link temporário (5 min); null quando não há foto. */
+  fotoUrl?: string | null;
   /** Nome e endereço só são editáveis quando a pessoa é física e exclusiva do usuário. */
   podeEditarDadosPessoais: boolean;
   motivoBloqueioDadosPessoais: string | null;

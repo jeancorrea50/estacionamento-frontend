@@ -6,6 +6,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { abrirConfirmacaoCadastro } from '../../components/cadastro-confirm-dialog/cadastro-confirm-dialog.component';
 import { debounceTime, distinctUntilChanged, filter, map, switchMap, of, catchError, finalize, Subject } from 'rxjs';
+import { MotoristaFotosStore } from '../../services/motorista-fotos.store';
+import { CampoFotoComponent } from '../../../../shared/ui/foto/campo-foto.component';
 import { TransportadoraService } from '../../services/transportadora.service';
 import { VeiculoService } from '../../services/veiculo.service';
 import { ViacepService } from '../../services/viacep.service';
@@ -98,7 +100,8 @@ const STATUS_CADASTRO_PILL: Record<StatusCadastroTransportadora, GtsPill> = {
 @Component({
   selector: 'app-cadastro-transportadora-page',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  providers: [MotoristaFotosStore],
+  imports: [CampoBuscaComponent, CampoFotoComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -595,6 +598,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
   veiculoForm!: FormGroup;
   veiculoEditId: number | null = null;
   veiculoSomenteLeitura = false;
+  readonly fotos = inject(MotoristaFotosStore);
   motoristaSomenteLeitura = false;
   salvandoVeiculo = false;
   /**
@@ -2633,6 +2637,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
       this.criarFormMotorista();
     }
     this.limparEstadoLookupMotorista();
+    this.fotos.abrir(null);
     this.condutorEditId = null;
     this.ignorandoConsultaTemporaria(() => {
       this.motoristaForm.reset({
@@ -2656,6 +2661,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     this.motoristaSomenteLeitura = false;
     this.motoristaForm?.enable({ emitEvent: false });
     this.showCondutorForm = false;
+    this.fotos.limpar();
     this.limparEstadoLookupMotorista();
   }
 
@@ -2901,6 +2907,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
       .subscribe({
         next: (saved) => {
           this.salvandoMotorista = false;
+          void this.fotos.enviarPendentes(saved.id);
           this.showCondutorForm = false;
           this.condutorEditId = null;
           this.limparEstadoLookupMotorista();
@@ -2959,6 +2966,7 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     }
     this.limparEstadoLookupMotorista();
     this.condutorEditId = c.id;
+    this.fotos.abrir(c.id);
     this.ultimoCpfMotoristaConsultado = String(c.cpf ?? '').replace(/\D/g, '');
     this.ignorandoConsultaTemporaria(() => {
       this.motoristaForm.patchValue({

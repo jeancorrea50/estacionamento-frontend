@@ -1,0 +1,76 @@
+<div class="cf__quadro" [class.cf__quadro--vazio]="!temFoto() || falhou()">
+  @if (temFoto() && !falhou()) {
+    <img [src]="url()" [alt]="rotulo()" (error)="falhou.set(true)" />
+  } @else {
+    <span class="material-symbols-outlined" aria-hidden="true">{{ avatar() ? 'person' : 'id_card' }}</span>
+    @if (!avatar()) {
+      <span class="cf__vazio">{{ falhou() ? 'Não foi possível exibir a foto' : 'Sem foto' }}</span>
+    }
+  }
+  @if (bloqueada()) {
+    <span class="cf__ocupada" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">progress_activity</span>
+      <span class="cf__sr">Processando a foto</span>
+    </span>
+  }
+</div>
+
+<div class="cf__lado">
+  <div class="cf__acoes">
+    @if (podeEscolher()) {
+      <button type="button" class="cf__btn" [disabled]="bloqueada()" (click)="escolher()"
+        [attr.aria-label]="(temFoto() ? 'Trocar: ' : 'Adicionar: ') + rotulo()">
+        <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+        {{ temFoto() ? 'Trocar' : 'Adicionar foto' }}
+      </button>
+    }
+    @if (temFoto() && !falhou()) {
+      <button type="button" class="cf__btn" (click)="ampliar()" [attr.aria-label]="'Ampliar: ' + rotulo()">
+        <span class="material-symbols-outlined" aria-hidden="true">zoom_in</span>
+        Ampliar
+      </button>
+    }
+    @if (temFoto() && podeRemover()) {
+      <button type="button" class="cf__btn cf__btn--perigo" [disabled]="bloqueada()" (click)="remover.emit()"
+        [attr.aria-label]="'Remover: ' + rotulo()">
+        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+        Remover
+      </button>
+    }
+  </div>
+  @if (podeEscolher()) {
+    <p class="cf__dica">{{ limite() }}.</p>
+  }
+  <ng-content />
+</div>
+
+@if (podeEscolher()) {
+  <input #galeria type="file" hidden [accept]="aceitos" (change)="aoEscolher($event)" />
+  <input #camera type="file" hidden accept="image/*" capture="environment" (change)="aoEscolher($event)" />
+}
+
+<ng-template #origem>
+  <div class="cf-folha">
+    <h2>{{ rotulo() }}</h2>
+    <p>{{ limite() }}</p>
+    <button type="button" (click)="abrirSeletor('camera')">
+      <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>Tirar foto
+    </button>
+    <button type="button" (click)="abrirSeletor('galeria')">
+      <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>Escolher da galeria
+    </button>
+    @if (temFoto() && podeRemover()) {
+      <button type="button" class="cf-folha__perigo" (click)="removerPeloPainel()">
+        <span class="material-symbols-outlined" aria-hidden="true">delete</span>Remover foto
+      </button>
+    }
+    <button type="button" class="cf-folha__cancelar" mat-dialog-close>Cancelar</button>
+  </div>
+</ng-template>
+
+<ng-template #ampliada>
+  <div class="cf-ampliada">
+    <img [src]="url()" [alt]="rotulo()" />
+    <button type="button" class="btn btn-secondary" mat-dialog-close>Fechar</button>
+  </div>
+</ng-template>

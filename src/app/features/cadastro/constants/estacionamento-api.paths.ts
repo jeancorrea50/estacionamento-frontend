@@ -20,4 +20,6 @@ export const EstacionamentoPaths = {
   uploadFotos: 'upload-fotos',
   /** DELETE — `/api/Estacionamento/deletar-fotos/{fotoId}` */
   deletarFoto: (fotoId: number) => `deletar-fotos/${fotoId}`,
+  /** PUT — `/api/Estacionamento/fotos/{fotoId}/principal` */
+  fotoPrincipal: (fotoId: number) => `fotos/${fotoId}/principal`,
 } as const;

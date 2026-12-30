@@ -158,6 +158,18 @@
               </h3>
               <div class="cad-form__grade">
                 <div class="cad-form__campo cad-form__campo--largo">
+                  <app-campo-foto
+                    tipo="Motorista"
+                    rotulo="Foto do motorista"
+                    [url]="fotos.fotoUrl()"
+                    [ocupada]="fotos.ocupada() === 'foto'"
+                    [podeEscolher]="podeSalvarMotorista && !motoristaSomenteLeitura"
+                    [podeRemover]="podeSalvarMotorista && !motoristaSomenteLeitura"
+                    (escolhida)="fotos.escolher('foto', $event)"
+                    (remover)="fotos.remover('foto')"
+                  ></app-campo-foto>
+                </div>
+                <div class="cad-form__campo cad-form__campo--largo">
                   <label>Transportadora <span class="required">*</span></label>
                   <app-transportadora-lookup-field
                     [transportadoraId]="motoristaForm.get('transportadoraId')?.value ?? null"
@@ -231,6 +243,23 @@
                 <div class="cad-form__campo">
                   <label for="cond-venc">Vencimento CNH</label>
                   <input id="cond-venc" type="text" class="input-control" formControlName="vencimentoCnh" placeholder="DD/MM/AAAA" />
+                </div>
+                <div class="cad-form__campo cad-form__campo--largo">
+                  <app-campo-foto
+                    tipo="Cnh"
+                    rotulo="Foto da CNH"
+                    [url]="fotos.cnhUrl()"
+                    [ocupada]="fotos.ocupada() === 'foto-cnh'"
+                    [podeEscolher]="podeSalvarMotorista && !motoristaSomenteLeitura"
+                    [podeRemover]="podeSalvarMotorista && !motoristaSomenteLeitura"
+                    (escolhida)="fotos.escolher('foto-cnh', $event)"
+                    (remover)="fotos.remover('foto-cnh')"
+                  >
+                    <p class="cad-form__privado">
+                      <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+                      Visível só para quem tem acesso a motoristas.
+                    </p>
+                  </app-campo-foto>
                 </div>
               </div>
             </section>

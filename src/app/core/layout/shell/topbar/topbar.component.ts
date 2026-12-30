@@ -12,6 +12,7 @@ import { Router } from '@angular/router';
 
 import { ReportarService } from '../../../../features/backlog/services/reportar.service';
 import { SUPORTE_ROUTE } from '../../../../features/suporte/suporte-rotas';
+import { MinhaFotoService } from '../../../services/minha-foto.service';
 import { ThemeService } from '../../../services/theme.service';
 import { NotificationBellComponent } from '../../notification-bell/notification-bell.component';
 import { NavService } from '../nav.service';
@@ -51,6 +52,7 @@ export interface TopbarContexto {
 export class ShellTopbarComponent {
   readonly nav = inject(NavService);
   readonly reportar = inject(ReportarService);
+  readonly foto = inject(MinhaFotoService);
   private readonly tema = inject(ThemeService);
   private readonly router = inject(Router);
 
@@ -99,6 +101,10 @@ export class ShellTopbarComponent {
       (x): x is string => !!x,
     );
   });
+
+  constructor() {
+    this.foto.carregar();
+  }
 
   abrirMeuPerfil(): void {
     void this.router.navigateByUrl('/app/perfil');

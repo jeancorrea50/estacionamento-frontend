@@ -2782,6 +2782,16 @@ html.theme-light .modal-content .btn--primary {
   }
 }
 
+/* Painel que sobe do rodapé no celular (escolha da origem da foto). */
+.cdk-overlay-pane.gts-dialog-folha .mat-mdc-dialog-container {
+  --mat-dialog-container-max-width: none;
+  --mat-dialog-container-shape: 16px 16px 0 0;
+}
+
+.cdk-overlay-pane.gts-dialog-folha .mat-mdc-dialog-surface {
+  background: var(--surface, #292934);
+}
+
 /* Câmera ampliada: a janela fica transparente para as setas ficarem fora da área da câmera. */
 .cdk-overlay-pane.gts-dialog-camera .mat-mdc-dialog-container {
   --mat-dialog-container-max-width: none;

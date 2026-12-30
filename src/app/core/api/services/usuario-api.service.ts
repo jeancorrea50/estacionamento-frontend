@@ -17,6 +17,7 @@ import type {
   UsuarioOutput
 } from '../types/usuario-api.types';
 
+const FOTO_TIMEOUT_MS = 60000;
 const API_BASE = environment.API_BASE_URL;
 /** Contrato Swagger: tag Usuario — `GET|PUT|DELETE /api/auth/Usuario`, `GET /api/auth/Usuario/{id}` (id int32). */
 const USUARIO_BASE = `${API_BASE}/auth/Usuario`;
@@ -131,6 +132,27 @@ export class UsuarioApiService {
         timeout(HTTP_TIMEOUT_MS),
         map((body) => unwrapServiceResult<unknown>(body))
       );
+  }
+
+  /** Foto de outro usuário: POST só inclui (permissão gravar); PUT inclui ou troca (alterar). */
+  gravarFoto(id: string | number, arquivo: File, trocar: boolean): Observable<string | null> {
+    const form = new FormData();
+    form.append('arquivo', arquivo, arquivo.name);
+    return this.http
+      .request<unknown>(trocar ? 'PUT' : 'POST', `${USUARIO_BASE}/${encodeURIComponent(idSeg(id))}/foto`, {
+        body: form,
+      })
+      .pipe(
+        timeout(FOTO_TIMEOUT_MS),
+        map((body) => unwrapServiceResult<{ fotoUrl: string | null }>(body)?.fotoUrl ?? null)
+      );
+  }
+
+  removerFoto(id: string | number): Observable<void> {
+    return this.http.delete<unknown>(`${USUARIO_BASE}/${encodeURIComponent(idSeg(id))}/foto`).pipe(
+      timeout(FOTO_TIMEOUT_MS),
+      map((body) => throwIfServiceFailure(body))
+    );
   }
 
   /** DELETE api/auth/Usuario/{id} */

@@ -7,103 +7,71 @@
     <p class="empty-msg">Sem permissão para visualizar Entrada/Saída.</p>
   } @else {
     @if (isPortariaView()) {
-    <app-cabecalho-pagina
-      class="portaria-cabecalho"
-      titulo="Entrada e saída"
-      descricao="Controle operacional de entradas e saídas no pátio."
-      icone="local_shipping"
-    />
-    <section class="portaria-layout" [class.portaria-layout--sem-cameras]="!portariaCameras.cameras().length" aria-label="Operação de entrada e saída">
+    <section class="portaria-layout" [class.portaria-layout--sem-cameras]="!portariaCameras.cameras().length" [class.portaria-layout--varias]="portariaCameras.cameras().length > 2" aria-label="Operação de entrada e saída">
       <div class="portaria-layout__main">
-        <section class="dashboard-kpis dashboard-kpis--portaria" aria-label="Indicadores do dia">
-          <article class="kpi-card kpi-card--trend">
-            <div class="kpi-card__top">
-              <span class="kpi-card__ico kpi-card__ico--patio" aria-hidden="true">
-                <span class="material-symbols-outlined">local_shipping</span>
-              </span>
-              <p class="kpi-card__label">Veículos no pátio</p>
+        <app-cabecalho-pagina
+          class="portaria-cabecalho"
+          titulo="Entrada e saída"
+          descricao="Controle operacional de entradas e saídas no pátio."
+          icone="local_shipping"
+        >
+          @if (podeAcoesOperacionaisPatio) {
+            <div class="portaria-cta" role="group" aria-label="Ações de entrada e saída">
+              <button
+                type="button"
+                class="portaria-cta__btn portaria-cta__btn--entrada"
+                [disabled]="!canGravar || processandoRegistroRapido()"
+                (click)="abrirModalEntrada()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">login</span>Registrar entrada
+              </button>
+              <button
+                type="button"
+                class="portaria-cta__btn portaria-cta__btn--saida"
+                [disabled]="!canGravar || processandoRegistroRapido()"
+                (click)="abrirModalSaida()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">logout</span>Registrar saída
+              </button>
             </div>
-            <p class="kpi-card__valor">{{ veiculosNoPatio() }}</p>
-      </article>
-          <article class="kpi-card kpi-card--trend">
-            <div class="kpi-card__top">
-              <span class="kpi-card__ico kpi-card__ico--entrada" aria-hidden="true">
-                <span class="material-symbols-outlined">login</span>
-              </span>
-              <p class="kpi-card__label">Entradas hoje</p>
-            </div>
-            <p class="kpi-card__valor">{{ kpiEntradas().valor }}</p>
-            <div class="kpi-card__foot">
-              <ng-container
-                [ngTemplateOutlet]="kpiVariacao"
-                [ngTemplateOutletContext]="{ $implicit: kpiEntradas() }"
-              />
-              <ng-container
-                [ngTemplateOutlet]="kpiSpark"
-                [ngTemplateOutletContext]="{
-                  serie: kpiEntradas().serie,
-                  cor: 'var(--success, #36c98f)',
-                  id: 'kpiGradEntradas'
-                }"
-              />
-            </div>
-      </article>
-          <article class="kpi-card kpi-card--trend">
-            <div class="kpi-card__top">
-              <span class="kpi-card__ico kpi-card__ico--saida" aria-hidden="true">
-                <span class="material-symbols-outlined">logout</span>
-              </span>
-              <p class="kpi-card__label">Saídas hoje</p>
-            </div>
-            <p class="kpi-card__valor">{{ kpiSaidas().valor }}</p>
-            <div class="kpi-card__foot">
-              <ng-container
-                [ngTemplateOutlet]="kpiVariacao"
-                [ngTemplateOutletContext]="{ $implicit: kpiSaidas() }"
-              />
-              <ng-container
-                [ngTemplateOutlet]="kpiSpark"
-                [ngTemplateOutletContext]="{
-                  serie: kpiSaidas().serie,
-                  cor: 'var(--danger, #f06468)',
-                  id: 'kpiGradSaidas'
-                }"
-              />
-            </div>
-      </article>
-          <article class="kpi-card kpi-card--trend">
-            <div class="kpi-card__top">
-              <span class="kpi-card__ico kpi-card__ico--suspenso" aria-hidden="true">
-                <span class="material-symbols-outlined">pause_circle</span>
-              </span>
-              <p class="kpi-card__label">Veículos suspensos</p>
-            </div>
-            <p class="kpi-card__valor">{{ veiculosSuspensos() }}</p>
-          </article>
-          <article class="kpi-card kpi-card--trend">
-            <div class="kpi-card__top">
-              <span class="kpi-card__ico kpi-card__ico--agendado" aria-hidden="true">
-                <span class="material-symbols-outlined">calendar_month</span>
-              </span>
-              <p class="kpi-card__label">Agendados hoje</p>
-            </div>
-            <p class="kpi-card__valor">{{ kpiAgendados().valor }}</p>
-            <div class="kpi-card__foot">
-              <ng-container
-                [ngTemplateOutlet]="kpiVariacao"
-                [ngTemplateOutletContext]="{ $implicit: kpiAgendados() }"
-              />
-              <ng-container
-                [ngTemplateOutlet]="kpiSpark"
-                [ngTemplateOutletContext]="{
-                  serie: kpiAgendados().serie,
-                  cor: 'var(--primary, #3d8bff)',
-                  id: 'kpiGradAgendados'
-                }"
-              />
-            </div>
-      </article>
-    </section>
+          }
+        </app-cabecalho-pagina>
+
+        <section class="kpis" aria-label="Indicadores do dia">
+          <div class="kpis__grade">
+            @for (k of indicadores(); track k.id) {
+              <article
+                class="kpi"
+                [class.kpi--destaque]="k.id === 'patio'"
+                [style.--kpi-cor]="k.cor"
+                [attr.aria-label]="k.descricao"
+              >
+                <p class="kpi__rotulo">
+                  <span class="material-symbols-outlined" aria-hidden="true">{{ k.icone }}</span>{{ k.rotulo }}
+                </p>
+                <p class="kpi__linha">
+                  <strong class="kpi__valor">{{ k.valor }}</strong>
+                  @if (k.variacao !== null) {
+                    <span
+                      class="kpi__var"
+                      title="Comparado com ontem"
+                      [class.kpi__var--queda]="k.variacao < 0"
+                      [class.kpi__var--igual]="k.variacao === 0"
+                      >{{ k.variacao > 0 ? '+' : '' }}{{ k.variacao }}%</span
+                    >
+                  }
+                </p>
+                <small class="kpi__base">{{ k.base }}</small>
+                @if (k.serie.length > 1) {
+                  <svg class="kpi__grafico" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                    <polygon [attr.points]="areaSpark(k.serie)" />
+                    <polyline [attr.points]="linhaSpark(k.serie)" />
+                  </svg>
+                }
+              </article>
+            }
+          </div>
+        </section>
 
         @if (numerosDe(); as hora) {
           <p class="portaria-numeros" role="status">
@@ -112,44 +80,6 @@
           </p>
         }
 
-        <ng-template #kpiVariacao let-kpi>
-          @if (kpi.variacao != null) {
-            <p
-              class="kpi-card__var"
-              [class.kpi-card__var--down]="kpi.variacao < 0"
-              [class.kpi-card__var--flat]="kpi.variacao === 0"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">
-                {{ kpi.variacao < 0 ? 'arrow_downward' : 'arrow_upward' }}
-              </span>
-              {{ kpi.variacao > 0 ? '+' : '' }}{{ kpi.variacao }}%
-              <span class="kpi-card__var-base">vs. ontem</span>
-            </p>
-          }
-        </ng-template>
-
-        <ng-template #kpiSpark let-serie="serie" let-cor="cor" let-id="id">
-          @if (serie.length > 1) {
-            <svg class="kpi-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient [attr.id]="id" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" [attr.stop-color]="cor" stop-opacity="0.45" />
-                  <stop offset="100%" [attr.stop-color]="cor" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <polygon [attr.points]="areaSpark(serie)" [attr.fill]="'url(#' + id + ')'" />
-              <polyline
-                [attr.points]="linhaSpark(serie)"
-                fill="none"
-                [attr.stroke]="cor"
-                stroke-width="1.6"
-                stroke-linejoin="round"
-                stroke-linecap="round"
-              />
-            </svg>
-          }
-        </ng-template>
-
         <app-fila-decisoes
           [pendentes]="portariaCameras.pendentes()"
           [podeDecidir]="canGravar"
@@ -157,76 +87,14 @@
           (decidir)="portariaCameras.decidirPendente($event)"
         />
 
-        @if (podeAcoesOperacionaisPatio) {
-          <div class="portaria-cta" role="group" aria-label="Ações de entrada e saída">
-            <button
-              type="button"
-              class="portaria-cta__btn portaria-cta__btn--entrada"
-              [disabled]="!canGravar || processandoRegistroRapido()"
-              (click)="abrirModalEntrada()"
-            >
-              <span class="portaria-cta__ico" aria-hidden="true">
-                <span class="material-symbols-outlined">login</span>
-              </span>
-              <span class="portaria-cta__text">
-                <span class="portaria-cta__title">Registrar entrada</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              class="portaria-cta__btn portaria-cta__btn--saida"
-              [disabled]="!canGravar || processandoRegistroRapido()"
-              (click)="abrirModalSaida()"
-            >
-              <span class="portaria-cta__ico" aria-hidden="true">
-                <span class="material-symbols-outlined">logout</span>
-              </span>
-              <span class="portaria-cta__text">
-                <span class="portaria-cta__title">Registrar saída</span>
-              </span>
-            </button>
-          </div>
-        }
-
-        @if (portariaCameras.cameras().length) {
-          <app-ultimas-passagens
-            [passagens]="portariaCameras.passagens()"
-            [guardadas]="fila.registros()"
-            [timeZoneId]="timeZoneId()"
-            (verTodas)="portariaCameras.verRegistros()"
-          />
-        }
-
-        <article class="dashboard-card dashboard-card--alertas">
-        <header class="dashboard-card__header">
-            <h2>Últimos Alertas</h2>
-        </header>
-          @if (ultimosAlertas().length === 0) {
-            <div class="portaria-empty" role="status">
-              <span class="material-symbols-outlined portaria-empty__ico" aria-hidden="true">notifications</span>
-              <p class="portaria-empty__title">Nenhum alerta recente.</p>
-              <p class="portaria-empty__sub">Os alertas de eventos na portaria aparecerão aqui.</p>
-            </div>
-          } @else {
-            <ul class="alert-list">
-              @for (alerta of ultimosAlertas(); track alerta.id) {
-                <li class="alert-list__item">
-                  <span class="alert-list__title">{{ alerta.titulo }}</span>
-                  <span class="alert-list__sep" aria-hidden="true">·</span>
-                  @if (alerta.placa) {
-                    <app-placa [valor]="alerta.placa" />
-                  }
-                  <span class="alert-list__desc">{{ alerta.descricao }}</span>
-                  <span class="alert-list__time">{{ alerta.tempoRelativo }}</span>
-                </li>
-              }
-            </ul>
-          }
-        </article>
-
         <article class="dashboard-card dashboard-card--monitoramento">
           <header class="dashboard-card__header">
             <h2>Monitoramento em Tempo Real</h2>
+            @if (portariaCameras.cameras().length) {
+              <button type="button" class="monitor-fotos" (click)="portariaCameras.verRegistros()">
+                <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>Histórico de fotos
+              </button>
+            }
           </header>
           <div class="monitor-table-wrap">
             @if (monitoramentoItens().length === 0) {
@@ -264,101 +132,69 @@
           <p class="cfg-page-head__sub">Consulta e ações nos movimentos do pátio.</p>
         </div>
       </header>
-      <section class="card operacao-toolbar operacao-toolbar--compact" aria-label="Filtros e busca">
-        <div class="operacao-actions">
-          <div class="operacao-actions__chips">
-            <div class="resumo-chips">
-              <button
-                type="button"
-                class="resumo-chip resumo-chip--noPatio"
-                [class.resumo-chip--active]="isFiltroResumoAtivo('noPatio')"
-                (click)="aplicarFiltroResumo('noPatio')"
-              >
-                <span class="resumo-chip__valor">{{ contagensChips().noPatio ?? '—' }}</span>
-                <span class="resumo-chip__label">No pátio</span>
-              </button>
-              <button
-                type="button"
-                class="resumo-chip resumo-chip--suspensos"
-                [class.resumo-chip--active]="isFiltroResumoAtivo('suspensos')"
-                (click)="aplicarFiltroResumo('suspensos')"
-              >
-                <span class="resumo-chip__valor">{{ contagensChips().suspensos ?? '—' }}</span>
-                <span class="resumo-chip__label">Suspensos</span>
-              </button>
-              <button
-                type="button"
-                class="resumo-chip resumo-chip--entradasHoje"
-                [class.resumo-chip--active]="isFiltroResumoAtivo('entradasHoje')"
-                (click)="aplicarFiltroResumo('entradasHoje')"
-              >
-                <span class="resumo-chip__valor">{{ contagensChips().entradasHoje ?? '—' }}</span>
-                <span class="resumo-chip__label">Entradas hoje</span>
-              </button>
-              <button
-                type="button"
-                class="resumo-chip resumo-chip--agendados"
-                [class.resumo-chip--active]="isFiltroResumoAtivo('agendados')"
-                (click)="aplicarFiltroResumo('agendados')"
-              >
-                <span class="resumo-chip__valor">{{ contagensChips().agendados ?? '—' }}</span>
-                <span class="resumo-chip__label">Agendados</span>
-              </button>
-              <button
-                type="button"
-                class="resumo-chip"
-                [class.resumo-chip--active]="isFiltroResumoAtivo('todos')"
-                (click)="aplicarFiltroResumo('todos')"
-              >
-                <span class="resumo-chip__valor">{{ contagensChips().todos ?? '—' }}</span>
-                <span class="resumo-chip__label">Todos</span>
-              </button>
-            </div>
-          </div>
-          <form class="operacao-actions__busca operacao-busca" (submit)="$event.preventDefault(); buscar()">
-            <app-movimentos-filtros-panel
-              [aplicados]="filtrosAvancados()"
-              [ocultarTransportadora]="isPerfilTransportadora"
-              (aplicar)="onAplicarFiltrosAvancados($event)"
-              (limpar)="onLimparFiltrosAvancados()"
-            />
-            <label class="operacao-busca__check">
-              <input type="checkbox" [(ngModel)]="filtro.somenteEmAberto" [ngModelOptions]="{ standalone: true }" />
-              <span>Em aberto</span>
-            </label>
-            <button class="btn btn-primary btn--sm operacao-busca__btn" type="submit">Buscar</button>
-            <button
-              type="button"
-              class="btn btn-secondary btn--sm operacao-busca__export"
-              (click)="exportarPdf()"
-              [disabled]="loading() || exportando()"
-              title="Exportar resultado do filtro em PDF"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-              PDF
-            </button>
-            <button
-              type="button"
-              class="btn btn-secondary btn--sm operacao-busca__export"
-              (click)="exportarExcel()"
-              [disabled]="loading() || exportando()"
-              title="Exportar resultado do filtro em Excel"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">table_view</span>
-              Excel
-            </button>
-          </form>
-        </div>
-      </section>
+      <app-movimentos-filtros-panel
+        [aplicados]="filtrosAvancados()"
+        [ocultarTransportadora]="isPerfilTransportadora"
+        [(somenteEmAberto)]="filtro.somenteEmAberto"
+        [exportacaoBloqueada]="loading() || exportando()"
+        (aplicar)="onAplicarFiltrosAvancados($event)"
+        (exportarPdf)="exportarPdf()"
+        (exportarExcel)="exportarExcel()"
+      >
+      <div barraRapidos class="resumo-chips" role="group" aria-label="Filtros rápidos">
+        <button
+          type="button"
+          class="resumo-chip resumo-chip--noPatio"
+          [class.resumo-chip--active]="isFiltroResumoAtivo('noPatio')"
+          (click)="aplicarFiltroResumo('noPatio')"
+        >
+          <span class="resumo-chip__valor">{{ contagensChips().noPatio ?? '—' }}</span>
+          <span class="resumo-chip__label">No pátio</span>
+        </button>
+        <button
+          type="button"
+          class="resumo-chip resumo-chip--suspensos"
+          [class.resumo-chip--active]="isFiltroResumoAtivo('suspensos')"
+          (click)="aplicarFiltroResumo('suspensos')"
+        >
+          <span class="resumo-chip__valor">{{ contagensChips().suspensos ?? '—' }}</span>
+          <span class="resumo-chip__label">Suspensos</span>
+        </button>
+        <button
+          type="button"
+          class="resumo-chip resumo-chip--entradasHoje"
+          [class.resumo-chip--active]="isFiltroResumoAtivo('entradasHoje')"
+          (click)="aplicarFiltroResumo('entradasHoje')"
+        >
+          <span class="resumo-chip__valor">{{ contagensChips().entradasHoje ?? '—' }}</span>
+          <span class="resumo-chip__label">Entradas hoje</span>
+        </button>
+        <button
+          type="button"
+          class="resumo-chip resumo-chip--agendados"
+          [class.resumo-chip--active]="isFiltroResumoAtivo('agendados')"
+          (click)="aplicarFiltroResumo('agendados')"
+        >
+          <span class="resumo-chip__valor">{{ contagensChips().agendados ?? '—' }}</span>
+          <span class="resumo-chip__label">Agendados</span>
+        </button>
+        <button
+          type="button"
+          class="resumo-chip"
+          [class.resumo-chip--active]="isFiltroResumoAtivo('todos')"
+          (click)="aplicarFiltroResumo('todos')"
+        >
+          <span class="resumo-chip__valor">{{ contagensChips().todos ?? '—' }}</span>
+          <span class="resumo-chip__label">Todos</span>
+        </button>
+      </div>
+      </app-movimentos-filtros-panel>
     }
 
     @if (isOperacaoView()) {
-      <div class="operacao-layout">
+      <div class="operacao-layout" [class.operacao-layout--resumo]="resumoLoading() || resumoDetalhe()">
         <div class="operacao-layout__main">
           <section class="card historico-card">
-            <header class="historico-card__header">
-              <h2>Movimentos de entrada e saída</h2>
-        </header>
             <ag-grid-angular
               class="gts-grid gts-grid--embedded gts-grid--zebra-registro historico-grid"
               aria-label="Movimentos de entrada e saída"
@@ -398,7 +234,17 @@
           </section>
         </div>
 
+        @if (resumoLoading() || resumoDetalhe()) {
         <aside class="est-aside movimento-aside" aria-label="Resumo do movimento">
+          <button
+            type="button"
+            class="movimento-aside__fechar"
+            aria-label="Fechar resumo"
+            title="Fechar resumo"
+            (click)="fecharResumo()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
           @if (resumoLoading()) {
             <div class="est-aside-card">
               <p class="movimento-aside__placeholder" role="status">Carregando resumo...</p>
@@ -522,14 +368,9 @@
                 </div>
               </div>
             </div>
-          } @else {
-            <div class="est-aside-card">
-              <p class="movimento-aside__placeholder">
-                Selecione um movimento na lista para ver o resumo.
-              </p>
-            </div>
           }
         </aside>
+        }
       </div>
     }
   }

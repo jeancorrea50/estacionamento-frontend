@@ -4,7 +4,6 @@ import { vi } from 'vitest';
 import {
   GTS_GRID_LOCALE_PT,
   GTS_GRID_SERVER_COL_DEF,
-  gtsAcoesResponsivas,
   gtsActionsColumn,
   gtsAtivoPill,
   gtsDash,
@@ -79,12 +78,11 @@ describe('shared/grid config', () => {
 });
 
 describe('GtsGridActionsRenderer', () => {
-  function render(actions: GtsGridAction<Row>[], mode?: GtsGridActionsParams<Row>['mode']) {
+  function render(actions: GtsGridAction<Row>[]) {
     const fixture = TestBed.createComponent(GtsGridActionsRenderer<Row>);
     const params = {
       data: { id: 9, ativo: true },
       actions,
-      mode,
       rowLabel: (r: Row) => 'do item ' + r.id,
     } as unknown as ICellRendererParams<Row> & GtsGridActionsParams<Row>;
     fixture.componentInstance.agInit(params);
@@ -100,118 +98,43 @@ describe('GtsGridActionsRenderer', () => {
     ...extra,
   });
 
-  it('até 3 ações viram botões; ações ocultas não aparecem', () => {
+  const abrir = (fixture: ReturnType<typeof render>): HTMLButtonElement[] => {
+    fixture.nativeElement.querySelector('button.gts-act-btn').click();
+    fixture.detectChanges();
+    return Array.from(document.querySelectorAll<HTMLButtonElement>('button[mat-menu-item]'));
+  };
+
+  it('mostra só o ⋮ na linha, mesmo com uma ação', () => {
+    for (const acoes of [[acao('Editar')], [acao('Saída', { variant: 'primary' }), acao('Recibo')]]) {
+      const btns = render(acoes).nativeElement.querySelectorAll('button');
+      expect(btns.length).toBe(1);
+      expect(btns[0].getAttribute('aria-label')).toBe('Ações do item 9');
+    }
+  });
+
+  it('o menu traz todas as ações visíveis e executa a escolhida com a linha', () => {
     const editar = acao('Editar');
-    const fixture = render([editar, acao('Excluir', { hidden: () => true }), acao('Ver')]);
-    const botoes: HTMLButtonElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll('button.gts-act-btn'),
-    );
-    expect(botoes.map((b) => b.getAttribute('aria-label'))).toEqual(['Editar', 'Ver']);
-    botoes[0].click();
+    const itens = abrir(render([editar, acao('Excluir', { hidden: () => true }), acao('Ver')]));
+    expect(itens.map((b) => b.textContent?.trim())).toEqual(['editEditar', 'editVer']);
+    itens[0].click();
     expect(editar.run).toHaveBeenCalledWith({ id: 9, ativo: true });
   });
 
-  it('respeita disabled por linha', () => {
-    const fixture = render([acao('Excluir', { disabled: (r) => r.id === 9 })]);
-    const btn: HTMLButtonElement = fixture.nativeElement.querySelector('button.gts-act-btn');
-    expect(btn.disabled).toBe(true);
-  });
-
-  it('mais de 3 ações viram menu ⋮', () => {
-    const fixture = render([acao('a'), acao('b'), acao('c'), acao('d')]);
-    expect(fixture.componentInstance.useMenu).toBe(true);
-    const btns = fixture.nativeElement.querySelectorAll('button.gts-act-btn');
-    expect(btns.length).toBe(1);
-    expect(btns[0].getAttribute('aria-label')).toBe('Ações do item 9');
-  });
-
-  it('botões de texto aparecem antes do menu ⋮ com as ações de overflow (padrão Movimentos)', () => {
-    const fixture = render([
-      acao('Saída', { display: 'text', variant: 'primary' }),
-      acao('Recibo', { display: 'text' }),
-      acao('Suspender', { overflow: true }),
-    ]);
-    const btns: HTMLButtonElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll('button.gts-act-btn'),
+  it('respeita disabled e title por linha', () => {
+    const [item] = abrir(
+      render([acao('Excluir', { disabled: (r) => r.id === 9, title: (r) => 'Excluir o ' + r.id })]),
     );
-    expect(btns.map((b) => b.textContent?.trim())).toEqual(['Saída', 'Recibo', 'more_vert']);
-    expect(btns[0].classList).toContain('gts-act-btn--primary');
-    expect(fixture.componentInstance.menu.map((a) => a.id)).toEqual(['Suspender']);
+    expect(item.disabled).toBe(true);
+    expect(item.getAttribute('title')).toBe('Excluir o 9');
   });
 
-  it('usa o title da ação como dica quando informado', () => {
-    const fixture = render([acao('Recibo', { display: 'text', title: (r) => 'Recibo do ' + r.id })]);
-    const btn: HTMLButtonElement = fixture.nativeElement.querySelector('button.gts-act-btn');
-    expect(btn.getAttribute('title')).toBe('Recibo do 9');
+  it('sem ação visível não mostra o ⋮', () => {
+    const fixture = render([acao('Excluir', { hidden: () => true })]);
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
   });
 
-  it('largura da coluna de ações comporta botões de texto e o ⋮', () => {
-    const col = gtsActionsColumn<Row>({
-      actions: [
-        acao('Saída', { display: 'text' }),
-        acao('Recibo', { display: 'text' }),
-        acao('x', { overflow: true }),
-      ],
-    });
-    expect(col.width).toBeGreaterThanOrEqual(170);
-  });
-
-  describe('no celular', () => {
-    let estreita = true;
-    const original = window.matchMedia;
-    beforeEach(() => {
-      estreita = true;
-      window.matchMedia = (() => ({ matches: estreita })) as unknown as typeof window.matchMedia;
-    });
-    afterEach(() => (window.matchMedia = original));
-
-    const acoes = () => [
-      acao('Saída', { display: 'text', variant: 'primary' }),
-      acao('Recibo', { display: 'text' }),
-      acao('Suspender', { display: 'text', variant: 'warning' }),
-    ];
-
-    it('a coluna encolhe: ação principal como botão e as outras no ⋮, sem perder nenhuma', () => {
-      const col = gtsActionsColumn<Row>({ actions: acoes() });
-      expect(col.width).toBeLessThanOrEqual(130);
-
-      const fixture = TestBed.createComponent(GtsGridActionsRenderer<Row>);
-      fixture.componentInstance.agInit({
-        data: { id: 9, ativo: true },
-        ...col.cellRendererParams,
-      });
-      fixture.detectChanges();
-      expect(fixture.componentInstance.inline.map((a) => a.id)).toEqual(['Saída']);
-      expect(fixture.componentInstance.menu.map((a) => a.id)).toEqual(['Recibo', 'Suspender']);
-    });
-
-    it('largura fixada pela tela não vale no celular', () => {
-      const fixa = { width: 236, minWidth: 236, maxWidth: 276 };
-      const col = gtsActionsColumn<Row>({ actions: acoes() }, fixa);
-      expect([col.minWidth, col.maxWidth]).toEqual([col.width, col.width]);
-      expect(col.width).toBeLessThanOrEqual(130);
-
-      estreita = false;
-      expect(gtsActionsColumn<Row>({ actions: acoes() }, fixa)).toMatchObject(fixa);
-    });
-
-    it('ao girar para tela larga remonta a coluna inteira, uma vez só', () => {
-      let defs = [{ field: 'id' }, gtsActionsColumn<Row>({ actions: acoes() })];
-      const api = {
-        getColumnDefs: () => defs,
-        setGridOption: vi.fn((_: string, novas: typeof defs) => (defs = novas)),
-      };
-      const evento = { api } as unknown as Parameters<typeof gtsAcoesResponsivas>[0];
-
-      gtsAcoesResponsivas(evento);
-      expect(api.setGridOption).not.toHaveBeenCalled();
-
-      estreita = false;
-      gtsAcoesResponsivas(evento);
-      gtsAcoesResponsivas(evento);
-      expect(api.setGridOption).toHaveBeenCalledTimes(1);
-      expect((defs[1] as { width: number }).width).toBeGreaterThan(200);
-      expect(defs[0]).toEqual({ field: 'id' });
-    });
+  it('a coluna é estreita mesmo se a tela pedir outra largura', () => {
+    const col = gtsActionsColumn<Row>({ actions: [acao('Editar')] }, { width: 236, maxWidth: 276 });
+    expect([col.width, col.minWidth, col.maxWidth]).toEqual([88, 88, 88]);
   });
 });

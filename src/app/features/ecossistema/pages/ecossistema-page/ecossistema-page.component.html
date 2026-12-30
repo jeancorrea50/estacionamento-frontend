@@ -17,60 +17,74 @@
       </div>
     </div>
 
-    <div class="eco-toolbar__search">
-      <app-campo-busca>
+    <app-barra-filtros class="eco-toolbar__barra">
+      <app-campo-busca barraBusca (buscar)="buscarECentralizar()">
         <input
           type="search"
           [(ngModel)]="buscaProxy"
           (keyup.enter)="buscarECentralizar()"
-          placeholder="Buscar módulo…"
+          placeholder="Buscar módulo"
           aria-label="Buscar módulo"
         />
       </app-campo-busca>
-      <button type="button" class="eco-btn eco-btn--ghost" (click)="buscarECentralizar()">Ir</button>
-    </div>
-
-    <div class="eco-toolbar__filters">
-      <select [ngModel]="filtroGrupo()" (ngModelChange)="filtroGrupo.set($event)" aria-label="Filtrar grupo">
-        <option value="todos">Todos os grupos</option>
-        <option value="plataforma">Plataforma</option>
-        <option value="estacionamento">Estacionamento</option>
-        <option value="transportadora">Transportadora</option>
-      </select>
-      <select [ngModel]="filtroEvidencia()" (ngModelChange)="filtroEvidencia.set($event)" aria-label="Filtrar evidência">
-        <option value="todos">Toda evidência</option>
-        <option value="identificado">Identificado</option>
-        <option value="parcial">Parcial</option>
-        <option value="proposto">Proposto</option>
-        <option value="nao_verificado">Não verificado</option>
-      </select>
-      <select [ngModel]="filtroTipo()" (ngModelChange)="filtroTipo.set($event)" aria-label="Filtrar conexão">
-        <option value="todos">Todos os vínculos</option>
-        <option value="dependencia">Dependência</option>
-        <option value="consulta">Consulta</option>
-        <option value="evento">Evento</option>
-        <option value="integracao_externa">Integração</option>
-      </select>
-    </div>
-
-    <div class="eco-toolbar__actions">
+      <app-filtro
+        rotulo="Grupo"
+        icone="workspaces"
+        [valor]="filtroGrupo() === 'todos' ? '' : (filtroGrupo() === 'plataforma' ? 'Plataforma' : filtroGrupo() === 'estacionamento' ? 'Estacionamento' : 'Transportadora')"
+        (limpar)="filtroGrupo.set('todos')"
+      >
+        <select [ngModel]="filtroGrupo()" (ngModelChange)="filtroGrupo.set($event)" aria-label="Grupo">
+          <option value="todos">Todos</option>
+          <option value="plataforma">Plataforma</option>
+          <option value="estacionamento">Estacionamento</option>
+          <option value="transportadora">Transportadora</option>
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Evidência"
+        icone="fact_check"
+        [valor]="filtroEvidencia() === 'todos' ? '' : (filtroEvidencia() === 'identificado' ? 'Identificado' : filtroEvidencia() === 'parcial' ? 'Parcial' : filtroEvidencia() === 'proposto' ? 'Proposto' : 'Não verificado')"
+        (limpar)="filtroEvidencia.set('todos')"
+      >
+        <select [ngModel]="filtroEvidencia()" (ngModelChange)="filtroEvidencia.set($event)" aria-label="Evidência">
+          <option value="todos">Todas</option>
+          <option value="identificado">Identificado</option>
+          <option value="parcial">Parcial</option>
+          <option value="proposto">Proposto</option>
+          <option value="nao_verificado">Não verificado</option>
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Vínculo"
+        icone="link"
+        [valor]="filtroTipo() === 'todos' ? '' : (filtroTipo() === 'dependencia' ? 'Dependência' : filtroTipo() === 'consulta' ? 'Consulta' : filtroTipo() === 'evento' ? 'Evento' : 'Integração')"
+        (limpar)="filtroTipo.set('todos')"
+      >
+        <select [ngModel]="filtroTipo()" (ngModelChange)="filtroTipo.set($event)" aria-label="Vínculo">
+          <option value="todos">Todos</option>
+          <option value="dependencia">Dependência</option>
+          <option value="consulta">Consulta</option>
+          <option value="evento">Evento</option>
+          <option value="integracao_externa">Integração</option>
+        </select>
+      </app-filtro>
+      <app-barra-acao rotulo="Organizar mapa" icone="account_tree" (acionar)="organizarMapa()" />
+      <app-barra-acao rotulo="Ajustar à tela" icone="fit_screen" (acionar)="ajustarATela()" />
+      <app-barra-acao rotulo="Restaurar layout" icone="restart_alt" (acionar)="restaurarLayout()" />
+      <app-barra-acao rotulo="Tela cheia" icone="fullscreen" (acionar)="toggleFullscreen()" />
       <button
+        barraPrincipal
         type="button"
-        class="eco-btn eco-btn--diag"
-        [class.eco-btn--diag-on]="diagnosticoAberto()"
-        (click)="diagnosticoAberto() ? fecharDiagnostico() : abrirDiagnostico()"
+        class="barra-filtros__botao"
+        [class.barra-filtros__botao--ativo]="diagnosticoAberto()"
         title="Avaliar fluxos, conexão e gaps FE/BE"
+        aria-label="Diagnóstico"
+        (click)="diagnosticoAberto() ? fecharDiagnostico() : abrirDiagnostico()"
       >
         <span class="material-symbols-outlined" aria-hidden="true">health_and_safety</span>
-        Diagnóstico
+        <span class="barra-filtros__texto">Diagnóstico</span>
       </button>
-      <button type="button" class="eco-btn" (click)="organizarMapa()" title="Organizar mapa">Organizar</button>
-      <button type="button" class="eco-btn" (click)="ajustarATela()" title="Ajustar à tela">Ajustar</button>
-      <button type="button" class="eco-btn" (click)="restaurarLayout()" title="Restaurar layout">Restaurar</button>
-      <button type="button" class="eco-btn eco-btn--icon" (click)="toggleFullscreen()" title="Tela cheia" aria-label="Tela cheia">
-        <span class="material-symbols-outlined">fullscreen</span>
-      </button>
-    </div>
+    </app-barra-filtros>
   </header>
 
   @if (erro()) {

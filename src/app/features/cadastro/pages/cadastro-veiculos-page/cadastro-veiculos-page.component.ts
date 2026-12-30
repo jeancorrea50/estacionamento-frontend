@@ -40,7 +40,7 @@ import {
 import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 type VeiculoSearchField = 'geral' | 'placa';
 
@@ -55,7 +55,7 @@ type MotoristaVinculoUi = {
 @Component({
   selector: 'app-cadastro-veiculos-page',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -153,7 +153,6 @@ export class CadastroVeiculosPageComponent implements OnInit {
           id: 'ver',
           icon: 'visibility',
           label: 'Visualizar',
-          display: 'text',
           variant: 'primary',
           run: (r) => this.visualizarVeiculo(r),
         },
@@ -161,7 +160,6 @@ export class CadastroVeiculosPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           hidden: () => !this.canAlterar,
           run: (r) => this.editarVeiculo(r),
         },
@@ -170,7 +168,6 @@ export class CadastroVeiculosPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.canExcluir,
           run: (r) => this.excluirVeiculo(r),
         },
@@ -208,7 +205,6 @@ export class CadastroVeiculosPageComponent implements OnInit {
           id: 'principal',
           icon: 'star',
           label: 'Definir principal',
-          display: 'text',
           hidden: () => this.veiculoSomenteLeitura,
           disabled: (r) => r.principal,
           run: (r) => this.definirVinculoPrincipal(r.id),

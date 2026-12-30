@@ -13,28 +13,35 @@
   @if (!podeVisualizar()) {
     <p class="acordos-page__empty" role="status">Sem permissão para visualizar Acordos (acordos.visualizar).</p>
   } @else {
-    <section class="est-dash-filter acordos-page__filter" aria-label="Filtros">
-      <div class="acordos-page__lookup">
+    <app-barra-filtros (aplicar)="carregar()">
+      <app-filtro
+        rotulo="Transportadora"
+        icone="local_shipping"
+        [valor]="transportadoraId() ? transportadoraNome() : ''"
+        (limpar)="onTransportadoraId(null)"
+      >
         <app-transportadora-lookup-field
           [transportadoraId]="transportadoraId()"
           [transportadoraNome]="transportadoraNome()"
-          placeholder="Filtrar por transportadora…"
+          placeholder="Todas as transportadoras"
           (transportadoraIdChange)="onTransportadoraId($event)"
           (transportadoraNomeChange)="onTransportadoraNome($event)"
         />
-      </div>
-      <button type="button" class="btn btn-secondary" (click)="carregar()" [disabled]="loading()">
-        {{ loading() ? 'Carregando…' : 'Atualizar' }}
-      </button>
+      </app-filtro>
+      <app-barra-acao rotulo="Atualizar" icone="refresh" [desabilitada]="loading()" (acionar)="carregar()" />
       <button
+        barraPrincipal
         type="button"
-        class="btn btn-primary"
-        (click)="editarAcordo()"
+        class="barra-filtros__botao barra-filtros__botao--principal"
+        title="Editar período e vagas"
+        aria-label="Editar período e vagas"
         [disabled]="!selecionado() || salvando() || !podeAlterar()"
+        (click)="editarAcordo()"
       >
-        {{ salvando() ? 'Salvando…' : 'Editar período e vagas' }}
+        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        <span class="barra-filtros__texto">{{ salvando() ? 'Salvando…' : 'Editar período e vagas' }}</span>
       </button>
-    </section>
+    </app-barra-filtros>
 
     <div class="acordos-page__layout">
       <div class="acordos-page__list" role="region" aria-label="Lista de acordos">

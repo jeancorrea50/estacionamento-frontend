@@ -10,58 +10,47 @@
       </div>
     </header>
 
-    <section class="cfg-search-bar" aria-label="Busca de configurações de cobrança">
-    <div class="cfg-search-bar__select-wrap">
-      <label class="cfg-search-bar__sr-only" for="cfg-campo-busca">Tipo de busca</label>
-      <select
-        id="cfg-campo-busca"
-        name="campoBusca"
-        class="cfg-search-bar__select"
-        [ngModel]="campoBusca()"
-        (ngModelChange)="campoBusca.set($event)"
+    <app-barra-filtros (aplicar)="buscar()">
+      <app-campo-busca barraBusca (buscar)="buscar()">
+        <input
+          type="search"
+          [placeholder]="searchPlaceholder"
+          [ngModel]="searchText()"
+          (ngModelChange)="searchText.set($event)"
+          (keyup.enter)="buscar()"
+          autocomplete="off"
+          aria-label="Termo de busca"
+        />
+      </app-campo-busca>
+      <app-filtro
+        rotulo="Buscar em"
+        icone="manage_search"
+        [valor]="campoBusca() === 'geral' ? '' : (campoBusca() | rotuloOpcao: camposBusca)"
+        (limpar)="campoBusca.set('geral')"
       >
-        <option value="geral">Busca geral</option>
-        <option value="transportadora">Transportadora</option>
-        <option value="email">E-mail financeiro</option>
-      </select>
-    </div>
-    <app-campo-busca class="cfg-search-bar__search">
-      <input
-        id="cfg-termo-busca"
-        aria-label="Termo de busca"
-        name="termoBusca"
-        type="text"
-        class="cfg-search-bar__search-input"
-        [placeholder]="searchPlaceholder"
-        [ngModel]="searchText()"
-        (ngModelChange)="searchText.set($event)"
-        (keyup.enter)="buscar()"
-        autocomplete="off"
-      />
-    </app-campo-busca>
-    <button
-      type="button"
-      class="cfg-search-bar__btn cfg-search-bar__btn--neutral"
-      [disabled]="loading()"
-      (click)="buscar()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">search</span>
-      Buscar
-    </button>
-    <button
-      type="button"
-      class="cfg-search-bar__btn cfg-search-bar__btn--primary"
-      (click)="abrirNovaConfiguracao()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      Novo
-    </button>
-  </section>
+        <select [ngModel]="campoBusca()" (ngModelChange)="campoBusca.set($event)" aria-label="Buscar em">
+          @for (c of camposBusca; track c.id) {
+            <option [value]="c.id">{{ c.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <button
+        barraPrincipal
+        type="button"
+        class="barra-filtros__botao barra-filtros__botao--principal"
+        aria-label="Novo"
+        title="Novo"
+        (click)="abrirNovaConfiguracao()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        <span class="barra-filtros__texto">Novo</span>
+      </button>
+    </app-barra-filtros>
 
   @if (!jaBuscou() && !loading()) {
     <div class="cfg-before-search empty-state empty-state--compact">
       <span class="material-symbols-outlined" aria-hidden="true">manage_search</span>
-      <p class="empty-msg">Clique em <strong>Buscar</strong> para carregar as configurações de cobrança.</p>
+      <p class="empty-msg">Pressione <strong>Enter</strong> na busca, toque na lupa ou aplique os filtros para carregar as configurações de cobrança.</p>
     </div>
   } @else {
     @if (loading()) {

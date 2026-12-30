@@ -72,20 +72,3 @@
     font-weight: 600;
   }
 }
-
-.lst__fotos {
-  display: inline-flex;
-  flex: none;
-  white-space: nowrap;
-  align-items: center;
-  gap: 8px;
-
-  .material-symbols-outlined {
-    font-size: 20px;
-  }
-}
-
-.lst li.lst__vazia {
-  color: var(--muted);
-  font-size: 0.875rem;
-}

@@ -1,7 +1,7 @@
 :host {
   position: fixed;
   right: 1rem;
-  bottom: 1rem;
+  bottom: var(--gts-toast-fundo, 1rem);
   left: auto;
   top: auto;
   transform: none;

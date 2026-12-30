@@ -92,25 +92,6 @@
 
 /* ---------- Aba Conexões: barra (busca + ações) e AG Grid ---------- */
 
-.tab-content__actions--toolbar {
-  justify-content: space-between;
-}
-
-.tab-content__actions-end {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-
-.bd-busca {
-  position: relative;
-  flex: 1 1 280px;
-  max-width: 420px;
-  margin: 0;
-}
-
 .bd-busca__ico {
   position: absolute;
   left: 10px;
@@ -121,28 +102,12 @@
   pointer-events: none;
 }
 
-.bd-busca__input {
-  min-height: 40px;
-  padding-left: 38px;
-}
-
 /* Host e database em duas linhas na grade de conexões. */
 :host ::ng-deep .gts-grid .bd-grid__servidor {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
   gap: 2px;
-}
-
-@media (max-width: 760px) {
-  .bd-busca {
-    max-width: none;
-    flex-basis: 100%;
-  }
-
-  .tab-content__actions-end {
-    margin-left: 0;
-  }
 }
 
 /* ---------- Excluir tudo (estacionamento) ---------- */

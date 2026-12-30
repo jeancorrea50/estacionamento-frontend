@@ -9,11 +9,35 @@
 
 .operacao-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
   width: 100%;
   min-width: 0;
+}
+
+.operacao-layout--resumo {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+}
+
+.movimento-aside {
+  position: relative;
+}
+
+.movimento-aside__fechar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--est-text-muted);
+  cursor: pointer;
 }
 
 .operacao-layout__main {

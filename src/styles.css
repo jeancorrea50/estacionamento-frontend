@@ -848,8 +848,6 @@ label {
   }
 
   /* Filtros em coluna; campos sem overflow lateral */
-  .est-dash-filter,
-  .trn-dash-filter,
   .ag-dash-filter,
   .filtros-grid,
   .filters-row,
@@ -868,41 +866,14 @@ label {
     grid-template-columns: 1fr;
   }
 
-  /* Campos ocupam a linha; botões dividem a linha em vez de um embaixo do outro. */
-  .est-dash-filter,
-  .trn-dash-filter {
-    flex-flow: row wrap;
-  }
-
-  .est-dash-filter > :not(.est-dash-btn),
-  .trn-dash-filter > :not(.est-dash-btn) {
-    flex: 1 1 100% !important;
-  }
-
-  .est-dash-filter > .est-dash-btn:not(.est-dash-btn--primary),
-  .trn-dash-filter > .est-dash-btn:not(.est-dash-btn--primary) {
-    flex: 1 1 auto;
-  }
-
-  /* Ações só com ícone ficam pequenas, para caberem na linha do Buscar. */
-  .est-dash-filter > .est-dash-btn.est-dash-btn--compact-sm,
-  .trn-dash-filter > .est-dash-btn.est-dash-btn--compact-sm {
-    flex: 0 0 44px;
-    padding-inline: 0;
-  }
-
   input::placeholder {
     text-overflow: ellipsis;
   }
 
-  .est-dash-filter__search,
-  .est-dash-filter__select-wrap,
-  .est-dash-filter__select,
   .est-dash-filter__lookup-wrap,
   .ag-dash-filter__search,
   .rec-table-search,
   .filters-search-wrap,
-  .operacao-busca,
   .operacao-busca__input,
   app-periodo-data-picker,
   app-transportadora-lookup-field {
@@ -914,8 +885,7 @@ label {
 
   .input-control,
   .dk-input,
-  select.input-control,
-  .est-dash-filter__search-input {
+  select.input-control {
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -931,39 +901,6 @@ label {
     gap: 8px;
     width: 100%;
     margin-left: 0;
-  }
-
-  .est-dash-btn {
-    min-height: 44px;
-    flex: 1 1 calc(50% - 4px);
-  }
-
-  .est-dash-btn--primary {
-    flex: 1 1 100%;
-  }
-
-  /* Sem ações extras, Buscar e Novo dividem a linha. */
-  .est-dash-filter:not(:has(> .est-dash-btn--compact-sm)) > .est-dash-btn--primary {
-    flex: 1 1 0;
-  }
-
-  /* Texto longo de ação secundária: esconde no estreito (ícone + aria-label no HTML). */
-  .est-dash-btn--compact-sm .est-dash-btn__text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  .est-dash-btn--compact-sm {
-    flex: 0 0 auto;
-    min-width: 44px;
-    padding-inline: 12px;
   }
 
   /* Listagens: ordem do HTML (título, indicadores, filtros, tabela). */
@@ -2815,6 +2752,15 @@ html.theme-light .modal-content .btn--primary {
     height: 100dvh !important;
     max-width: 100vw !important;
   }
+}
+
+/* Celular: o aviso fica acima da barra inferior e dos botões fixos de Entrada e saída. */
+html.has-bottom-nav {
+  --gts-toast-fundo: calc(76px + env(safe-area-inset-bottom));
+}
+
+html.has-bottom-nav:has(.portaria-cta) {
+  --gts-toast-fundo: calc(140px + env(safe-area-inset-bottom));
 }
 
 /* Impressão de relatórios (ex.: Meus agendamentos): some o "chrome" do app. */

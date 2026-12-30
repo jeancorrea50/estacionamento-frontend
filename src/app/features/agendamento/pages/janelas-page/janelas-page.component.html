@@ -32,42 +32,36 @@
           <p class="error-msg">Sem permissão para visualizar Janelas (janelas.visualizar).</p>
         </div>
       } @else {
-        <section class="est-dash-filter trn-dash-filter jan-filter" aria-label="Filtros e ações">
-          <label class="jan-filter__status">
-            <span class="jan-filter__label">Situação</span>
-            <select
-              class="est-dash-filter__select est-dash-filter__select--plain"
-              aria-label="Filtrar por situação"
-              (change)="onFiltroAtivo($any($event.target).value)"
-            >
-              <option value="todas" [selected]="filtroAtivo() === 'todas'">Todas</option>
-              <option value="ativas" [selected]="filtroAtivo() === 'ativas'">Ativas</option>
-              <option value="inativas" [selected]="filtroAtivo() === 'inativas'">Inativas</option>
+        <app-barra-filtros>
+          <app-filtro
+            rotulo="Situação"
+            icone="task_alt"
+            [valor]="filtroAtivo() === 'todas' ? '' : filtroAtivo() === 'ativas' ? 'Ativas' : 'Inativas'"
+            (limpar)="onFiltroAtivo('todas')"
+          >
+            <select [ngModel]="filtroAtivo()" (ngModelChange)="onFiltroAtivo($event)" aria-label="Situação">
+              <option value="todas">Todas</option>
+              <option value="ativas">Ativas</option>
+              <option value="inativas">Inativas</option>
             </select>
-          </label>
-          <div class="jan-filter__actions">
-            @if (podeCriar) {
-              <button
-                type="button"
-                class="est-dash-btn est-dash-btn--neutral"
-                (click)="duplicar()"
-                [attr.aria-label]="'Duplicar janela de ' + modalidadeLabel(outraModalidade())"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-                Duplicar de {{ modalidadeLabel(outraModalidade()) }}
-              </button>
-              <button
-                type="button"
-                class="est-dash-btn est-dash-btn--primary"
-                (click)="novaJanela()"
-                aria-label="Configurar janelas — nova janela"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">add</span>
-                Configurar Janelas
-              </button>
-            }
-          </div>
-        </section>
+          </app-filtro>
+          @if (podeCriar) {
+            <app-barra-acao [rotulo]="'Duplicar de ' + modalidadeLabel(outraModalidade())" icone="content_copy" (acionar)="duplicar()" />
+          }
+          @if (podeCriar) {
+            <button
+              barraPrincipal
+              type="button"
+              class="barra-filtros__botao barra-filtros__botao--principal"
+              aria-label="Configurar janelas"
+              title="Configurar janelas"
+              (click)="novaJanela()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              <span class="barra-filtros__texto">Configurar janelas</span>
+            </button>
+          }
+        </app-barra-filtros>
 
         @if (erro(); as msg) {
           <div class="trn-list-banner trn-list-banner--error" role="alert">

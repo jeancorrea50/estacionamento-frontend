@@ -31,10 +31,9 @@
     </div>
   </header>
 
-  <form class="bl__filtros" (ngSubmit)="recarregar()">
-    <app-campo-busca>
+  <app-barra-filtros (aplicar)="recarregar()">
+    <app-campo-busca barraBusca>
       <input
-        name="texto"
         type="search"
         aria-label="Buscar"
         placeholder="Buscar por número, texto, usuário ou pátio"
@@ -42,58 +41,72 @@
         (ngModelChange)="recarregar()"
       />
     </app-campo-busca>
-    <select name="tipo" aria-label="Tipo" [(ngModel)]="filtro.tipo" (ngModelChange)="recarregar()">
-      <option [ngValue]="null">Todos os tipos</option>
-      @for (t of tipos; track t.valor) {
-        <option [ngValue]="t.valor">{{ t.rotulo }}</option>
-      }
-    </select>
-    <select
-      name="ambiente"
-      aria-label="Ambiente"
-      [(ngModel)]="filtro.ambiente"
-      (ngModelChange)="recarregar()"
+    <app-filtro
+      rotulo="Tipo"
+      icone="sell"
+      [valor]="filtro.tipo | rotuloOpcao: tipos"
+      (limpar)="filtro.tipo = null"
     >
-      <option [ngValue]="null">Todos os ambientes</option>
-      @for (a of ambientes; track a.valor) {
-        <option [ngValue]="a.valor">{{ a.rotulo }}</option>
-      }
-    </select>
-    <select
-      name="prioridade"
-      aria-label="Prioridade"
-      [(ngModel)]="filtro.prioridade"
-      (ngModelChange)="recarregar()"
+      <select [(ngModel)]="filtro.tipo" aria-label="Tipo">
+        <option [ngValue]="null">Todos</option>
+        @for (o of tipos; track o.valor) {
+          <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+        }
+      </select>
+    </app-filtro>
+    <app-filtro
+      rotulo="Ambiente"
+      icone="dns"
+      [valor]="filtro.ambiente | rotuloOpcao: ambientes"
+      (limpar)="filtro.ambiente = null"
     >
-      <option [ngValue]="null">Todas as prioridades</option>
-      @for (p of prioridades; track p.valor) {
-        <option [ngValue]="p.valor">{{ p.rotulo }}</option>
-      }
-    </select>
-    <select
-      name="tela"
-      aria-label="Tela"
-      [(ngModel)]="filtro.telaRota"
-      (ngModelChange)="recarregar()"
+      <select [(ngModel)]="filtro.ambiente" aria-label="Ambiente">
+        <option [ngValue]="null">Todos</option>
+        @for (o of ambientes; track o.valor) {
+          <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+        }
+      </select>
+    </app-filtro>
+    <app-filtro
+      rotulo="Prioridade"
+      icone="flag"
+      [valor]="filtro.prioridade | rotuloOpcao: prioridades"
+      (limpar)="filtro.prioridade = null"
     >
-      <option value="">Todas as telas</option>
-      @for (t of telas; track t.rota) {
-        <option [value]="t.rota">{{ t.nome }}</option>
-      }
-    </select>
+      <select [(ngModel)]="filtro.prioridade" aria-label="Prioridade">
+        <option [ngValue]="null">Todas</option>
+        @for (o of prioridades; track o.valor) {
+          <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+        }
+      </select>
+    </app-filtro>
+    <app-filtro
+      rotulo="Tela"
+      icone="web_asset"
+      [valor]="filtro.telaRota | rotuloOpcao: telas"
+      (limpar)="filtro.telaRota = ''"
+    >
+      <select [(ngModel)]="filtro.telaRota" aria-label="Tela">
+        <option value="">Todas</option>
+        @for (t of telas; track t.rota) {
+          <option [value]="t.rota">{{ t.nome }}</option>
+        }
+      </select>
+    </app-filtro>
     @if (quadro()?.podeVerTodos) {
-      <label class="bl__meus">
-        <input
-          type="checkbox"
-          name="meus"
-          [(ngModel)]="filtro.somenteMeus"
-          (ngModelChange)="recarregar()"
-        />
-        Só os meus
-      </label>
+      <app-filtro
+        rotulo="Autor"
+        icone="person"
+        [valor]="filtro.somenteMeus ? 'Só os meus' : ''"
+        (limpar)="filtro.somenteMeus = false"
+      >
+        <select [(ngModel)]="filtro.somenteMeus" aria-label="Autor">
+          <option [ngValue]="false">Todos</option>
+          <option [ngValue]="true">Só os meus</option>
+        </select>
+      </app-filtro>
     }
-    <button type="button" class="bl__btn" (click)="limpar()">Limpar</button>
-  </form>
+  </app-barra-filtros>
 
   @if (falhou()) {
     <p class="bl__estado">

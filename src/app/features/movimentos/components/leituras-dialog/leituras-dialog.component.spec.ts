@@ -95,7 +95,6 @@ describe('LeiturasDialogComponent', () => {
 
   it.each([
     ['Placa ou parte dela', 'abc', { placa: 'ABC', cameraId: 2, sentido: null }],
-    ['Câmera', 'Pista 1', { placa: '', cameraId: 1, sentido: null }],
     ['Sentido', 'Saída', { placa: '', cameraId: 2, sentido: 2 }],
   ])('%s só filtra ao buscar e volta para a primeira página', async (rotulo, valor, esperado) => {
     const { clicar, preencher } = await criar();
@@ -106,6 +105,15 @@ describe('LeiturasDialogComponent', () => {
     await clicar('Buscar');
     expect(api.listarLeituras).toHaveBeenCalledOnce();
     expect(api.listarLeituras.mock.calls[0][0]).toMatchObject({ ...esperado, numeroPagina: 1 });
+  });
+
+  it('escolher a câmera já busca, da primeira página', async () => {
+    const { clicar, preencher } = await criar();
+    await clicar('Última página');
+    api.listarLeituras.mockClear();
+    await preencher('Câmera', 'Pista 1');
+    expect(api.listarLeituras).toHaveBeenCalledOnce();
+    expect(api.listarLeituras.mock.calls[0][0]).toMatchObject({ cameraId: 1, numeroPagina: 1 });
   });
 
   it('trocar de página mantém o filtro buscado e ignora campo ainda não buscado', async () => {

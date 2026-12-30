@@ -35,7 +35,7 @@ import { ReportarService } from '../../services/reportar.service';
 import { contatoTexto } from '../../utils/contato.util';
 import { telasDoSistema } from '../../utils/telas-sistema.util';
 import { duracao } from '../../utils/tempo.util';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 const FILTRO_VAZIO: ChamadoFiltro = {
   tipo: null,
@@ -50,7 +50,7 @@ const FILTRO_VAZIO: ChamadoFiltro = {
 @Component({
   selector: 'app-backlog-page',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CdkDrag,
     CdkDropList,
     CdkDropListGroup,
@@ -144,11 +144,6 @@ export class BacklogPageComponent {
 
   recarregar(): void {
     this.recarga.next();
-  }
-
-  limpar(): void {
-    this.filtro = { ...FILTRO_VAZIO };
-    this.recarregar();
   }
 
   abrir(id: number): void {

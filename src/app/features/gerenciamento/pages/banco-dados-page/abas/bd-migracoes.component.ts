@@ -39,7 +39,7 @@ import {
   type SituacaoMigracao,
 } from '../../../services/banco-dados-painel.util';
 import { BD_CORES, criarTemaGraficos } from './bd-grafico-tema';
-import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 const SITUACAO_LABEL: Record<SituacaoMigracao, string> = {
   'em-dia': 'Em dia',
@@ -72,7 +72,7 @@ export interface MigLinha {
 @Component({
   selector: 'app-bd-migracoes',
   standalone: true,
-  imports: [CampoBuscaComponent, DatePipe, FormsModule, NgApexchartsModule, AgGridAngular],
+  imports: [BARRA_FILTROS, DatePipe, FormsModule, NgApexchartsModule, AgGridAngular],
   templateUrl: './bd-migracoes.component.html',
   styleUrls: ['./bd-abas.scss', './bd-migracoes.component.scss'],
 })
@@ -218,7 +218,6 @@ export class BdMigracoesComponent {
     gtsActionsColumn<MigLinha>(
       {
         rowLabel: (l) => 'do banco ' + l.perfil.nome,
-        mode: 'inline',
         actions: [
           {
             id: 'migrar',
@@ -227,7 +226,6 @@ export class BdMigracoesComponent {
               this.migrandoId() !== null && this.migrandoId() === l.perfil.bancoDadosConexaoId
                 ? 'Migrando...'
                 : 'Migrar',
-            display: 'text',
             variant: 'primary',
             disabled: (l) => !l.perfil.ativo || this.migrandoId() !== null || this.migrandoTodos(),
             run: (l) => this.migrar(l.perfil),
@@ -236,13 +234,11 @@ export class BdMigracoesComponent {
             id: 'pendentes',
             icon: 'list',
             label: (l) => (this.estaExpandido(l.perfil) ? 'Ocultar' : 'Pendentes'),
-            display: 'text',
             disabled: (l) => !l.perfil.pendentes.length,
             run: (l) => this.alternar(l.perfil),
           },
         ],
       },
-      { width: 200, minWidth: 200, maxWidth: 220 },
     ),
   ];
 

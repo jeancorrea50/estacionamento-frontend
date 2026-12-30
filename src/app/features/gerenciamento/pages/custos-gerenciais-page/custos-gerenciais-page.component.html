@@ -32,50 +32,51 @@
 
   @if (aba() === 'visao') {
     <section class="custos-panel">
-      <div class="custos-filters">
-        <label>
-          Mês
-          <select class="input-control" [ngModel]="mesFiltro()" (ngModelChange)="mesFiltro.set($event); carregarDashboard()">
+      <app-barra-filtros (aplicar)="carregarDashboard()">
+        <app-filtro
+          rotulo="Mês e ano"
+          icone="calendar_month"
+          [valor]="(mesFiltro() | rotuloOpcao: mesesOpcoes) + ' de ' + anoFiltro()"
+          [fixo]="true"
+        >
+          <select [ngModel]="mesFiltro()" (ngModelChange)="mesFiltro.set($event)" aria-label="Mês">
             @for (m of mesesOpcoes; track m.value) {
               <option [ngValue]="m.value">{{ m.label }}</option>
             }
           </select>
-        </label>
-        <label>
-          Ano
-          <select class="input-control" [ngModel]="anoFiltro()" (ngModelChange)="anoFiltro.set($event); carregarDashboard()">
+          <select [ngModel]="anoFiltro()" (ngModelChange)="anoFiltro.set($event)" aria-label="Ano">
             @for (a of anosOpcoes(); track a) {
               <option [ngValue]="a">{{ a }}</option>
             }
           </select>
-        </label>
-        <label>
-          Tipo
-          <select
-            class="input-control"
-            [ngModel]="tipoDashFiltro()"
-            (ngModelChange)="tipoDashFiltro.set($event); carregarDashboard()"
-          >
+        </app-filtro>
+        <app-filtro
+          rotulo="Tipo"
+          icone="sell"
+          [valor]="tipoDashFiltro() | rotuloOpcao: tipos"
+          (limpar)="tipoDashFiltro.set(null)"
+        >
+          <select [ngModel]="tipoDashFiltro()" (ngModelChange)="tipoDashFiltro.set($event)" aria-label="Tipo">
             <option [ngValue]="null">Todos</option>
             @for (t of tipos; track t.value) {
               <option [ngValue]="t.value">{{ t.label }}</option>
             }
           </select>
-        </label>
-        <label>
-          Centro
-          <select
-            class="input-control"
-            [ngModel]="centroDashFiltro()"
-            (ngModelChange)="centroDashFiltro.set($event); carregarDashboard()"
-          >
+        </app-filtro>
+        <app-filtro
+          rotulo="Centro de custo"
+          icone="account_tree"
+          [valor]="centroDashFiltro() | rotuloOpcao: centros()"
+          (limpar)="centroDashFiltro.set(null)"
+        >
+          <select [ngModel]="centroDashFiltro()" (ngModelChange)="centroDashFiltro.set($event)" aria-label="Centro de custo">
             <option [ngValue]="null">Todos</option>
             @for (c of centros(); track c.id) {
               <option [ngValue]="c.id">{{ c.nome }}</option>
             }
           </select>
-        </label>
-      </div>
+        </app-filtro>
+      </app-barra-filtros>
 
       @if (loadingDash()) {
         <p class="loading-msg">Carregando dashboard…</p>
@@ -153,56 +154,84 @@
 
   @if (aba() === 'lancamentos') {
     <section class="custos-panel">
-      <div class="custos-filters custos-filters--lista">
-        <label class="custos-filters__search">
-          Busca
-          <input class="input-control" type="text" [ngModel]="termo()" (ngModelChange)="termo.set($event)" (keyup.enter)="onBuscarLista()" placeholder="Descrição…" />
-        </label>
-        <label>
-          Mês
-          <select class="input-control" [ngModel]="mesListaFiltro()" (ngModelChange)="mesListaFiltro.set($event)">
+      <app-barra-filtros (aplicar)="onBuscarLista()">
+        <app-campo-busca barraBusca (buscar)="onBuscarLista()">
+          <input
+            type="search"
+            placeholder="Buscar por descrição"
+            [ngModel]="termo()"
+            (ngModelChange)="termo.set($event)"
+            (keyup.enter)="onBuscarLista()"
+            autocomplete="off"
+            aria-label="Termo de busca"
+          />
+        </app-campo-busca>
+        <app-filtro
+          rotulo="Mês e ano"
+          icone="calendar_month"
+          [valor]="(mesListaFiltro() | rotuloOpcao: mesesOpcoes) + ' de ' + anoListaFiltro()"
+          [fixo]="true"
+        >
+          <select [ngModel]="mesListaFiltro()" (ngModelChange)="mesListaFiltro.set($event)" aria-label="Mês">
             @for (m of mesesOpcoes; track m.value) {
               <option [ngValue]="m.value">{{ m.label }}</option>
             }
           </select>
-        </label>
-        <label>
-          Ano
-          <select class="input-control" [ngModel]="anoListaFiltro()" (ngModelChange)="anoListaFiltro.set($event)">
+          <select [ngModel]="anoListaFiltro()" (ngModelChange)="anoListaFiltro.set($event)" aria-label="Ano">
             @for (a of anosOpcoes(); track a) {
               <option [ngValue]="a">{{ a }}</option>
             }
           </select>
-        </label>
-        <label>
-          Tipo
-          <select class="input-control" [ngModel]="tipoListaFiltro()" (ngModelChange)="tipoListaFiltro.set($event)">
+        </app-filtro>
+        <app-filtro
+          rotulo="Tipo"
+          icone="sell"
+          [valor]="tipoListaFiltro() | rotuloOpcao: tipos"
+          (limpar)="tipoListaFiltro.set(null)"
+        >
+          <select [ngModel]="tipoListaFiltro()" (ngModelChange)="tipoListaFiltro.set($event)" aria-label="Tipo">
             <option [ngValue]="null">Todos</option>
             @for (t of tipos; track t.value) {
               <option [ngValue]="t.value">{{ t.label }}</option>
             }
           </select>
-        </label>
-        <label>
-          Centro
-          <select class="input-control" [ngModel]="centroListaFiltro()" (ngModelChange)="centroListaFiltro.set($event)">
+        </app-filtro>
+        <app-filtro
+          rotulo="Centro de custo"
+          icone="account_tree"
+          [valor]="centroListaFiltro() | rotuloOpcao: centros()"
+          (limpar)="centroListaFiltro.set(null)"
+        >
+          <select [ngModel]="centroListaFiltro()" (ngModelChange)="centroListaFiltro.set($event)" aria-label="Centro de custo">
             <option [ngValue]="null">Todos</option>
             @for (c of centros(); track c.id) {
               <option [ngValue]="c.id">{{ c.nome }}</option>
             }
           </select>
-        </label>
-        <label class="custos-filters__check">
-          <span>Somente inativos</span>
-          <input
-            type="checkbox"
-            [ngModel]="somenteInativos()"
-            (ngModelChange)="onSomenteInativosChange($event)"
-          />
-        </label>
-        <button type="button" class="btn btn-secondary" (click)="onBuscarLista()">Buscar</button>
-        <button type="button" class="btn btn-primary" (click)="abrirNovo()">Novo lançamento</button>
-      </div>
+        </app-filtro>
+        <app-filtro
+          rotulo="Situação"
+          icone="task_alt"
+          [valor]="somenteInativos() ? 'Somente inativos' : ''"
+          (limpar)="somenteInativos.set(false)"
+        >
+          <select [ngModel]="somenteInativos()" (ngModelChange)="somenteInativos.set($event)" aria-label="Situação">
+            <option [ngValue]="false">Ativos</option>
+            <option [ngValue]="true">Somente inativos</option>
+          </select>
+        </app-filtro>
+        <button
+          barraPrincipal
+          type="button"
+          class="barra-filtros__botao barra-filtros__botao--principal"
+          aria-label="Novo lançamento"
+          title="Novo lançamento"
+          (click)="abrirNovo()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          <span class="barra-filtros__texto">Novo lançamento</span>
+        </button>
+      </app-barra-filtros>
 
       @if (loadingLista()) {
         <p class="loading-msg">Carregando…</p>

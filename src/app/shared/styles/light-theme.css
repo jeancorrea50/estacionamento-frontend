@@ -128,8 +128,6 @@ html.theme-light .form-control,
 html.theme-light .dk-input,
 html.theme-light .cfg-search-bar__search-input,
 html.theme-light .cfg-search-bar__select,
-html.theme-light .est-dash-filter__select,
-html.theme-light .est-dash-filter__search,
 html.theme-light select.input-control {
   border-color: var(--input-border, #cbd5e1) !important;
   color: var(--text-primary) !important;
@@ -139,18 +137,14 @@ html.theme-light select.input-control {
 html.theme-light .input-control:hover,
 html.theme-light .form-control:hover,
 html.theme-light .cfg-search-bar__search-input:hover,
-html.theme-light .cfg-search-bar__select:hover,
-html.theme-light .est-dash-filter__select:hover,
-html.theme-light .est-dash-filter__search:hover {
+html.theme-light .cfg-search-bar__select:hover {
   border-color: #94a3b8 !important;
 }
 
 html.theme-light .input-control:focus,
 html.theme-light .form-control:focus,
 html.theme-light .cfg-search-bar__search-input:focus,
-html.theme-light .cfg-search-bar__select:focus,
-html.theme-light .est-dash-filter__select:focus,
-html.theme-light .est-dash-filter__search:focus-within {
+html.theme-light .cfg-search-bar__select:focus {
   border-color: #3b82f6 !important;
 }
 
@@ -160,8 +154,6 @@ html.theme-light .content-card,
 html.theme-light .ui-panel,
 html.theme-light .data-card,
 html.theme-light .filter-card,
-html.theme-light .est-dash-filter,
-html.theme-light .trn-dash-filter,
 html.theme-light .rec-painel-card,
 html.theme-light .mat-mdc-card {
   border-color: var(--border-primary, #dce3ec) !important;

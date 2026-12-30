@@ -65,7 +65,7 @@ import {
   gtsPillColumn,
   injectGtsGridTheme,
 } from '../../../../shared/grid';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 type ModalKind = 'create' | 'edit' | 'delete' | 'view' | null;
 
@@ -75,7 +75,7 @@ const AVISO_SEM_ENDPOINT =
 @Component({
   selector: 'app-acessos-perfis-page',
   standalone: true,
-  imports: [CampoBuscaComponent, CommonModule, FormsModule, MatCheckboxModule, MatExpansionModule, MatTooltipModule, AgGridAngular, CabecalhoPaginaComponent],
+  imports: [BARRA_FILTROS, CommonModule, FormsModule, MatCheckboxModule, MatExpansionModule, MatTooltipModule, AgGridAngular, CabecalhoPaginaComponent],
   templateUrl: './acessos-perfis-page.component.html',
   styleUrls: ['./acessos-perfis-page.component.scss'],
 })
@@ -159,18 +159,16 @@ export class AcessosPerfisPageComponent implements OnInit {
           id: 'ver',
           icon: 'visibility',
           label: 'Visualizar',
-          display: 'text',
           variant: 'primary',
           run: (r) => this.openVisualizar(r),
         },
-        { id: 'editar', icon: 'edit', label: 'Editar', display: 'text', run: (r) => this.openEditar(r) },
-        { id: 'duplicar', icon: 'content_copy', label: 'Duplicar', overflow: true, run: (r) => this.openDuplicar(r) },
+        { id: 'editar', icon: 'edit', label: 'Editar', run: (r) => this.openEditar(r) },
+        { id: 'duplicar', icon: 'content_copy', label: 'Duplicar', run: (r) => this.openDuplicar(r) },
         {
           id: 'excluir',
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           run: (r) => this.openExcluir(r),
         },
       ],

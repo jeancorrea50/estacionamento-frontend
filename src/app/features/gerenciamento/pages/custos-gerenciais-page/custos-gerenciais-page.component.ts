@@ -54,6 +54,7 @@ import {
 import { CustoGerencialApiService } from '../../services/custo-gerencial-api.service';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 type AbaCusto = 'visao' | 'lancamentos' | 'centros';
 
@@ -78,7 +79,7 @@ const OPERACAO_TOM: Record<HistoricoLancamentoCusto['operacao'], GtsPill['tone']
 @Component({
   selector: 'app-custos-gerenciais-page',
   standalone: true,
-  imports: [CampoDataComponent, CommonModule, FormsModule, NgApexchartsModule, CurrencyPipe, AgGridAngular],
+  imports: [BARRA_FILTROS, CampoDataComponent, CommonModule, FormsModule, NgApexchartsModule, CurrencyPipe, AgGridAngular],
   templateUrl: './custos-gerenciais-page.component.html',
   styleUrls: ['./custos-gerenciais-page.component.scss'],
 })
@@ -282,7 +283,6 @@ export class CustosGerenciaisPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           variant: 'primary',
           disabled: (r) => !r.ativo,
           run: (r) => this.abrirEditar(r),
@@ -291,7 +291,6 @@ export class CustosGerenciaisPageComponent implements OnInit {
           id: 'historico',
           icon: 'history',
           label: 'Histórico',
-          display: 'text',
           run: (r) => this.abrirHistorico(r),
         },
         {
@@ -299,7 +298,6 @@ export class CustosGerenciaisPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           disabled: (r) => !r.ativo,
           run: (r) => this.excluir(r),
         },
@@ -340,7 +338,6 @@ export class CustosGerenciaisPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           variant: 'primary',
           disabled: (r) => !r.ativo,
           run: (r) => this.abrirEditarCentro(r),
@@ -350,7 +347,6 @@ export class CustosGerenciaisPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           disabled: (r) => !r.ativo,
           run: (r) => this.excluirCentro(r),
         },
@@ -584,12 +580,6 @@ export class CustosGerenciaisPageComponent implements OnInit {
   }
 
   onBuscarLista(): void {
-    this.numeroPagina.set(1);
-    this.carregarLancamentos();
-  }
-
-  onSomenteInativosChange(checked: boolean): void {
-    this.somenteInativos.set(!!checked);
     this.numeroPagina.set(1);
     this.carregarLancamentos();
   }

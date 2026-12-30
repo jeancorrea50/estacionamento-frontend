@@ -43,29 +43,7 @@
     overflow: visible;
   }
 
-  .operacao-toolbar--compact .operacao-actions,
-  .operacao-toolbar .operacao-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-
-  .operacao-actions__chips {
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .operacao-busca,
-  .operacao-actions__busca {
-    width: 100%;
-    max-width: none;
-    flex-wrap: wrap;
-  }
-
-  .operacao-busca__input,
-  .operacao-toolbar--compact .operacao-busca__input {
+  .operacao-busca__input {
     flex: 1 1 100%;
     width: 100%;
     min-width: 0;
@@ -73,7 +51,7 @@
 }
 
 @media (max-width: 960px) {
-  .operacao-layout {
+  .operacao-layout--resumo {
     grid-template-columns: 1fr;
   }
 
@@ -87,8 +65,7 @@
     order: 1;
   }
 
-  .portaria-acoes,
-  .portaria-cta {
+  .portaria-acoes {
     grid-template-columns: 1fr;
   }
 
@@ -105,39 +82,11 @@
   .page-content {
     padding: 12px 14px;
   }
-
-  .historico-card__header h2 {
-    font-size: 0.9375rem;
-  }
 }
 
 @media (max-width: 640px) {
-  /* Portaria: Entrada e Saída lado a lado, só com ícone e nome. */
-  .portaria-cta {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .portaria-cta__btn {
-    min-height: 44px;
-    padding: 6px 10px;
-  }
-
-  .portaria-cta__sub {
-    display: none;
-  }
-
   /* Movimentações: linhas cheias, em vez de botões soltos à direita. */
   .resumo-chips {
     justify-content: flex-start;
-  }
-
-  .operacao-toolbar--compact .operacao-actions__busca {
-    justify-content: space-between;
-  }
-
-  .operacao-busca__export {
-    flex: 1 1 0;
-    justify-content: center;
   }
 }

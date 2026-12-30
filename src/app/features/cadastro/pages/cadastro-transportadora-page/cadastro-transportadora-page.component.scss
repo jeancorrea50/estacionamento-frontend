@@ -1780,19 +1780,6 @@ html.theme-dark .estacao-tabs .tab.tab--active {
     font-size: 1.25rem;
   }
 
-  .est-dash-filter {
-    gap: 8px;
-  }
-
-  .est-dash-btn--primary {
-    order: 10;
-    flex: 1 1 100%;
-  }
-
-  .trn-dash-btn-buscar {
-    flex: 1 1 calc(50% - 4px);
-  }
-
   .tab-toolbar {
     flex-direction: column;
     align-items: stretch;

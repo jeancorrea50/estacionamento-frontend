@@ -34,89 +34,100 @@
     </div>
   </header>
 
-  <div class="rede__filtros" role="search">
-    <label class="rede__campo rede__campo--largo">
-      <span>Buscar</span>
-      <app-campo-busca>
-        <input
-          type="search"
-          [ngModel]="busca()"
-          (ngModelChange)="atualizarBusca($event)"
-          placeholder="Nome, cidade ou código"
-          autocomplete="off"
-        />
-      </app-campo-busca>
-    </label>
-    <label class="rede__campo">
-      <span>Cidade</span>
-      <app-campo-busca>
-        <input
-          type="search"
-          [ngModel]="cidade()"
-          (ngModelChange)="atualizarCidade($event)"
-          placeholder="Ex.: Cuiabá"
-          autocomplete="off"
-        />
-      </app-campo-busca>
-    </label>
-    <label class="rede__campo">
-      <span>Estado</span>
-      <select [ngModel]="estado()" (ngModelChange)="atualizarEstado($event)">
+  <app-barra-filtros>
+    <app-campo-busca barraBusca>
+      <input
+        type="search"
+        aria-label="Buscar"
+        [ngModel]="busca()"
+        (ngModelChange)="atualizarBusca($event)"
+        placeholder="Buscar por nome, cidade ou código"
+        autocomplete="off"
+      />
+    </app-campo-busca>
+    <app-filtro
+      rotulo="Cidade"
+      icone="location_city"
+      [valor]="cidade()"
+      (limpar)="atualizarCidade('')"
+    >
+      <input type="text" [ngModel]="cidade()" (ngModelChange)="atualizarCidade($event)" placeholder="Ex.: Cuiabá" aria-label="Cidade" />
+    </app-filtro>
+    <app-filtro
+      rotulo="Estado"
+      icone="map"
+      [valor]="estado()"
+      (limpar)="atualizarEstado('')"
+    >
+      <select [ngModel]="estado()" (ngModelChange)="atualizarEstado($event)" aria-label="Estado">
         <option value="">Todos</option>
         @for (item of estados; track item.uf) {
           <option [value]="item.uf">{{ item.uf }} — {{ item.nome }}</option>
         }
       </select>
-    </label>
-    <label class="rede__campo">
-      <span>Raio</span>
-      <select
-        [ngModel]="raioKm() === null ? 'todos' : '' + raioKm()"
-        (ngModelChange)="atualizarRaio($event)"
-        [disabled]="!posicaoUsuario()"
-      >
+    </app-filtro>
+    <app-filtro
+      rotulo="Raio"
+      icone="radar"
+      [valor]="!posicaoUsuario() || raioKm() === 50 ? '' : raioKm() === null ? 'Todos' : raioKm() + ' km'"
+      (limpar)="atualizarRaio('50')"
+    >
+      <select [ngModel]="raioKm() === null ? 'todos' : '' + raioKm()" (ngModelChange)="atualizarRaio($event)" [disabled]="!posicaoUsuario()" aria-label="Raio">
         @for (item of raiosDisponiveis; track item.label) {
           <option [value]="item.valor === null ? 'todos' : item.valor">{{ item.label }}</option>
         }
       </select>
-    </label>
-    <label class="rede__campo">
-      <span>Status</span>
-      <select [ngModel]="status()" (ngModelChange)="atualizarStatus($event)">
+    </app-filtro>
+    <app-filtro
+      rotulo="Status"
+      icone="task_alt"
+      [valor]="status() === 'todos' ? '' : (status() === 'ativo' ? 'Ativos' : 'Inativos')"
+      (limpar)="atualizarStatus('todos')"
+    >
+      <select [ngModel]="status()" (ngModelChange)="atualizarStatus($event)" aria-label="Status">
         <option value="todos">Todos</option>
         <option value="ativo">Ativos</option>
         <option value="inativo">Inativos</option>
       </select>
-    </label>
-    <label class="rede__campo">
-      <span>Segurança</span>
-      <select [ngModel]="seguranca()" (ngModelChange)="atualizarSeguranca($event)">
+    </app-filtro>
+    <app-filtro
+      rotulo="Segurança"
+      icone="shield"
+      [valor]="seguranca() === 'todos' ? '' : (seguranca() === 'sim' ? 'Com segurança' : 'Sem segurança')"
+      (limpar)="atualizarSeguranca('todos')"
+    >
+      <select [ngModel]="seguranca()" (ngModelChange)="atualizarSeguranca($event)" aria-label="Segurança">
         <option value="todos">Todos</option>
         <option value="sim">Com segurança</option>
         <option value="nao">Sem segurança</option>
       </select>
-    </label>
-    <label class="rede__campo">
-      <span>Banheiro</span>
-      <select [ngModel]="banheiro()" (ngModelChange)="atualizarBanheiro($event)">
+    </app-filtro>
+    <app-filtro
+      rotulo="Banheiro"
+      icone="wc"
+      [valor]="banheiro() === 'todos' ? '' : (banheiro() === 'sim' ? 'Com banheiro' : 'Sem banheiro')"
+      (limpar)="atualizarBanheiro('todos')"
+    >
+      <select [ngModel]="banheiro()" (ngModelChange)="atualizarBanheiro($event)" aria-label="Banheiro">
         <option value="todos">Todos</option>
         <option value="sim">Com banheiro</option>
         <option value="nao">Sem banheiro</option>
       </select>
-    </label>
-    <label class="rede__campo">
-      <span>Cobrança avulsa</span>
-      <select [ngModel]="tipoTarifa()" (ngModelChange)="atualizarTipoTarifa($event)">
+    </app-filtro>
+    <app-filtro
+      rotulo="Cobrança avulsa"
+      icone="payments"
+      [valor]="tipoTarifa() === 'todos' ? '' : (tipoTarifa() === 'hora' ? 'Por hora' : tipoTarifa() === 'diaria' ? 'Diária' : 'Sem cobrança')"
+      (limpar)="atualizarTipoTarifa('todos')"
+    >
+      <select [ngModel]="tipoTarifa()" (ngModelChange)="atualizarTipoTarifa($event)" aria-label="Cobrança avulsa">
         <option value="todos">Todas</option>
         <option value="hora">Por hora</option>
         <option value="diaria">Diária</option>
         <option value="sem">Sem cobrança</option>
       </select>
-    </label>
-    @if (temFiltroTexto() || (posicaoUsuario() && raioKm() !== 50)) {
-      <button type="button" class="rede__btn rede__btn--ghost" (click)="limparFiltros()">Limpar filtros</button>
-    }
-  </div>
+    </app-filtro>
+  </app-barra-filtros>
 
   <div class="rede__status-wrap" aria-live="polite">
     @if (avisoGeo()) {

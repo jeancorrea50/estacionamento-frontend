@@ -61,28 +61,6 @@
   font-weight: 600;
 }
 
-.custos-filters--lista .custos-filters__search {
-  flex: 1 1 220px;
-}
-
-.custos-filters__check {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: var(--btn-height, 40px);
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.custos-filters__check input[type='checkbox'] {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--primary, #3d8bff);
-  cursor: pointer;
-}
-
 .custos-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

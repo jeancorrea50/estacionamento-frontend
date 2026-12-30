@@ -22,38 +22,30 @@
       </div>
     </header>
 
-    <form class="cvl-filters" (ngSubmit)="buscar()" novalidate>
-      <label class="cvl-filters__field cvl-filters__field--grow">
-        <span class="cvl-filters__label">Buscar</span>
-        <app-campo-busca>
-          <input
-            class="cvl-filters__input"
-            type="search"
-            name="busca"
-            [(ngModel)]="busca"
-            placeholder="E-mail, responsável, razão social ou CNPJ"
-            autocomplete="off"
-          />
-        </app-campo-busca>
-      </label>
-      <label class="cvl-filters__field">
-        <span class="cvl-filters__label">Status</span>
-        <select class="cvl-filters__input" name="status" [(ngModel)]="statusFiltro">
-          @for (opt of statusOpcoes; track opt.value) {
-            <option [ngValue]="opt.value">{{ opt.label }}</option>
+    <app-barra-filtros (aplicar)="buscar()">
+      <app-campo-busca barraBusca (buscar)="buscar()">
+        <input
+          type="search"
+          placeholder="Buscar por e-mail, responsável ou CNPJ"
+          [(ngModel)]="busca"
+          (keyup.enter)="buscar()"
+          autocomplete="off"
+          aria-label="Termo de busca"
+        />
+      </app-campo-busca>
+      <app-filtro
+        rotulo="Status"
+        icone="task_alt"
+        [valor]="statusFiltro | rotuloOpcao: statusOpcoes"
+        (limpar)="statusFiltro = ''"
+      >
+        <select [(ngModel)]="statusFiltro" aria-label="Status">
+          @for (o of statusOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
           }
         </select>
-      </label>
-      <div class="cvl-filters__actions">
-        <button type="submit" class="cvl-btn cvl-btn--primary" [disabled]="loading()">
-          <span class="material-symbols-outlined" aria-hidden="true">search</span>
-          Buscar
-        </button>
-        <button type="button" class="cvl-btn cvl-btn--ghost" (click)="limparFiltros()" [disabled]="loading()">
-          Limpar
-        </button>
-      </div>
-    </form>
+      </app-filtro>
+    </app-barra-filtros>
 
     @if (loading() && itens().length === 0) {
       <div class="cvl-empty">

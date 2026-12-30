@@ -1,76 +1,101 @@
 @if (cameras().length) {
   <section class="ocr" aria-labelledby="ocrTitulo">
     <header class="ocr__head">
-      <h2 id="ocrTitulo">Câmeras</h2>
-      @if (podeConfigurar) {
-        <a [routerLink]="rotaConfiguracao">
-          <span class="material-symbols-outlined" aria-hidden="true">settings</span>Configurar
-        </a>
-      }
+      <h2 id="ocrTitulo">
+        Câmeras <small>{{ ligadas() }} de {{ cameras().length }} {{ ligadas() === 1 ? 'ligada' : 'ligadas' }}</small>
+      </h2>
+      <div class="ocr__acoes">
+        @if (cameras().length > 1) {
+          <button type="button" class="ocr__todas" (click)="verTodas()">
+            <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>Ver todas
+            @if (cameras().length > naTela().length) {
+              ({{ cameras().length }})
+            }
+          </button>
+        }
+        @if (podeConfigurar) {
+          <a [routerLink]="rotaConfiguracao" aria-label="Configurar câmeras" title="Configurar câmeras">
+            <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+          </a>
+        }
+      </div>
     </header>
 
-    @for (c of cameras(); track c.id) {
-      @let st = estado(c);
-      @let ligada = c.agenteOnline && c.conectada;
-      <article class="ocr-camera">
-        <div class="ocr-camera__video" [attr.data-camera]="c.id">
-          @if (nesteAparelho(c)) {
-            <app-leitor-aparelho [camera]="c" />
-          } @else if (noNavegador(c)) {
-            <p>{{ c.agenteOnline ? 'Lendo em outro aparelho.' : 'Nenhum aparelho está lendo por esta câmera.' }}</p>
-          } @else if (temVideo(c)) {
-            <img
-              #video
-              [src]="c.videoUrl"
-              [alt]="'Vídeo ao vivo: ' + c.descricao"
-              (error)="videoFalhou(c.videoUrl!)"
-            />
-            <span class="ocr-camera__vivo">Ao vivo</span>
-          } @else if (ligada && c.videoUrl) {
-            <p>O vídeo ao vivo abre só no computador da portaria onde a leitura está instalada.</p>
-            <button type="button" class="ocr-camera__acao" (click)="tentarVideo(c.videoUrl)">Tentar de novo</button>
-          } @else {
-            <p>Sem imagem da câmera</p>
-          }
-          @if (!ligada && !nesteAparelho(c)) {
+    <div class="ocr__lista" #lista [class.ocr__lista--varias]="naTela().length > 2" (scroll)="aoRolar(lista)">
+      @for (c of naTela(); track c.id) {
+        @let st = estado(c);
+        @let ligada = c.agenteOnline && c.conectada;
+        <article class="ocr-camera">
+          <div class="ocr-camera__video" [attr.data-camera]="c.id">
+            @if (nesteAparelho(c)) {
+              <app-leitor-aparelho [camera]="c" />
+            } @else if (noNavegador(c)) {
+              <p>{{ c.agenteOnline ? 'Lendo em outro aparelho.' : 'Nenhum aparelho está lendo por esta câmera.' }}</p>
+            } @else if (temVideo(c)) {
+              <img
+                #video
+                [src]="pausada() === c.id ? semImagem : c.videoUrl"
+                [alt]="'Vídeo ao vivo: ' + c.descricao"
+                (error)="videoFalhou(c.videoUrl!)"
+              />
+              <span class="ocr-camera__vivo">Ao vivo</span>
+            } @else if (ligada && c.videoUrl) {
+              <p>O vídeo ao vivo abre só no computador da portaria onde a leitura está instalada.</p>
+              <button type="button" class="ocr-camera__acao" (click)="tentarVideo(c.videoUrl)">Tentar de novo</button>
+            } @else {
+              <p>Sem imagem da câmera</p>
+            }
+            @if (!ligada && !nesteAparelho(c)) {
+              <button
+                type="button"
+                class="ocr-camera__acao"
+                [disabled]="verificandoId() !== null"
+                [attr.aria-label]="'Verificar conexão da câmera ' + c.descricao"
+                (click)="verificarConexao(c)"
+              >
+                {{ verificandoId() === c.id ? 'Verificando...' : 'Verificar conexão' }}
+              </button>
+            }
             <button
               type="button"
-              class="ocr-camera__acao"
-              [disabled]="verificandoId() !== null"
-              [attr.aria-label]="'Verificar conexão da câmera ' + c.descricao"
-              (click)="verificarConexao(c)"
+              class="ocr-camera__ampliar"
+              [attr.aria-label]="'Ampliar a câmera ' + c.descricao"
+              (click)="ampliar(c)"
             >
-              {{ verificandoId() === c.id ? 'Verificando...' : 'Verificar conexão' }}
+              <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
             </button>
+          </div>
+          <div class="ocr-camera__pe">
+            <span class="ocr-camera__nome">
+              <strong>{{ c.descricao }}</strong>
+              <span>{{ sentido(c.sentido) }}</span>
+            </span>
+            <span class="cfg-selo" [class]="'cfg-selo--' + st.tom" [title]="st.detalhe">{{ st.texto }}</span>
+          </div>
+          @if (andamento()[c.id]; as a) {
+            <p class="ocr-camera__andamento" role="status"><app-placa [valor]="a.placa" /> {{ a.texto }}</p>
           }
-          <button
-            type="button"
-            class="ocr-camera__ampliar"
-            [attr.aria-label]="'Ampliar a câmera ' + c.descricao"
-            (click)="ampliar(c)"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>
-          </button>
-        </div>
-        <div class="ocr-camera__pe">
-          <span class="ocr-camera__nome">
-            <strong>{{ c.descricao }}</strong>
-            <span>{{ sentido(c.sentido) }}</span>
-          </span>
-          <span class="cfg-selo" [class]="'cfg-selo--' + st.tom" [title]="st.detalhe">{{ st.texto }}</span>
-        </div>
+        </article>
+      }
+    </div>
+
+    @if (naTela().length > 1) {
+      <div class="ocr__passos" [class.ocr__passos--varias]="naTela().length > 2">
+        <button type="button" aria-label="Câmera anterior" [disabled]="visivel() === 0" (click)="mover(lista, -1)">
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+        </button>
+        @for (c of naTela(); track c.id; let i = $index) {
+          <span class="ocr__ponto" [class.ocr__ponto--atual]="i === visivel()" aria-hidden="true"></span>
+        }
         <button
           type="button"
-          class="ocr-camera__fotos"
-          [attr.aria-label]="'Histórico de fotos da câmera ' + c.descricao"
-          (click)="verRegistros(c.id)"
+          aria-label="Próxima câmera"
+          [disabled]="visivel() === naTela().length - 1"
+          (click)="mover(lista, 1)"
         >
-          <span class="material-symbols-outlined" aria-hidden="true">photo_library</span>Histórico de fotos
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
         </button>
-        @if (andamento()[c.id]; as a) {
-          <p class="ocr-camera__andamento" role="status"><app-placa [valor]="a.placa" /> {{ a.texto }}</p>
-        }
-      </article>
+      </div>
     }
   </section>
 }

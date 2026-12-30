@@ -125,12 +125,21 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     fixture.detectChanges();
   }
 
-  /** O AG Grid monta as células de forma assíncrona. */
-  async function aguardarGrade(): Promise<void> {
-    for (let i = 0; i < 20 && !el().querySelector('app-gts-grid-actions button'); i++) {
+  /** Abre o ⋮ da linha do estacionamento e devolve o item do menu. O AG Grid monta as células de forma assíncrona. */
+  async function itemDoMenu(texto: string): Promise<HTMLButtonElement> {
+    const menus = () => el().querySelectorAll<HTMLButtonElement>('app-gts-grid-actions button');
+    // Uma linha na grade de conexões e outra na de estacionamentos (a do modal, por último).
+    for (let i = 0; i < 40 && menus().length < 2; i++) {
       await new Promise((r) => setTimeout(r, 25));
       fixture.detectChanges();
     }
+    Array.from(menus()).at(-1)!.click();
+    fixture.detectChanges();
+    const item = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('button[mat-menu-item]'),
+    ).find((b) => b.textContent?.includes(texto));
+    if (!item) throw new Error(`ação "${texto}" não encontrada no menu`);
+    return item;
   }
 
   it('configura as grades AG Grid (colunas, ações fixas à direita, paginação)', () => {
@@ -191,9 +200,8 @@ describe('BancoDadosPageComponent — Excluir tudo (estacionamento)', () => {
     expect(component.conexaoEstacs()?.id).toBe(7);
   });
 
-  it('renderiza "Excluir tudo" na linha e só habilita a confirmação com a descrição digitada', async () => {
-    await aguardarGrade();
-    botao('Excluir tudo').click();
+  it('tem "Excluir tudo" no menu da linha e só habilita a confirmação com a descrição digitada', async () => {
+    (await itemDoMenu('Excluir tudo')).click();
     fixture.detectChanges();
 
     const confirmar = botao('Excluir tudo definitivamente');

@@ -455,10 +455,6 @@
   flex: 0 1 auto;
 }
 
-.rec-filter-bar--table {
-  justify-content: flex-end;
-}
-
 .rec-toolbar .rec-filter-bar {
   justify-content: flex-end;
   margin-left: auto;
@@ -524,110 +520,6 @@
     font-size: var(--icon-size-sm, 18px);
     line-height: 1;
   }
-}
-
-/* ── Dropdown de filtros customizado ───────────────────────────────── */
-.rec-filtros-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  left: auto;
-  z-index: 1000;
-  width: 336px;
-  padding: 14px 14px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  box-sizing: border-box;
-
-  background: color-mix(in srgb, var(--card-bg, #ffffff) 86%, #0f172a 14%);
-  border: 1px solid color-mix(in srgb, var(--border-subtle) 72%, #4d7cfe 28%);
-  border-radius: 12px;
-  box-shadow:
-    0 10px 28px rgba(2, 8, 23, 0.28),
-    0 2px 8px rgba(2, 8, 23, 0.18);
-}
-
-/* Força campos dark dentro do dropdown */
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined:not(.mdc-text-field--disabled) .mdc-notched-outline__leading,
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined:not(.mdc-text-field--disabled) .mdc-notched-outline__notch,
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined:not(.mdc-text-field--disabled) .mdc-notched-outline__trailing {
-  border-color: transparent !important;
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined:not(.mdc-text-field--disabled):hover .mdc-notched-outline__leading,
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined:not(.mdc-text-field--disabled):hover .mdc-notched-outline__notch,
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined:not(.mdc-text-field--disabled):hover .mdc-notched-outline__trailing {
-  border-color: transparent !important;
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined.mdc-text-field--focused .mdc-notched-outline__leading,
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined.mdc-text-field--focused .mdc-notched-outline__notch,
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined.mdc-text-field--focused .mdc-notched-outline__trailing {
-  border-color: transparent !important;
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field__input,
-:host ::ng-deep .rec-filtros-dropdown .mat-mdc-select-value-text {
-  color: var(--text) !important;
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mdc-floating-label {
-  color: color-mix(in srgb, var(--muted, #8ea0b8) 86%, #ffffff 14%) !important;
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mat-mdc-select-arrow {
-  color: color-mix(in srgb, var(--muted, #8ea0b8) 90%, #ffffff 10%) !important;
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mat-mdc-form-field .material-symbols-outlined {
-  color: color-mix(in srgb, var(--muted, #8ea0b8) 90%, #ffffff 10%) !important;
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined {
-  background: color-mix(in srgb, var(--surface-2, #0f172a) 76%, transparent) !important;
-  border-radius: 10px !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
-  transition: background 0.15s ease, box-shadow 0.15s ease;
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined:hover {
-  background: color-mix(in srgb, var(--surface-2, #0f172a) 70%, transparent) !important;
-  box-shadow: inset 0 0 0 1px rgba(77, 124, 254, 0.22);
-}
-
-:host ::ng-deep .rec-filtros-dropdown .mdc-text-field--outlined.mdc-text-field--focused {
-  background: color-mix(in srgb, var(--surface-2, #0f172a) 66%, transparent) !important;
-  box-shadow:
-    inset 0 0 0 1px rgba(77, 124, 254, 0.42),
-    0 0 0 2px rgba(77, 124, 254, 0.12);
-}
-
-/* Título do painel de filtros */
-.rec-filtros-panel__titulo {
-  margin: 0 0 2px;
-  padding: 0 2px 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 78%, transparent);
-  font-size: var(--font-caption, 12px);
-  font-weight: var(--font-weight-section, 600);
-  letter-spacing: 0.01em;
-  text-transform: none;
-  color: var(--muted);
-  line-height: 1.2;
-}
-
-/* Campo de filtro */
-.rec-filters__field {
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-}
-
-/* Dark mode override para o dropdown */
-html.theme-dark .rec-filtros-dropdown {
-  background: var(--fat-card-bg);
-  border-color: var(--fat-card-border);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 /* ── Ações rápidas ─────────────────────────────────────────────────── */
@@ -839,15 +731,15 @@ html.theme-light .fat-quick-chip--active .fat-quick-chip__count {
 
 .rec-kpi-card__content.mat-mdc-card-content {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px !important;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px !important;
 }
 
 .rec-kpi-card__ico-wrap {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1370,12 +1262,6 @@ html.theme-dark .rec-page-nav-btn .material-symbols-outlined {
     margin-left: 0;
     justify-content: flex-start;
     width: 100%;
-  }
-
-  .rec-filtros-dropdown {
-    right: auto;
-    left: 0;
-    width: min(100%, 320px);
   }
 
   .rec-status-tabs__tab {

@@ -82,7 +82,7 @@ import {
   aplicarTransferenciaSaldo,
   type SlotTransferenciaResultado,
 } from './transferencia-saldo.util';
-import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 type FiltroStatus = StatusRegra | 'todas';
 type ModalidadeVisao = 'estacionamento' | 'limpeza';
@@ -136,7 +136,7 @@ export class DestinacaoPaginatorIntl extends MatPaginatorIntl {
 @Component({
   selector: 'app-destinacao-painel',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     FormsModule,
     DatePipe,
     MatMenuModule,
@@ -509,7 +509,6 @@ export class DestinacaoPainelComponent implements OnInit {
                 id: 'alterar',
                 icon: 'edit',
                 label: 'Alterar',
-                display: 'text',
                 variant: 'primary',
                 run: () => this.editar(d),
               },
@@ -517,7 +516,6 @@ export class DestinacaoPainelComponent implements OnInit {
                 id: 'pausar',
                 icon: 'pause',
                 label: (l) => (l.item?.status === 'ativa' ? 'Pausar horário' : 'Reativar horário'),
-                overflow: true,
                 // Período encerrado não pausa/reativa (mesma regra do menu anterior).
                 hidden: () => d.status === 'encerrada',
                 run: (l) => {
@@ -529,7 +527,6 @@ export class DestinacaoPainelComponent implements OnInit {
                 icon: 'delete',
                 label: 'Excluir horário',
                 variant: 'danger',
-                overflow: true,
                 run: (l) => {
                   if (l.item) void this.excluir(d, l.item);
                 },

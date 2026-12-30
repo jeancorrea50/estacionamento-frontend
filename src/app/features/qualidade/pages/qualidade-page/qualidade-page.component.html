@@ -115,74 +115,82 @@
       }
     </section>
 
-    <section class="qa-filtros" aria-label="Filtros">
-      <app-campo-busca class="qa-filtros__busca">
+    <app-barra-filtros>
+      <app-campo-busca barraBusca>
         <input
-          class="input-control qa-filtros__busca"
           type="search"
           aria-label="Buscar por ID ou título"
-          placeholder="Buscar ID ou título…"
+          placeholder="Buscar por ID ou título"
           [ngModel]="filtroTexto()"
           (ngModelChange)="filtroTexto.set($event)"
         />
       </app-campo-busca>
-      <select
-        class="input-control"
-        aria-label="Módulo"
-        [ngModel]="filtroModulo()"
-        (ngModelChange)="filtroModulo.set($event)"
+      <app-filtro
+        rotulo="Módulo"
+        icone="view_module"
+        [valor]="filtroModulo() | rotuloOpcao: snap.modulos"
+        (limpar)="filtroModulo.set('')"
       >
-        <option value="">Módulo</option>
-        @for (m of snap.modulos; track m.id) {
-          <option [value]="m.id">{{ m.titulo }}</option>
-        }
-      </select>
-      <select
-        class="input-control"
-        aria-label="Camada"
-        [ngModel]="filtroCamada()"
-        (ngModelChange)="filtroCamada.set($event)"
+        <select [ngModel]="filtroModulo()" (ngModelChange)="filtroModulo.set($event)" aria-label="Módulo">
+          <option value="">Todos</option>
+          @for (o of snap.modulos; track o.id) {
+            <option [value]="o.id">{{ o.titulo }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Camada"
+        icone="layers"
+        [valor]="filtroCamada() | rotuloOpcao: camadaOpcoes"
+        (limpar)="filtroCamada.set('')"
       >
-        <option value="">Camada</option>
-        @for (o of camadaOpcoes; track o.value) {
-          <option [value]="o.value">{{ o.label }}</option>
-        }
-      </select>
-      <select
-        class="input-control"
-        aria-label="Severidade"
-        [ngModel]="filtroSeveridade()"
-        (ngModelChange)="filtroSeveridade.set($event)"
+        <select [ngModel]="filtroCamada()" (ngModelChange)="filtroCamada.set($event)" aria-label="Camada">
+          <option value="">Todos</option>
+          @for (o of camadaOpcoes; track o.value) {
+            <option [value]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Severidade"
+        icone="priority_high"
+        [valor]="filtroSeveridade() | rotuloOpcao: severidadeOpcoes"
+        (limpar)="filtroSeveridade.set('')"
       >
-        <option value="">Severidade</option>
-        @for (o of severidadeOpcoes; track o.value) {
-          <option [value]="o.value">{{ o.label }}</option>
-        }
-      </select>
-      <select
-        class="input-control"
-        aria-label="Status"
-        [ngModel]="filtroStatus()"
-        (ngModelChange)="filtroStatus.set($event)"
+        <select [ngModel]="filtroSeveridade()" (ngModelChange)="filtroSeveridade.set($event)" aria-label="Severidade">
+          <option value="">Todos</option>
+          @for (o of severidadeOpcoes; track o.value) {
+            <option [value]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Status"
+        icone="task_alt"
+        [valor]="filtroStatus() | rotuloOpcao: statusOpcoes"
+        (limpar)="filtroStatus.set('')"
       >
-        <option value="">Status</option>
-        @for (o of statusOpcoes; track o.value) {
-          <option [value]="o.value">{{ o.label }}</option>
-        }
-      </select>
-      <select
-        class="input-control"
-        aria-label="Tipo cobertura"
-        [ngModel]="filtroTipo()"
-        (ngModelChange)="filtroTipo.set($event)"
+        <select [ngModel]="filtroStatus()" (ngModelChange)="filtroStatus.set($event)" aria-label="Status">
+          <option value="">Todos</option>
+          @for (o of statusOpcoes; track o.value) {
+            <option [value]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Tipo de cobertura"
+        icone="checklist"
+        [valor]="filtroTipo() | rotuloOpcao: tipoOpcoes"
+        (limpar)="filtroTipo.set('')"
       >
-        <option value="">Tipo cobertura</option>
-        @for (o of tipoOpcoes; track o.value) {
-          <option [value]="o.value">{{ o.label }}</option>
-        }
-      </select>
-      <button type="button" class="btn btn-secondary" (click)="limparFiltros()">Limpar</button>
-    </section>
+        <select [ngModel]="filtroTipo()" (ngModelChange)="filtroTipo.set($event)" aria-label="Tipo de cobertura">
+          <option value="">Todos</option>
+          @for (o of tipoOpcoes; track o.value) {
+            <option [value]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+    </app-barra-filtros>
 
     <div class="qa-layout">
       <aside class="qa-tree" aria-label="Árvore de casos">

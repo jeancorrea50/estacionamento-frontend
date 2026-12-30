@@ -27,14 +27,14 @@ import {
   gtsServerPagedGridOptions,
   injectGtsGridTheme,
 } from '../../../../shared/grid';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 type StepKey = 1 | 2 | 3 | 4;
 
 @Component({
   selector: 'app-convites-transportadora-page',
   standalone: true,
-  imports: [CampoBuscaComponent, CommonModule, DatePipe, FormsModule, MatSnackBarModule, RouterLink, AgGridAngular],
+  imports: [BARRA_FILTROS, CommonModule, DatePipe, FormsModule, MatSnackBarModule, RouterLink, AgGridAngular],
   templateUrl: './convites-transportadora-page.component.html',
   styleUrls: ['./convites-transportadora-page.component.scss'],
 })
@@ -121,7 +121,6 @@ export class ConvitesTransportadoraPageComponent implements OnInit {
           id: 'ver',
           icon: 'visibility',
           label: 'Ver progresso',
-          display: 'text',
           variant: 'primary',
           run: (c) => this.abrirDetalhe(c),
         },

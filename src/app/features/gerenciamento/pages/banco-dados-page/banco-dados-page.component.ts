@@ -24,7 +24,6 @@ import {
 } from 'ag-grid-community';
 import {
   GTS_GRID_DEFAULT_COL_DEF,
-  gtsAcoesResponsivas,
   gtsActionsColumn,
   gtsDash,
   gtsEscapeHtml,
@@ -76,7 +75,7 @@ import { BdAtividadeComponent } from './abas/bd-atividade.component';
 import { BdBackupsComponent } from './abas/bd-backups.component';
 import { BdMigracoesComponent } from './abas/bd-migracoes.component';
 import { BdVisaoGeralComponent } from './abas/bd-visao-geral.component';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 /** Situação do estacionamento no banco do tenant (coluna "No tenant"). */
 export type TenantEstado = 'carregando' | 'ok' | 'ausente' | 'inacessivel' | 'erro';
@@ -113,7 +112,7 @@ const ABAS: ReadonlyArray<{ id: AbaBancoDados; rotulo: string }> = [
 @Component({
   selector: 'app-banco-dados-page',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
@@ -259,7 +258,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
             id: 'editar',
             icon: 'edit',
             label: 'Editar',
-            display: 'text',
             variant: 'primary',
             run: (r) => this.openEditar(r),
           },
@@ -267,14 +265,12 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
             id: 'estacionamentos',
             icon: 'local_parking',
             label: 'Estacionamentos',
-            display: 'text',
             run: (r) => this.openEstacionamentos(r),
           },
           {
             id: 'migrations',
             icon: 'history',
             label: 'Migrations',
-            overflow: true,
             run: (r) => this.openMigrations(r),
           },
           {
@@ -286,7 +282,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
                 : r.tipoBanco === 1
                   ? 'Migrar'
                   : 'Migrar (somente SQL Server)',
-            overflow: true,
             disabled: (r) => r.tipoBanco !== 1 || this.migrandoId() === r.id,
             run: (r) => this.migrarConexao(r),
           },
@@ -294,7 +289,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
             id: 'transferir',
             icon: 'swap_horiz',
             label: (r) => (r.tipoBanco === 1 ? 'Transferir' : 'Transferir (somente SQL Server)'),
-            overflow: true,
             disabled: (r) => r.tipoBanco !== 1,
             run: (r) => this.openTransferir(r),
           },
@@ -303,7 +297,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
             icon: 'cleaning_services',
             label: (r) => (this.limpandoId() === r.id ? 'Limpando...' : 'Limpar dados'),
             variant: 'danger',
-            overflow: true,
             // Regra existente: limpeza só para SQL Server.
             hidden: (r) => r.tipoBanco !== 1,
             disabled: (r) => this.limpandoId() === r.id,
@@ -314,7 +307,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
             icon: 'delete_forever',
             label: (r) => (this.excluindoId() === r.id ? 'Excluindo...' : 'Excluir'),
             variant: 'danger',
-            overflow: true,
             // Regra existente: exclusão só em Desenvolvimento/Homologação.
             hidden: (r) => !this.podeExcluirBanco(r),
             disabled: (r) => this.excluindoId() === r.id,
@@ -412,13 +404,11 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
     ),
     gtsActionsColumn<BancoDadosConexaoEstacionamento>({
       rowLabel: (r) => 'do estacionamento ' + (r.descricao || r.estacionamentoId),
-      mode: 'inline',
       actions: [
         {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           variant: 'primary',
           disabled: () => this.estacsOcupado(),
           run: (r) => this.openEditarVinculo(r),
@@ -441,7 +431,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
           icon: 'delete_forever',
           label: (r) =>
             this.excluindoTudoId() === r.estacionamentoId ? 'Excluindo...' : 'Excluir tudo',
-          display: 'text',
           variant: 'danger',
           disabled: () => this.estacsOcupado(),
           run: (r) => this.abrirExcluirTudo(r),
@@ -541,7 +530,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
 
   /** Esconde colunas secundárias quando a própria grade fica estreita (evita rolagem horizontal). */
   onConexoesGridSizeChanged(e: GridSizeChangedEvent<BancoDadosConexao>): void {
-    gtsAcoesResponsivas(e);
     const w = e.clientWidth;
     const ocultas = new Set<string>([
       ...(w >= 980 ? [] : ['criadoPor', 'alteradoPor']),

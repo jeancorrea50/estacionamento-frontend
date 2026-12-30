@@ -87,7 +87,7 @@ import {
 } from '../../../../shared/ui/periodo-data-picker/periodo-data-picker.component';
 import { EntradaSaidaService } from '../../../movimentos/entrada-saida/entrada-saida.service';
 import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 /** Limite da API de disponibilidade por período. */
 const MAX_DIAS_PERIODO = 62;
@@ -135,7 +135,7 @@ const horaAtualHHmm = (): string => new Date().toTimeString().slice(0, 5);
 @Component({
   selector: 'app-agendamentos-page',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatDialogModule,
@@ -251,14 +251,10 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   readonly erroTimeline = signal<string | null>(null);
 
   // ─── UI do painel ───────────────────────────────────────────────────
-  /** Celular: filtros secundários recolhidos atrás do botão "Filtros". */
-  readonly filtrosAbertos = signal(false);
   readonly soComMovimento = signal(false);
   /** 'HH:mm' atual — marca o horário "agora" quando o dia exibido é hoje. */
   readonly horaAtual = signal(horaAtualHHmm());
   private relogio?: ReturnType<typeof setInterval>;
-  /** Transportadora do filtro (signal espelho para o contador de filtros ativos). */
-  private readonly transportadoraFiltrada = signal(false);
 
   readonly dataSelecionadaLabel = computed(() => {
     const inicio = formatIsoDateBr(this.dataSelecionadaIso());
@@ -278,10 +274,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     });
     return txt.charAt(0).toUpperCase() + txt.slice(1);
   });
-  /** Filtros escondidos no celular que estão ativos (badge do botão "Filtros"). */
-  readonly filtrosAtivos = computed(
-    () => Number(this.transportadoraFiltrada() && this.podeOperarPatio) + Number(!this.ehHoje())
-  );
 
   readonly kpiCapacidade = computed(() => this.totaisDia().capacidade);
   /** Chegaram no período consultado e continuam no pátio. */
@@ -521,7 +513,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
           id: 'entrada',
           icon: 'login',
           label: 'Entrada',
-          display: 'text',
           variant: 'primary',
           hidden: () => !this.podeConfirmarEntrada,
           disabled: (r) => !this.podeConfirmarItem(r),
@@ -531,7 +522,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
           id: 'recibo',
           icon: 'receipt_long',
           label: 'Recibo',
-          display: 'text',
           hidden: () => !this.canVisualizar,
           disabled: (r) => this.gerandoReciboId() === r.id,
           run: (r) => this.emitirRecibo(r),
@@ -541,7 +531,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
           icon: 'cancel',
           label: 'Cancelar agendamento',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.podeCancelar,
           disabled: (r) => !this.podeCancelarItem(r),
           run: (r) => this.cancelar(r),
@@ -612,7 +601,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
 
   onFiltroTransportadoraId(id: number | null): void {
     this.filtroTransportadoraId = id && id > 0 ? id : null;
-    this.transportadoraFiltrada.set(this.filtroTransportadoraId != null);
   }
 
   /** Setas: um dia ou, com vários dias, o período inteiro para trás/frente. */
@@ -645,12 +633,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
     this.numeroPagina.set(1);
     this.carregar();
     this.carregarKpisDestinacao();
-  }
-
-  /** Buscar a partir da barra (no celular também recolhe os filtros). */
-  buscarPelaBarra(): void {
-    this.filtrosAbertos.set(false);
-    this.onBuscar();
   }
 
   onFiltroTransportadoraNome(nome: string): void {

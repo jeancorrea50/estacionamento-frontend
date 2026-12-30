@@ -27,12 +27,12 @@ import {
   gtsServerPagedGridOptions,
   injectGtsGridTheme,
 } from '../../../../shared/grid';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-cadastro-responsavel-faturamento-page',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatDialogModule,
@@ -104,7 +104,6 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           variant: 'primary',
           hidden: () => !this.canAlterar,
           run: (r) => this.editar(r),
@@ -114,7 +113,6 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.canExcluir,
           run: (r) => this.excluir(r),
         },

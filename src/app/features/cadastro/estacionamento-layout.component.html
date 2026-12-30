@@ -38,31 +38,25 @@
       <h1 id="est-dash-title" class="est-dash-hero__title">Cadastro Estacionamento</h1>
       <p class="est-dash-hero__subtitle">Cadastre e gerencie os dados do estacionamento.</p>
     </div>
+    @if (podeGravar) {
+      <a
+        routerLink="/app/cadastro/estacionamento/novo"
+        class="barra-filtros__botao barra-filtros__botao--principal barra-filtros__novo-celular"
+        aria-label="Novo"
+        title="Novo"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+      </a>
+    }
   </header>
 }
 
 <div class="page-content" [class.trn-page-content--dashboard]="!showStepper()" [class.page-content--dashboard]="!showStepper()">
   @if (!showStepper()) {
-    <section class="est-dash-filter est-dash-filter--estacionamento" aria-label="Filtros da listagem">
-      <div class="est-dash-filter__select-wrap">
-        <select
-          class="est-dash-filter__select input-control trn-dash-filter__select"
-          [ngModel]="toolbar.searchField()"
-          (ngModelChange)="setSearchField($event)"
-          aria-label="Tipo de busca"
-        >
-          <option value="geral">Busca geral</option>
-          <option value="cnpj">CNPJ</option>
-          <option value="nomeRazaoSocial">Nome / Razão social</option>
-          <option value="descricao">Nome fantasia</option>
-          <option value="email">E-mail</option>
-          <option value="id">ID</option>
-        </select>
-      </div>
-      <app-campo-busca class="est-dash-filter__search">
+    <app-barra-filtros (aplicar)="onBuscar()">
+      <app-campo-busca barraBusca (buscar)="onBuscar()">
         <input
-          type="text"
-          class="est-dash-filter__search-input"
+          type="search"
           [placeholder]="searchPlaceholder()"
           [ngModel]="toolbar.searchTerm()"
           (ngModelChange)="toolbar.setSearchTerm($event)"
@@ -71,17 +65,35 @@
           aria-label="Termo de busca"
         />
       </app-campo-busca>
-      <button type="button" class="est-dash-btn est-dash-btn--neutral trn-dash-btn-buscar" (click)="onBuscar()">
-        <span class="material-symbols-outlined" aria-hidden="true">search</span>
-        Buscar
-      </button>
+      <app-filtro
+        rotulo="Buscar em"
+        icone="manage_search"
+        [valor]="toolbar.searchField() === 'geral' ? '' : (toolbar.searchField() | rotuloOpcao: camposBusca)"
+        (limpar)="setSearchField('geral')"
+      >
+        <select
+          [ngModel]="toolbar.searchField()"
+          (ngModelChange)="setSearchField($event)"
+          aria-label="Buscar em"
+        >
+          @for (c of camposBusca; track c.id) {
+            <option [value]="c.id">{{ c.label }}</option>
+          }
+        </select>
+      </app-filtro>
       @if (podeGravar) {
-        <a class="est-dash-btn est-dash-btn--primary" routerLink="/app/cadastro/estacionamento/novo">
+        <a
+          barraPrincipal
+          routerLink="/app/cadastro/estacionamento/novo"
+          class="barra-filtros__botao barra-filtros__botao--principal barra-filtros__so-pc"
+          aria-label="Novo"
+          title="Novo"
+        >
           <span class="material-symbols-outlined" aria-hidden="true">add</span>
-          Novo
+          <span class="barra-filtros__texto">Novo</span>
         </a>
       }
-    </section>
+    </app-barra-filtros>
   }
 
   <section class="data-card">

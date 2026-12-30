@@ -380,7 +380,7 @@ export const ECOSSISTEMA_NOS: EcossistemaNo[] = [
     resultados: ['Visão operacional', 'Alertas de portaria'],
     regras: ['Escopo por EmpresaId/CodExportacao', 'Hub worker movimento/entradasaida'],
     evidencia: 'identificado',
-    evidenciaDetalhe: 'MovimentosPage (operação) + SignalrDashboardService + PortariaAlertasStore.',
+    evidenciaDetalhe: 'MovimentosPage (operação) + SignalrDashboardService.',
     pendencias: ['Estabilidade do hub worker (WS) depende do ambiente.'],
     childrenIds: ['est-cameras'],
     x: X.right,

@@ -43,11 +43,12 @@ import {
 } from './movimentacao-relatorio-pdf.helpers';
 import { RELATORIO_BOOL_OPCOES, RELATORIO_MOV_STATUS_OPCOES } from './movimentacao-relatorio.types';
 import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-movimentacao-relatorio',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatSnackBarModule, AgGridAngular, PeriodoDataPickerComponent],
+  imports: [BARRA_FILTROS, CommonModule, FormsModule, MatSnackBarModule, AgGridAngular, PeriodoDataPickerComponent],
   templateUrl: './movimentacao-relatorio.component.html',
   styleUrls: ['./movimentacao-relatorio.component.scss'],
 })

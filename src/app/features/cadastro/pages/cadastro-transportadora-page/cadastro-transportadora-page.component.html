@@ -32,23 +32,23 @@
           <h1 id="trn-dash-title" class="est-dash-hero__title">Cadastro Transportadora</h1>
           <p class="est-dash-hero__subtitle">Gerencie as transportadoras que utilizam o estacionamento.</p>
         </div>
+        @if (!somentePropriaTransportadora && canGravar) {
+          <button
+            type="button"
+            class="barra-filtros__botao barra-filtros__botao--principal barra-filtros__novo-celular"
+            aria-label="Novo"
+            title="Novo"
+            (click)="novoTransportadora()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          </button>
+        }
       </header>
 
-      <section class="est-dash-filter trn-dash-filter" aria-label="Filtros da listagem">
-        <div class="est-dash-filter__select-wrap">
-          <select class="est-dash-filter__select input-control trn-dash-filter__select" [(ngModel)]="campoBusca" aria-label="Tipo de busca">
-            <option value="geral">Busca geral</option>
-            <option value="cnpj">CNPJ</option>
-            <option value="razaoSocial">Razão social</option>
-            <option value="nomeFantasia">Nome fantasia</option>
-            <option value="email">E-mail</option>
-            <option value="id">ID</option>
-          </select>
-        </div>
-        <app-campo-busca class="est-dash-filter__search">
+      <app-barra-filtros (aplicar)="onBuscar()">
+        <app-campo-busca barraBusca (buscar)="onBuscar()">
           <input
-            type="text"
-            class="est-dash-filter__search-input"
+            type="search"
             [placeholder]="searchPlaceholder"
             [(ngModel)]="termoBusca"
             (keyup.enter)="onBuscar()"
@@ -56,59 +56,39 @@
             aria-label="Termo de busca"
           />
         </app-campo-busca>
-        <button
-          type="button"
-          class="est-dash-btn est-dash-btn--neutral trn-dash-btn-buscar"
-          (click)="onBuscar()"
-          aria-label="Buscar transportadoras"
+        <app-filtro
+          rotulo="Buscar em"
+          icone="manage_search"
+          [valor]="campoBusca === 'geral' ? '' : (campoBusca | rotuloOpcao: camposBusca)"
+          (limpar)="campoBusca = 'geral'"
         >
-          <span class="material-symbols-outlined" aria-hidden="true">search</span>
-          <span class="est-dash-btn__text">Buscar</span>
-        </button>
+          <select [(ngModel)]="campoBusca" aria-label="Buscar em">
+            @for (c of camposBusca; track c.id) {
+              <option [value]="c.id">{{ c.label }}</option>
+            }
+          </select>
+        </app-filtro>
         @if (canGravar) {
-          <button
-            type="button"
-            class="est-dash-btn est-dash-btn--neutral est-dash-btn--compact-sm"
-            (click)="downloadModeloTransportadora()"
-            [disabled]="baixandoModelo"
-            [attr.aria-label]="baixandoModelo ? 'Baixando modelo' : 'Download modelo'"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">download</span>
-            <span class="est-dash-btn__text">{{ baixandoModelo ? 'Baixando…' : 'Download modelo' }}</span>
-          </button>
-          <button
-            type="button"
-            class="est-dash-btn est-dash-btn--neutral est-dash-btn--compact-sm"
-            (click)="abrirImportarDados()"
-            aria-label="Importar dados"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
-            <span class="est-dash-btn__text">Importar dados</span>
-          </button>
+          <app-barra-acao rotulo="Baixar modelo" icone="download" [desabilitada]="baixandoModelo" (acionar)="downloadModeloTransportadora()" />
+          <app-barra-acao rotulo="Importar dados" icone="upload_file" (acionar)="abrirImportarDados()" />
         }
         @if (!somentePropriaTransportadora) {
-          <button
-            type="button"
-            class="est-dash-btn est-dash-btn--neutral est-dash-btn--compact-sm"
-            (click)="abrirModalConvite()"
-            aria-label="Convidar transportadora"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">mail</span>
-            <span class="est-dash-btn__text">Convidar</span>
-          </button>
+          <app-barra-acao rotulo="Convidar transportadora" icone="mail" (acionar)="abrirModalConvite()" />
         }
         @if (!somentePropriaTransportadora && canGravar) {
           <button
+            barraPrincipal
             type="button"
-            class="est-dash-btn est-dash-btn--primary"
+            class="barra-filtros__botao barra-filtros__botao--principal barra-filtros__so-pc"
+            aria-label="Novo"
+            title="Novo"
             (click)="novoTransportadora()"
-            aria-label="Nova transportadora"
           >
             <span class="material-symbols-outlined" aria-hidden="true">add</span>
-            <span class="est-dash-btn__text">Novo</span>
+            <span class="barra-filtros__texto">Novo</span>
           </button>
         }
-      </section>
+      </app-barra-filtros>
     }
 
     @switch (activeTab) {
@@ -228,7 +208,7 @@
           @if (!jaBuscou && !loadingList && !erroList) {
             <div class="empty-state empty-state--compact trn-before-search">
               <span class="material-symbols-outlined" aria-hidden="true">manage_search</span>
-              <p class="empty-msg">Clique em <strong>Buscar</strong> para carregar as transportadoras.</p>
+              <p class="empty-msg">Pressione <strong>Enter</strong> na busca, toque na lupa ou aplique os filtros para carregar as transportadoras.</p>
             </div>
           }
         } @else {

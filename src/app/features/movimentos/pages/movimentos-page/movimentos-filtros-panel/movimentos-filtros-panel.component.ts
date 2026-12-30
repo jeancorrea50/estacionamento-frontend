@@ -3,8 +3,10 @@ import {
   Component,
   DestroyRef,
   HostListener,
+  effect,
   inject,
   input,
+  model,
   output,
   signal
 } from '@angular/core';
@@ -15,7 +17,6 @@ import { ThemeService } from '../../../../../core/services/theme.service';
 import { MotoristaService } from '../../../../cadastro/services/motorista.service';
 import { FaturamentoDataPickerPanelDirective } from '../../../../financeiro/pages/faturamento-page/shared/faturamento-data-picker-panel.directive';
 import { TransportadoraLookupFieldComponent } from '../../../entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
-import { MovimentosFiltrosDropdownPanelDirective } from './movimentos-filtros-dropdown-panel.directive';
 import { MotoristaListItemDTO } from '../../../../cadastro/models/motorista.dto';
 import {
   MovimentosExcedenteFiltro,
@@ -24,7 +25,6 @@ import {
   MovimentosPeriodoGranularidade,
   aplicarGranularidadeAno,
   aplicarGranularidadeMes,
-  contarFiltrosAvancadosAtivos,
   criarFiltrosAvancadosVazios,
   fimSemana,
   formatarPeriodoLabel,
@@ -32,7 +32,7 @@ import {
   montarGradeCalendario,
   toIsoDate
 } from '../movimentos-filtros.util';
-import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 interface LookupOption {
   id: number;
@@ -59,11 +59,12 @@ interface MesAnchor {
 @Component({
   selector: 'app-movimentos-filtros-panel',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [
+    BARRA_FILTROS,
+    
     CommonModule,
     FormsModule,
     FaturamentoDataPickerPanelDirective,
-    MovimentosFiltrosDropdownPanelDirective,
     TransportadoraLookupFieldComponent,
   ],
   templateUrl: './movimentos-filtros-panel.component.html',
@@ -74,15 +75,18 @@ export class MovimentosFiltrosPanelComponent {
   private readonly themeService = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Filtros já aplicados (para badge / limpar). */
+  /** Filtros já aplicados: são eles que aparecem nas etiquetas. */
   readonly aplicados = input.required<MovimentosFiltrosAvancados>();
   /** Perfil transportadora: não permite trocar transportadora no filtro. */
   readonly ocultarTransportadora = input(false);
 
   readonly aplicar = output<MovimentosFiltrosAvancados>();
-  readonly limpar = output<void>();
+  readonly somenteEmAberto = model(true);
+  readonly exportacaoBloqueada = input(false);
+  readonly exportarPdf = output<void>();
+  readonly exportarExcel = output<void>();
 
-  readonly aberto = signal(false);
+  readonly emAbertoRascunho = signal(true);
   readonly draft = signal<MovimentosFiltrosAvancados>(criarFiltrosAvancadosVazios());
   readonly panelDataAberto = signal(false);
 
@@ -116,6 +120,10 @@ export class MovimentosFiltrosPanelComponent {
   private readonly motoristaTermo$ = new Subject<string>();
 
   constructor() {
+    // Mudou o que está aplicado (busca, chips, etiqueta removida): o rascunho acompanha.
+    effect(() => this.draft.set(this.cloneFiltros(this.aplicados())));
+    effect(() => this.emAbertoRascunho.set(this.somenteEmAberto()));
+
     this.motoristaTermo$
       .pipe(
         debounceTime(300),
@@ -145,55 +153,31 @@ export class MovimentosFiltrosPanelComponent {
       });
   }
 
-  filtrosAtivosCount(): number {
-    return contarFiltrosAvancadosAtivos(this.aplicados());
+  rotuloPeriodo(f: MovimentosFiltrosAvancados): string {
+    return formatarPeriodoLabel(f.dataInicio, f.dataFim, f.granularidade);
   }
 
   isDarkTheme(): boolean {
     return this.themeService.getCurrentTheme().mode !== 'light';
   }
 
-  togglePanel(event: MouseEvent): void {
-    event.stopPropagation();
-    const abrindo = !this.aberto();
-    if (abrindo) {
-      this.draft.set(this.cloneFiltros(this.aplicados()));
-      const d = this.draft();
-      this.calendarioAno.set(d.dataInicio.getFullYear());
-      this.calendarioMes.set(d.dataInicio.getMonth());
-    }
-    this.fecharCalendario();
-    this.aberto.set(abrindo);
-  }
-
-  fecharPanel(): void {
-    this.aberto.set(false);
+  /** Ao abrir ou fechar o painel, o rascunho volta ao aplicado; a placa já digitada na busca fica. */
+  iniciarRascunho(): void {
+    this.draft.set({ ...this.cloneFiltros(this.aplicados()), placa: this.draft().placa });
+    this.emAbertoRascunho.set(this.somenteEmAberto());
+    this.motoristaOpcoes.set([]);
     this.fecharCalendario();
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.panelDataAberto()) {
-      this.fecharCalendario();
-      return;
-    }
-    if (this.aberto()) this.fecharPanel();
+    this.fecharCalendario();
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
-    if (!target) return;
-    // Não fecha o painel ao interagir com o modal compartilhado de transportadora.
-    if (target.closest('.modal-overlay') || target.closest('app-modal-busca-transportadora')) {
-      return;
-    }
-    if (!target.closest('.mov-filtros')) {
-      this.fecharPanel();
-    }
-    if (!target.closest('.rec-data-picker')) {
-      this.fecharCalendario();
-    }
+    if (target && !target.closest('.rec-data-picker')) this.fecharCalendario();
   }
 
   @HostListener('document:mouseup')
@@ -470,14 +454,9 @@ export class MovimentosFiltrosPanelComponent {
     this.gravarPeriodoPendenteNoDraft();
     const d = this.cloneFiltros(this.draft());
     d.placa = d.placa.trim() ? d.placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+    this.fecharCalendario();
+    this.somenteEmAberto.set(this.emAbertoRascunho());
     this.aplicar.emit(d);
-    this.fecharPanel();
-  }
-
-  onLimpar(): void {
-    this.draft.set(criarFiltrosAvancadosVazios());
-    this.limpar.emit();
-    this.fecharPanel();
   }
 
   private definirIntervaloDias(a: Date, b: Date): void {

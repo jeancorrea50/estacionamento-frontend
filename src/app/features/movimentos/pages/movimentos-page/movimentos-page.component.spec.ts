@@ -13,7 +13,6 @@ import { VeiculoService } from '../../../cadastro/services/veiculo.service';
 import { EstacionamentoService } from '../../../cadastro/services/estacionamento.service';
 import { EstacionamentoConfiguracaoService } from '../../../configuracoes/services/estacionamento-configuracao.service';
 import { EntradaSaidaService } from '../../entrada-saida/entrada-saida.service';
-import { PortariaAlertasStore } from '../../services/portaria-alertas.store';
 import { MovimentoService } from '../../entrada-saida/movimento.service';
 import { EntradaSaidaStatus } from '../../models/entrada-saida.models';
 import type { DecisaoPlaca } from '../../components/placa-lida-dialog/placa-lida.util';
@@ -577,27 +576,25 @@ describe('MovimentosPageComponent', () => {
     }
   });
 
-  it('suspensão feita na tela aparece uma vez só nos alertas', () => {
-    entradaSaidaServiceMock.resumoPortaria.mockReturnValue(of({ noPatio: 0, suspensos: 1, dias: [] }));
-    const linha = { id: 7, placaVeiculo: 'ABC-1D23', nomeTransportadora: 'Trans Sul', estacionamentoId: 1 };
+  it('monitoramento: até 20 registros, com a hora da saída quando já saiu', () => {
+    entradaSaidaServiceMock.resumoPortaria.mockReturnValue(of({ noPatio: 0, suspensos: 0, dias: [] }));
+    const items = Array.from({ length: 25 }, (_, i) => ({
+      id: i + 1,
+      placaVeiculo: 'ABC-1D23',
+      estacionamentoId: 1,
+      status: EntradaSaidaStatus.Saida,
+      dataHoraEntrada: '2026-12-28T08:00:00',
+      dataHoraSaida: '2026-12-28T10:30:00'
+    }));
+    entradaSaidaServiceMock.buscar.mockClear();
     entradaSaidaServiceMock.buscar.mockReturnValue(
-      of({
-        items: [{ ...linha, status: EntradaSaidaStatus.Suspenso, dataHoraEntrada: '2026-12-28T08:00:00' }],
-        totalCount: 1,
-        numeroPagina: 1,
-        tamanhoPagina: 10
-      })
+      of({ items, totalCount: 25, numeroPagina: 1, tamanhoPagina: 20 })
     );
     const { componentInstance: c } = TestBed.createComponent(MovimentosPageComponent);
     TestBed.tick();
-    const suspensas = () => c.ultimosAlertas().filter((a) => a.titulo === 'Permanência suspensa');
-    expect(suspensas()).toHaveLength(1);
-    TestBed.inject(PortariaAlertasStore).push({
-      id: 'suspensao-7-1',
-      titulo: 'Permanência suspensa',
-      descricao: 'Placa ABC-1D23 - Trans Sul'
-    });
-    expect(suspensas()).toHaveLength(1);
+    expect(entradaSaidaServiceMock.buscar.mock.calls[0][0]).toMatchObject({ tamanhoPagina: 20 });
+    expect(c.monitoramentoItens()).toHaveLength(20);
+    expect(c.monitoramentoItens()[0].dataHora).toBe('28/12/2026 10:30');
   });
 
   it('excluir é só do administrador, pede confirmação e atualiza a lista', () => {

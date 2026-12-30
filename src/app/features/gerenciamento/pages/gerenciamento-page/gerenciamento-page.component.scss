@@ -1035,88 +1035,16 @@
   padding: 0;
 }
 
-.usuarios-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  border: none;
-  background: transparent;
-}
-
-.usuarios-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  min-width: 160px;
-  max-width: min(100%, 320px);
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--usu-border);
-  background: var(--usu-input);
-  box-sizing: border-box;
-}
-
 .usuarios-search__icon {
   font-size: 18px !important;
   color: var(--usu-muted);
   flex-shrink: 0;
 }
 
-.usuarios-search__input {
-  flex: 1;
-  min-width: 0;
-  border: none !important;
-  background: transparent !important;
-  padding: 0 !important;
-  height: 100%;
-  font-size: 0.8125rem;
-  color: var(--usu-text);
-
-  &::placeholder {
-    color: var(--usu-muted);
-  }
-
-  &:focus {
-    outline: none;
-  }
-}
-
 .usuarios-filtro-vinculo {
   flex: 1;
   min-width: 200px;
   max-width: 280px;
-}
-
-.usuarios-select {
-  height: 36px;
-  min-width: 9.5rem;
-  padding: 0 10px;
-  border-radius: 8px;
-  font-size: 0.8125rem;
-  border-color: var(--usu-border);
-  background-color: var(--usu-input);
-  color: var(--usu-text);
-}
-
-.usuarios-btn-buscar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  min-height: 36px;
-  padding: 0 14px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  border-radius: 8px;
-  box-shadow: none;
-
-  .material-symbols-outlined {
-    font-size: 18px;
-  }
 }
 
 /* Único card da tela */
@@ -1190,30 +1118,10 @@
 }
 
 @media (max-width: 900px) {
-  .usuarios-toolbar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .usuarios-search {
-    grid-column: 1 / -1;
-    max-width: none;
-    height: 40px;
-  }
-
-  .usuarios-select {
-    width: 100%;
-    min-width: 0;
-  }
 
   .usuarios-filtro-vinculo {
     min-width: 0;
     max-width: none;
-  }
-
-  .usuarios-btn-buscar {
-    grid-column: 1 / -1;
-    justify-content: center;
   }
 }
 

@@ -39,31 +39,11 @@
   }
 }
 
-.bl__acoes,
-.bl__filtros {
+.bl__acoes {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.bl__filtros {
-  select {
-    flex: 0 1 190px;
-    width: auto;
-    min-width: 0;
-  }
-
-  input[type='search'] {
-    flex: 1 1 260px;
-    width: auto;
-  }
-}
-
-.bl__meus {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .bl__quadro {
@@ -202,11 +182,4 @@
 
 .cdk-drag-preview {
   box-shadow: var(--gts-shadow-card);
-}
-
-/* Celular: listas de filtro em duas colunas, em vez de uma por linha. */
-@media (max-width: 640px) {
-  .bl__filtros select {
-    flex: 1 1 calc(50% - 4px);
-  }
 }

@@ -106,24 +106,6 @@
   font-size: 0.75rem;
 }
 
-.qa-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-
-  .qa-filtros__busca {
-    flex: 1 1 220px;
-    min-width: 0;
-  }
-
-  select {
-    flex: 1 1 150px;
-    min-width: 0;
-    max-width: 220px;
-  }
-}
-
 .qa-layout {
   display: grid;
   grid-template-columns: minmax(280px, 360px) 1fr;
@@ -401,19 +383,6 @@
 
   .qa-kpi {
     padding: 10px;
-  }
-
-  .qa-filtros {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-
-    .qa-filtros__busca {
-      grid-column: 1 / -1;
-    }
-
-    select {
-      max-width: none;
-    }
   }
 
   .qa-detail {

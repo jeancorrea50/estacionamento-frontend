@@ -9,10 +9,36 @@
           <h1 id="veic-dash-title" class="est-dash-hero__title">Cadastro de Veículos</h1>
           <p class="est-dash-hero__subtitle">Consulte, cadastre e gerencie a frota vinculada às transportadoras.</p>
         </div>
+        @if (canGravar) {
+          <button
+            type="button"
+            class="barra-filtros__botao barra-filtros__botao--principal barra-filtros__novo-celular"
+            aria-label="Novo"
+            title="Novo"
+            (click)="abrirNovoVeiculo()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          </button>
+        }
       </header>
 
-      <section class="est-dash-filter trn-dash-filter" aria-label="Filtros da listagem">
-        <div class="est-dash-filter__select-wrap">
+      <app-barra-filtros (aplicar)="onBuscar()">
+        <app-campo-busca barraBusca (buscar)="onBuscar()">
+          <input
+            type="search"
+            [placeholder]="searchPlaceholder"
+            [(ngModel)]="termoBusca"
+            (keyup.enter)="onBuscar()"
+            autocomplete="off"
+            aria-label="Termo de busca"
+          />
+        </app-campo-busca>
+        <app-filtro
+          rotulo="Transportadora"
+          icone="local_shipping"
+          [valor]="somentePropriaTransportadora || !filtroTransportadoraId ? '' : nomeTransportadora(filtroTransportadoraId)"
+          (limpar)="onFiltroTransportadoraChange(null)"
+        >
           <app-transportadora-lookup-field
             [transportadoraId]="filtroTransportadoraId"
             [transportadoraNome]="nomeTransportadora(filtroTransportadoraId)"
@@ -22,43 +48,36 @@
             (transportadoraNomeChange)="onTransportadoraNomeSelecionado($event)"
             (transportadoraIdChange)="onFiltroTransportadoraChange($event)"
           />
-        </div>
-        <div class="est-dash-filter__select-wrap">
-          <select class="est-dash-filter__select input-control trn-dash-filter__select" [(ngModel)]="campoBusca" aria-label="Tipo de busca">
-            <option value="geral">Busca geral</option>
+        </app-filtro>
+        <app-filtro
+          rotulo="Buscar em"
+          icone="manage_search"
+          [valor]="campoBusca === 'geral' ? '' : 'Placa'"
+          (limpar)="campoBusca = 'geral'"
+        >
+          <select [(ngModel)]="campoBusca" aria-label="Buscar em">
+            <option value="geral">Todos os campos</option>
             <option value="placa">Placa</option>
           </select>
-        </div>
-        <app-campo-busca class="est-dash-filter__search">
-          <input
-            type="text"
-            class="est-dash-filter__search-input"
-            [placeholder]="searchPlaceholder"
-            [(ngModel)]="termoBusca"
-            (keyup.enter)="onBuscar()"
-            autocomplete="off"
-            aria-label="Termo de busca"
-          />
-        </app-campo-busca>
-        <button type="button" class="est-dash-btn est-dash-btn--neutral trn-dash-btn-buscar" (click)="onBuscar()">
-          <span class="material-symbols-outlined" aria-hidden="true">search</span>
-          Buscar
-        </button>
+        </app-filtro>
         @if (canGravar) {
-          <button type="button" class="est-dash-btn est-dash-btn--neutral" (click)="downloadModeloFrota()" [disabled]="baixandoModeloFrota">
-            <span class="material-symbols-outlined" aria-hidden="true">download</span>
-            {{ baixandoModeloFrota ? 'Baixando…' : 'Download modelo' }}
-          </button>
-          <button type="button" class="est-dash-btn est-dash-btn--neutral" (click)="abrirImportarFrota()">
-            <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
-            Importar frota
-          </button>
-          <button type="button" class="est-dash-btn est-dash-btn--primary" (click)="abrirNovoVeiculo()">
+          <app-barra-acao rotulo="Baixar modelo" icone="download" [desabilitada]="baixandoModeloFrota" (acionar)="downloadModeloFrota()" />
+          <app-barra-acao rotulo="Importar frota" icone="upload_file" (acionar)="abrirImportarFrota()" />
+        }
+        @if (canGravar) {
+          <button
+            barraPrincipal
+            type="button"
+            class="barra-filtros__botao barra-filtros__botao--principal barra-filtros__so-pc"
+            aria-label="Novo"
+            title="Novo"
+            (click)="abrirNovoVeiculo()"
+          >
             <span class="material-symbols-outlined" aria-hidden="true">add</span>
-            Novo
+            <span class="barra-filtros__texto">Novo</span>
           </button>
         }
-      </section>
+      </app-barra-filtros>
 
       @if (erroList) {
         <div class="trn-list-banner trn-list-banner--error" role="alert">
@@ -131,7 +150,7 @@
       @if (!jaBuscou && !loadingList && !erroList) {
         <div class="empty-state empty-state--compact trn-before-search">
           <span class="material-symbols-outlined" aria-hidden="true">manage_search</span>
-          <p class="empty-msg">Clique em <strong>Buscar</strong> para carregar os veículos.</p>
+          <p class="empty-msg">Pressione <strong>Enter</strong> na busca, toque na lupa ou aplique os filtros para carregar os veículos.</p>
         </div>
       }
     </div>

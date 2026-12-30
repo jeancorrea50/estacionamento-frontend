@@ -1,0 +1,422 @@
+/* Padrão de busca e filtros. Celular até 768px, tablet até 1100px, PC acima disso. */
+.barra-filtros {
+  --bf-altura: 40px;
+
+  display: block;
+  min-width: 0;
+}
+
+.barra-filtros__linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > app-campo-busca {
+    flex: 1 1 auto;
+    max-width: 460px;
+  }
+}
+
+.barra-filtros .campo-busca__lupa {
+  cursor: pointer;
+}
+
+.barra-filtros__espaco {
+  flex: 1 1 0;
+}
+
+.barra-filtros__botao {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--bf-altura);
+  min-width: var(--bf-altura);
+  padding: 0 10px;
+  border: 1px solid var(--input-border, var(--border));
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--text) 8%, var(--surface));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.barra-filtros__botao--ativo {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 16%, var(--surface));
+  color: color-mix(in srgb, var(--primary) 70%, var(--text));
+}
+
+.barra-filtros__botao--acao,
+.barra-filtros__botao--fechar {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.barra-filtros__botao--mais {
+  display: none;
+}
+
+.barra-filtros__botao--principal {
+  padding: 0 16px;
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+}
+
+/* "Novo" que sobe para a linha do título no celular (fica fora da barra). */
+.barra-filtros__novo-celular {
+  display: none;
+}
+
+.barra-filtros__contador {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.barra-filtros__menu-icone {
+  margin-right: 10px;
+  font-size: 20px;
+  vertical-align: middle;
+}
+
+.barra-filtros__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.barra-filtros__etiqueta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+  color: color-mix(in srgb, var(--primary) 60%, var(--text));
+  font-size: 13px;
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+.barra-filtros__etiqueta--fixa {
+  padding-right: 12px;
+  cursor: default;
+}
+
+.barra-filtros__etiqueta-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barra-filtros__limpar {
+  flex: none;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.barra-filtros__rapidos {
+  margin-top: 12px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.barra-filtros__fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 1290;
+}
+
+/* Sem transform: a busca de transportadora abre um modal `fixed` dentro do painel. */
+.barra-filtros__painel {
+  position: fixed;
+  top: var(--bf-top, 0);
+  left: var(--bf-left, 0);
+  z-index: 1300;
+  display: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 320px;
+  max-height: calc(100dvh - var(--bf-top, 0px) - 8px);
+  padding: 16px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+}
+
+.barra-filtros__painel--aberto {
+  display: flex;
+}
+
+.barra-filtros__painel--largo {
+  width: 560px;
+}
+
+.barra-filtros__topo {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.barra-filtros__campos {
+  display: grid;
+  gap: 14px;
+}
+
+.barra-filtros__painel--largo .barra-filtros__campos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.barra-filtros__rodape {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+app-filtro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  .filtro__rotulo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 13px;
+
+    .material-symbols-outlined {
+      font-size: 18px;
+    }
+  }
+
+  > select,
+  > input:not([type='checkbox']),
+  > app-campo-data {
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--bf-altura);
+    padding: 0 10px;
+    border: 1px solid var(--input-border, var(--border));
+    border-radius: 8px;
+    background-color: var(--input-bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  > app-campo-busca {
+    flex: none;
+    width: 100%;
+  }
+
+  > select:focus-visible,
+  > input:focus-visible {
+    border-color: var(--primary);
+    outline: 0;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+
+  .rec-data-picker,
+  .rec-data-picker__trigger {
+    width: 100%;
+  }
+
+  .rec-data-picker__trigger {
+    justify-content: space-between;
+    height: var(--bf-altura);
+  }
+}
+
+@media (max-width: 1100px) {
+  .barra-filtros {
+    --bf-altura: 44px;
+  }
+
+  .barra-filtros__linha > app-campo-busca {
+    max-width: none;
+    height: 44px !important;
+    max-height: 44px;
+  }
+
+  .barra-filtros__linha:has(> app-campo-busca) .barra-filtros__espaco,
+  .barra-filtros__linha > .barra-filtros__botao .barra-filtros__texto,
+  .barra-filtros__botao--acao {
+    display: none;
+  }
+
+  .barra-filtros__botao--mais {
+    display: inline-flex;
+  }
+
+  .barra-filtros__fundo {
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .barra-filtros__painel,
+  .barra-filtros__painel--largo {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: 360px;
+    max-height: none;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+  }
+
+  .barra-filtros__topo {
+    display: flex;
+  }
+
+  .barra-filtros__painel--largo .barra-filtros__campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .barra-filtros__rodape {
+    margin-top: auto;
+    padding-top: 16px;
+
+    .barra-filtros__botao {
+      flex: 1;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .barra-filtros__painel,
+  .barra-filtros__painel--largo {
+    top: auto;
+    right: 0;
+    left: 0;
+    width: auto;
+    max-height: 88dvh;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 18px 18px 0 0;
+  }
+
+  app-filtro > select,
+  app-filtro > input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+
+  .barra-filtros__linha > .barra-filtros__botao--principal {
+    padding: 0;
+
+    .barra-filtros__texto {
+      display: none;
+    }
+  }
+
+  .barra-filtros__linha > .barra-filtros__so-pc {
+    display: none;
+  }
+
+  /* Botão principal com texto que não pode sumir: linha própria, para não espremer a busca. */
+  .barra-filtros__linha:has(> .btn) {
+    flex-wrap: wrap;
+
+    > app-campo-busca {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    > .btn {
+      flex: 1 1 100%;
+    }
+  }
+
+  .barra-filtros__novo-celular {
+    --bf-altura: 44px;
+
+    display: inline-flex;
+    margin-left: auto;
+    padding: 0;
+  }
+
+  /* Uma linha que rola de lado, em vez de empilhar e empurrar a tabela para baixo. */
+  .barra-filtros__etiquetas,
+  .barra-filtros__rapidos > * {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+}

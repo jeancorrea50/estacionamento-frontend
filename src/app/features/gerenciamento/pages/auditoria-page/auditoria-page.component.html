@@ -1,24 +1,19 @@
 <div class="tab-content">
-  <div class="tab-content__actions auditoria-filtros">
-    <label class="form-group auditoria-filtros__entidade">
-      <span>Entidade</span>
+  <app-barra-filtros>
+    <app-campo-busca barraBusca (buscar)="aplicarFiltroEntidade()">
       <input
-        class="input-control"
-        type="text"
+        type="search"
+        maxlength="120"
+        placeholder="Buscar por entidade (ex.: BancoDadosConexao)"
         [ngModel]="entidadeFiltro()"
         (ngModelChange)="entidadeFiltro.set($event)"
-        (keydown.enter)="aplicarFiltroEntidade()"
-        placeholder="BancoDadosConexao"
-        maxlength="120"
+        (keyup.enter)="aplicarFiltroEntidade()"
+        autocomplete="off"
+        aria-label="Termo de busca"
       />
-    </label>
-    <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="aplicarFiltroEntidade()">
-      Filtrar
-    </button>
-    <button type="button" class="btn btn-secondary" [disabled]="loading()" (click)="carregar()">
-      Atualizar
-    </button>
-  </div>
+    </app-campo-busca>
+    <app-barra-acao rotulo="Atualizar" icone="refresh" [desabilitada]="loading()" (acionar)="carregar()" />
+  </app-barra-filtros>
 
   @if (loading()) {
     <p class="loading-msg" role="status">Carregando...</p>

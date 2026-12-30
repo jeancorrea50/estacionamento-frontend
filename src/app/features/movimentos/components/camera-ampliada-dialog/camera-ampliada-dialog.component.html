@@ -1,4 +1,35 @@
-@if (camera(); as c) {
+@if (todas()) {
+  <div class="amp">
+    <header class="amp__topo">
+      <h2 id="cameraAmpliadaTitulo">Todas as câmeras</h2>
+      <button type="button" class="amp__fechar" aria-label="Fechar" (click)="fechar()">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <ul class="amp__quadro" [class.amp__quadro--dupla]="cameras().length === 2 || cameras().length === 4">
+      @for (x of cameras(); track x.id) {
+        @let st = estado(x);
+        <li>
+          <button type="button" [attr.aria-label]="'Ampliar a câmera ' + x.descricao" (click)="mostrar(x.id)">
+            <span class="amp__quadro-imagem">
+              @if (temImagem(x)) {
+                <canvas #miniatura width="480" height="270" [attr.data-camera]="x.id" aria-hidden="true"></canvas>
+                <span class="amp__selo amp__selo--vivo">Ao vivo</span>
+              } @else {
+                <span class="material-symbols-outlined" aria-hidden="true">videocam_off</span>
+                Sem imagem da câmera
+              }
+            </span>
+            <span class="amp__quadro-pe">
+              <span class="amp__quadro-nome"><strong>{{ x.descricao }}</strong>{{ sentido(x.sentido) }}</span>
+              <span class="cfg-selo" [class]="'cfg-selo--' + st.tom">{{ st.texto }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+} @else if (camera(); as c) {
   @let st = estado(c);
   @let varias = cameras().length > 1;
   <div class="amp">
@@ -18,9 +49,16 @@
       }
       <span class="cfg-selo cfg-selo--info">{{ sentido(c.sentido) }}</span>
       <span class="cfg-selo" [class]="'cfg-selo--' + st.tom">{{ st.texto }}</span>
-      <button type="button" class="amp__fechar" aria-label="Fechar" (click)="fechar()">
-        <span class="material-symbols-outlined" aria-hidden="true">close</span>
-      </button>
+      <span class="amp__topo-acoes">
+        @if (varias) {
+          <button type="button" class="btn btn--secondary" (click)="verTodas()">
+            <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>Ver todas
+          </button>
+        }
+        <button type="button" class="amp__fechar" aria-label="Fechar" (click)="fechar()">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </span>
     </header>
 
     <div class="amp__imagem" (pointerdown)="arrastar($event)" (pointerup)="soltar($event)">
@@ -28,7 +66,7 @@
         <video [srcObject]="s" autoplay muted playsinline [attr.aria-label]="'Ao vivo: ' + c.descricao"></video>
         <span class="amp__selo amp__selo--vivo">Ao vivo</span>
       } @else if (url(); as u) {
-        <img [src]="u" [alt]="'Ao vivo: ' + c.descricao" draggable="false" (error)="videoFalhou(u)" />
+        <img #grande [src]="u" [alt]="'Ao vivo: ' + c.descricao" draggable="false" (error)="videoFalhou(u)" />
         <span class="amp__selo amp__selo--vivo">Ao vivo</span>
       } @else if (ultimaFoto(); as f) {
         <img [src]="f.fotoUrl" [alt]="'Última foto: ' + c.descricao" draggable="false" />
@@ -64,7 +102,6 @@
       } @else {
         <span class="amp__ultima">Nenhuma placa lida ainda</span>
       }
-      <button type="button" class="btn btn--secondary" (click)="verRegistros()">Histórico de fotos</button>
       <button type="button" class="btn btn--primary" (click)="fechar()">Fechar</button>
     </footer>
   </div>

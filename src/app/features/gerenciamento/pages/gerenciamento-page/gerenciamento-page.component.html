@@ -23,84 +23,107 @@
         }
       </app-cabecalho-pagina>
 
-      <div class="usuarios-toolbar" role="toolbar" aria-label="Filtros">
-        <app-campo-busca class="usuarios-search">
+      <app-barra-filtros (aplicar)="buscar()">
+        <app-campo-busca barraBusca (buscar)="buscar()">
           <input
-            type="text"
-            class="usuarios-search__input"
-            placeholder="Nome, e-mail ou login"
+            type="search"
+            placeholder="Buscar por nome, e-mail ou login"
             [(ngModel)]="filtros.nomeOuEmail"
             (keyup.enter)="buscar()"
             autocomplete="off"
-            aria-label="Buscar por nome, e-mail ou login"
+            aria-label="Termo de busca"
           />
         </app-campo-busca>
-        <select class="input-control usuarios-select" [(ngModel)]="filtros.perfilNome" aria-label="Filtrar por perfil">
-          <option value="">Perfil (todos)</option>
-          @for (p of perfisList; track p.id ?? p.name) {
-            <option [value]="p.name ?? p.id ?? ''">{{ p.name ?? p.id }}</option>
-          }
-        </select>
-        <select class="input-control usuarios-select" [(ngModel)]="filtros.statusFiltro" aria-label="Filtrar por status">
-          <option value="">Status (todos)</option>
-          <option value="ativo">Ativo</option>
-          <option value="inativo">Inativo</option>
-        </select>
+        <app-filtro
+          rotulo="Perfil"
+          icone="badge"
+          [valor]="filtros.perfilNome"
+          (limpar)="filtros.perfilNome = ''"
+        >
+          <select [(ngModel)]="filtros.perfilNome" aria-label="Perfil">
+            <option value="">Todos</option>
+            @for (p of perfisList; track p.id ?? p.name) {
+              <option [value]="p.name ?? p.id ?? ''">{{ p.name ?? p.id }}</option>
+            }
+          </select>
+        </app-filtro>
+        <app-filtro
+          rotulo="Status"
+          icone="task_alt"
+          [valor]="filtros.statusFiltro === 'ativo' ? 'Ativo' : filtros.statusFiltro === 'inativo' ? 'Inativo' : ''"
+          (limpar)="filtros.statusFiltro = ''"
+        >
+          <select [(ngModel)]="filtros.statusFiltro" aria-label="Status">
+            <option value="">Todos</option>
+            <option value="ativo">Ativo</option>
+            <option value="inativo">Inativo</option>
+          </select>
+        </app-filtro>
         @if (exibeFiltrosGlobais) {
-          <div class="vinculo-combo usuarios-filtro-vinculo">
-            <app-campo-busca rotuloLimpar="Limpar filtro de estacionamento" (buscar)="buscarFiltroEstacionamento()" (limpo)="limparFiltroEstacionamento()">
-                <input
-                  type="text"
-                  class="input-control input-control--vinculo-search"
-                  [(ngModel)]="filtroEstacionamentoTermo"
-                  placeholder="Estacionamento (todos)"
-                  aria-label="Filtrar por estacionamento"
-                  autocomplete="off"
-                  (input)="onFiltroEstacionamentoInput()"
-                  (keydown)="onFiltroEstacionamentoKeydown($event)"
-                  (blur)="fecharFiltroDropdownsComDelay()"
-                />
-            </app-campo-busca>
-            @if (filtroEstacionamentoDropdownOpen()) {
-              <ul class="autocomplete-dropdown vinculo-dropdown">
-                @for (o of filtroEstacionamentoOptions(); track o.id) {
-                  <li>
-                    <button type="button" (mousedown)="selecionarFiltroEstacionamento(o); $event.preventDefault()">{{ o.label }}</button>
-                  </li>
-                }
-              </ul>
-            }
-          </div>
-          <div class="vinculo-combo usuarios-filtro-vinculo">
-            <app-campo-busca rotuloLimpar="Limpar filtro de transportadora" (buscar)="buscarFiltroTransportadora()" (limpo)="limparFiltroTransportadora()">
-                <input
-                  type="text"
-                  class="input-control input-control--vinculo-search"
-                  [(ngModel)]="filtroTransportadoraTermo"
-                  placeholder="Transportadora (todas)"
-                  aria-label="Filtrar por transportadora"
-                  autocomplete="off"
-                  (input)="onFiltroTransportadoraInput()"
-                  (keydown)="onFiltroTransportadoraKeydown($event)"
-                  (blur)="fecharFiltroDropdownsComDelay()"
-                />
-            </app-campo-busca>
-            @if (filtroTransportadoraDropdownOpen()) {
-              <ul class="autocomplete-dropdown vinculo-dropdown">
-                @for (o of filtroTransportadoraOptions(); track o.codExportacao) {
-                  <li>
-                    <button type="button" (mousedown)="selecionarFiltroTransportadora(o); $event.preventDefault()">{{ o.label }}</button>
-                  </li>
-                }
-              </ul>
-            }
-          </div>
+          <app-filtro
+            rotulo="Estacionamento"
+            icone="local_parking"
+            [valor]="filtros.estacionamentoId ? filtroEstacionamentoTermo : ''"
+            (limpar)="limparFiltroEstacionamento()"
+          >
+            <div class="vinculo-combo usuarios-filtro-vinculo">
+              <app-campo-busca rotuloLimpar="Limpar filtro de estacionamento" (buscar)="buscarFiltroEstacionamento()" (limpo)="limparFiltroEstacionamento()">
+                  <input
+                    type="text"
+                    class="input-control input-control--vinculo-search"
+                    [(ngModel)]="filtroEstacionamentoTermo"
+                    placeholder="Estacionamento (todos)"
+                    aria-label="Filtrar por estacionamento"
+                    autocomplete="off"
+                    (input)="onFiltroEstacionamentoInput()"
+                    (keydown)="onFiltroEstacionamentoKeydown($event)"
+                    (blur)="fecharFiltroDropdownsComDelay()"
+                  />
+              </app-campo-busca>
+              @if (filtroEstacionamentoDropdownOpen()) {
+                <ul class="autocomplete-dropdown vinculo-dropdown">
+                  @for (o of filtroEstacionamentoOptions(); track o.id) {
+                    <li>
+                      <button type="button" (mousedown)="selecionarFiltroEstacionamento(o); $event.preventDefault()">{{ o.label }}</button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </app-filtro>
+          <app-filtro
+            rotulo="Transportadora"
+            icone="local_shipping"
+            [valor]="filtros.transportadoraCodExportacao ? filtroTransportadoraTermo : ''"
+            (limpar)="limparFiltroTransportadora()"
+          >
+            <div class="vinculo-combo usuarios-filtro-vinculo">
+              <app-campo-busca rotuloLimpar="Limpar filtro de transportadora" (buscar)="buscarFiltroTransportadora()" (limpo)="limparFiltroTransportadora()">
+                  <input
+                    type="text"
+                    class="input-control input-control--vinculo-search"
+                    [(ngModel)]="filtroTransportadoraTermo"
+                    placeholder="Transportadora (todas)"
+                    aria-label="Filtrar por transportadora"
+                    autocomplete="off"
+                    (input)="onFiltroTransportadoraInput()"
+                    (keydown)="onFiltroTransportadoraKeydown($event)"
+                    (blur)="fecharFiltroDropdownsComDelay()"
+                  />
+              </app-campo-busca>
+              @if (filtroTransportadoraDropdownOpen()) {
+                <ul class="autocomplete-dropdown vinculo-dropdown">
+                  @for (o of filtroTransportadoraOptions(); track o.codExportacao) {
+                    <li>
+                      <button type="button" (mousedown)="selecionarFiltroTransportadora(o); $event.preventDefault()">{{ o.label }}</button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </app-filtro>
         }
-        <button type="button" class="btn btn-primary usuarios-btn-buscar" (click)="buscar()">
-          <span class="material-symbols-outlined" aria-hidden="true">filter_alt</span>
-          Buscar
-        </button>
-      </div>
+      </app-barra-filtros>
       @if (filtroBuscaErro) {
         <p class="modal-save-error">{{ filtroBuscaErro }}</p>
       }
@@ -150,7 +173,7 @@
         } @else {
           <div class="empty-state empty-state--compact empty-state--table usuarios-data-card__empty usuarios-hint">
             <span class="material-symbols-outlined" aria-hidden="true">manage_search</span>
-            <p class="empty-msg empty-msg--hint">Clique em «Buscar» para carregar os usuários.</p>
+            <p class="empty-msg empty-msg--hint">Pressione <strong>Enter</strong> na busca, toque na lupa ou aplique os filtros para carregar os usuários.</p>
           </div>
         }
       </section>

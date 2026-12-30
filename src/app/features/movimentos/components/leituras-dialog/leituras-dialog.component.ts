@@ -63,7 +63,7 @@ export class LeiturasDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly data = inject<LeiturasDialogData>(MAT_DIALOG_DATA);
 
-  /** O que está nos campos; só vale para a lista depois de Buscar. */
+  /** O que está nos campos; só vale para a lista depois de Buscar (a câmera busca na hora). */
   readonly campos = signal<LeiturasFiltro>({ ...FILTRO_VAZIO, cameraId: this.data.cameraId });
   /** O que a lista mostra: trocar de página não leva junto um campo ainda não buscado. */
   readonly filtro = signal<LeiturasFiltro>(this.campos());
@@ -134,6 +134,11 @@ export class LeiturasDialogComponent {
 
   editar(campos: Partial<LeiturasFiltro>): void {
     this.campos.update((c) => ({ ...c, ...campos }));
+  }
+
+  escolherCamera(cameraId: number | null): void {
+    this.editar({ cameraId });
+    this.buscar();
   }
 
   buscar(): void {

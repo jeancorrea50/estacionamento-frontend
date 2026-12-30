@@ -1,0 +1,76 @@
+<div class="aj">
+  <header class="aj__topo">
+    <span class="aj__icone material-symbols-outlined" aria-hidden="true">crop</span>
+    <div>
+      <h2 class="aj__titulo" mat-dialog-title>Ajustar foto</h2>
+      <p class="aj__sub">Arraste para posicionar e aproxime se precisar.</p>
+    </div>
+    <button type="button" class="aj__fechar" mat-dialog-close aria-label="Fechar">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+
+  <div class="aj__corpo">
+    <div class="aj__palco">
+      <div
+        class="aj__quadro"
+        [class.aj__quadro--redondo]="quadrada"
+        [style.aspect-ratio]="proporcao()"
+        [style.--proporcao]="proporcao()"
+        tabindex="0"
+        role="group"
+        aria-label="Área da foto. Use as setas do teclado para mover."
+        (pointerdown)="tocar($event)"
+        (pointermove)="mover($event)"
+        (pointerup)="soltar($event)"
+        (pointercancel)="soltar($event)"
+        (wheel)="rolar($event)"
+        (keydown)="tecla($event)"
+      >
+        <canvas #previa></canvas>
+      </div>
+    </div>
+
+    <div class="aj__controles">
+      <span class="material-symbols-outlined" aria-hidden="true">zoom_out</span>
+      <input
+        #faixa
+        type="range"
+        min="1"
+        [max]="zoomMaximo"
+        step="0.01"
+        aria-label="Aproximar"
+        [value]="enquadramento().zoom"
+        (input)="zoom(+faixa.value)"
+      />
+      <span class="material-symbols-outlined" aria-hidden="true">zoom_in</span>
+      <button type="button" class="aj__girar" (click)="girar()">
+        <span class="material-symbols-outlined" aria-hidden="true">rotate_right</span>
+        Girar
+      </button>
+    </div>
+
+    <div class="aj__info" aria-live="polite">
+      <div>
+        <small>Original</small>
+        <strong>{{ original }}</strong>
+      </div>
+      <span class="aj__seta material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+      <div>
+        <small>Será salva como</small>
+        @if (erro(); as e) {
+          <strong class="aj__erro">{{ e }}</strong>
+        } @else {
+          <strong>{{ resultado() ?? 'Calculando…' }}</strong>
+        }
+      </div>
+    </div>
+  </div>
+
+  <footer class="aj__rodape">
+    <button type="button" class="btn btn-secondary" mat-dialog-close>Cancelar</button>
+    <button type="button" class="btn btn-primary" [disabled]="!pronta()" (click)="confirmar()">
+      Usar esta foto
+    </button>
+  </footer>
+</div>

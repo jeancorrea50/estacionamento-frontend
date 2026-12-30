@@ -1906,15 +1906,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   /** Modal "Selecionar motorista do veículo". */
   readonly motoristaPlacaColumnDefs: ColDef<EntradaSaidaMotoristaVinculoItem>[] = [
     {
-      headerName: 'ID',
-      field: 'id',
-      width: 80,
-      minWidth: 70,
-      cellClass: 'gts-grid__num',
-      headerClass: 'gts-grid__th-right',
-      valueFormatter: (p) => gtsDash(p.value)
-    },
-    {
       headerName: 'Nome',
       field: 'nome',
       flex: 1.5,

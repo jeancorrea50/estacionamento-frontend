@@ -14,11 +14,6 @@
   align-items: center;
   gap: 14px;
 
-  &__avatar {
-    font-size: 44px;
-    color: var(--gts-primary);
-  }
-
   &__title {
     margin: 0;
     font-size: 1.25rem;
@@ -62,6 +57,10 @@
   }
 
   .mp-hint {
+    flex-basis: 100%;
+  }
+
+  &__foto {
     flex-basis: 100%;
   }
 }

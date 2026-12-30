@@ -136,10 +136,8 @@
 
 .perfis-buscar-btn {
   flex-shrink: 0;
-  width: 34px;
-  min-width: 34px;
-  height: 34px;
-  min-height: 34px;
+  width: var(--btn-height, 40px);
+  min-width: var(--btn-height, 40px);
   padding: 0 !important;
   border-radius: 8px;
   display: inline-flex;
@@ -152,13 +150,14 @@
   }
 }
 
+/* Sem altura própria: acompanha o campo de busca ao lado (40px, 44px no celular). */
 .perfis-toolbar .btn.perfis-buscar-btn {
-  height: 34px;
-  min-height: 34px;
+  height: auto;
+  min-height: 0;
 }
 
 .perfis-select {
-  height: 34px;
+  height: var(--btn-height, 40px);
   padding: 0 10px;
   border-radius: 8px;
   font-size: 0.8125rem;

@@ -107,7 +107,6 @@ export class CadastroVeiculosPageComponent implements OnInit {
     emptyMessage: 'Nenhum veículo encontrado.',
   }, { getRowId: (p) => String(p.data.id) });
   readonly columnDefs: ColDef<VeiculoListItemDTO>[] = [
-    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Placa',
       cellRenderer: gtsPlacaRenderer,

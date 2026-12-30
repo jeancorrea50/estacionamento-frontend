@@ -8,11 +8,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { finalize } from 'rxjs';
+import { Observable, finalize } from 'rxjs';
 import { CepFormatDirective, formatCep } from '../cadastro/directives/cep-format.directive';
 import { TelefoneFormatDirective, formatTelefone } from '../cadastro/directives/telefone-format.directive';
 import { ViacepService } from '../cadastro/services/viacep.service';
 import { AuthService } from '../../core/services/auth.service';
+import { MinhaFotoService } from '../../core/services/minha-foto.service';
+import { CampoFotoComponent } from '../../shared/ui/foto/campo-foto.component';
 import { MeuPerfilApiService } from './meu-perfil-api.service';
 import type { MeuPerfil, MeuPerfilEndereco, MeuPerfilInput } from './meu-perfil.types';
 
@@ -43,7 +45,7 @@ function senhasIguais(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-meu-perfil-page',
   standalone: true,
-  imports: [ReactiveFormsModule, MatSnackBarModule, CepFormatDirective, TelefoneFormatDirective],
+  imports: [CampoFotoComponent, ReactiveFormsModule, MatSnackBarModule, CepFormatDirective, TelefoneFormatDirective],
   templateUrl: './meu-perfil-page.component.html',
   styleUrl: './meu-perfil-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +57,7 @@ export class MeuPerfilPageComponent {
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  readonly foto = inject(MinhaFotoService);
 
   readonly ufs = UFS;
   readonly aba = signal<Aba>('dados');
@@ -62,6 +65,7 @@ export class MeuPerfilPageComponent {
   readonly carregando = signal(true);
   readonly erroCarga = signal<string | null>(null);
   readonly salvando = signal(false);
+  readonly enviandoFoto = signal(false);
   readonly trocandoSenha = signal(false);
   readonly trocandoEmail = signal(false);
   /** Novo e-mail que aguarda confirmação pelo link (o e-mail da conta ainda não mudou). */
@@ -235,8 +239,31 @@ export class MeuPerfilPageComponent {
       });
   }
 
+  salvarFoto(arquivo: File): void {
+    this.executarFoto(this.foto.gravar(arquivo), 'Foto salva.', 'Não foi possível salvar a foto.');
+  }
+
+  removerFoto(): void {
+    this.executarFoto(this.foto.remover(), 'Foto removida.', 'Não foi possível remover a foto.');
+  }
+
+  private executarFoto(acao: Observable<unknown>, sucesso: string, falha: string): void {
+    if (this.enviandoFoto()) return;
+    this.enviandoFoto.set(true);
+    acao
+      .pipe(
+        finalize(() => this.enviandoFoto.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => this.snack.open(sucesso, 'Fechar', { duration: 4000 }),
+        error: (err) => this.snack.open(mensagemErro(err, falha), 'Fechar', { duration: 6000 }),
+      });
+  }
+
   private aplicarPerfil(p: MeuPerfil): void {
     this.perfil.set(p);
+    if (p.fotoUrl !== undefined) this.foto.definir(p.fotoUrl);
     const pendente = this.emailPendente();
     if (pendente && pendente.toLowerCase() === (p.email ?? '').toLowerCase()) {
       // A troca foi confirmada (em outra aba ou dispositivo): o e-mail já é o novo.

@@ -64,6 +64,8 @@ export interface UsuarioDetalheOutput {
   email?: string | null;
   nome?: string | null;
   cpf?: string | null;
+  /** Link temporário (5 min); null quando não há foto. */
+  fotoUrl?: string | null;
   pessoaId?: number | null;
   perfilId?: number | string | null;
   empresaId?: number | null;
@@ -114,6 +116,8 @@ export type RegisterInput = RegisterInputUpdate;
 
 /** Resposta de POST Register (quando a API retorna detalhe do fluxo de e-mail). */
 export interface RegistroResult {
+  /** Id do usuário criado. */
+  usuarioId?: number;
   mensagem?: string;
   message?: string;
   email?: string;

@@ -368,14 +368,6 @@ export class CustosGerenciaisPageComponent implements OnInit {
 
   readonly historicoColumnDefs: ColDef<HistoricoLinha>[] = [
     {
-      headerName: 'ID',
-      field: 'eventoId',
-      width: 90,
-      minWidth: 80,
-      cellClass: ['gts-grid__num', 'gts-grid__key'],
-      headerClass: 'gts-grid__th-right',
-    },
-    {
       headerName: 'Data/Hora',
       field: 'dataHora',
       width: 150,

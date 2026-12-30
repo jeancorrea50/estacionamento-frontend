@@ -1,0 +1,215 @@
+@use '../../styles/gts-tokens' as tk;
+
+/* A folha e a ampliação abrem fora da página, onde os tokens não chegam. */
+:host,
+.cf-folha,
+.cf-ampliada {
+  @include tk.tokens;
+}
+
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 16px;
+}
+
+.cf__quadro {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 200px;
+  height: 130px;
+  overflow: hidden;
+  border: 1px solid var(--gts-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gts-text) 5%, transparent);
+  color: var(--gts-muted);
+
+  > .material-symbols-outlined {
+    font-size: 40px;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &--vazio {
+    border-style: dashed;
+  }
+}
+
+:host(.cf--avatar) .cf__quadro {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+
+  img {
+    object-fit: cover;
+  }
+}
+
+.cf__vazio {
+  padding: 0 8px;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.cf__ocupada {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+
+  .material-symbols-outlined {
+    animation: cf-girar 1s linear infinite;
+  }
+}
+
+.cf__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.cf__lado {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.cf__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cf__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--gts-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gts-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--gts-text) 7%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--gts-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &--perigo {
+    border-color: transparent;
+    color: var(--gts-danger);
+  }
+}
+
+.cf__dica {
+  margin: 8px 0 0;
+  color: var(--gts-muted);
+  font-size: 0.75rem;
+}
+
+.cf-folha {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 20px calc(12px + env(safe-area-inset-bottom));
+  color: var(--gts-text);
+
+  h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 2px 0 10px;
+    color: var(--gts-muted);
+    font-size: 0.8125rem;
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1rem;
+    text-align: left;
+  }
+
+  .cf-folha__perigo {
+    color: var(--gts-danger);
+  }
+
+  .cf-folha__cancelar {
+    justify-content: center;
+    border-top: 1px solid var(--gts-border);
+    color: var(--gts-muted);
+  }
+}
+
+.cf-ampliada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+
+  img {
+    max-width: 100%;
+    max-height: calc(96dvh - 90px);
+    border-radius: 8px;
+    object-fit: contain;
+  }
+}
+
+@media (pointer: coarse) {
+  .cf__btn {
+    height: 44px;
+  }
+}
+
+@keyframes cf-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf__ocupada .material-symbols-outlined {
+    animation: none;
+  }
+}

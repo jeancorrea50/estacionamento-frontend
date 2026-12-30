@@ -1,7 +1,6 @@
 <div class="page-container">
   <div class="page-content mp">
     <header class="mp-hero" aria-labelledby="mp-title">
-      <span class="mp-hero__avatar material-symbols-outlined" aria-hidden="true">account_circle</span>
       <div>
         <h1 id="mp-title" class="mp-hero__title">Meu perfil</h1>
         <p class="mp-hero__sub">Seus dados pessoais, endereço e senha de acesso.</p>
@@ -17,6 +16,15 @@
       </div>
     } @else if (perfil(); as p) {
       <section class="mp-conta" aria-label="Conta">
+        <app-campo-foto
+          class="mp-conta__foto"
+          tipo="Usuario"
+          rotulo="Foto de perfil"
+          [url]="foto.url()"
+          [ocupada]="enviandoFoto()"
+          (escolhida)="salvarFoto($event)"
+          (remover)="removerFoto()"
+        />
         <div class="mp-conta__item">
           <span class="mp-label">Usuário</span>
           <strong>{{ p.userName }}</strong>

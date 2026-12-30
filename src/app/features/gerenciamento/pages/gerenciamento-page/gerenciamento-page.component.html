@@ -200,6 +200,19 @@
                 Pessoa física
               </span>
             </header>
+            @if (!carregandoDetalhe()) {
+              <app-campo-foto
+                class="usuario-foto"
+                tipo="Usuario"
+                rotulo="Foto do usuário"
+                [url]="fotoUrl()"
+                [ocupada]="enviandoFoto()"
+                [podeEscolher]="!usuarioSomenteLeitura"
+                [podeRemover]="!usuarioSomenteLeitura"
+                (escolhida)="escolherFoto($event)"
+                (remover)="removerFoto()"
+              />
+            }
             <div class="form-grid form-grid--2">
               <div class="form-group form-group--full">
                 <label for="g-nome">Nome completo <span class="required">*</span></label>

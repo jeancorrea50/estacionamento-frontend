@@ -34,6 +34,8 @@ import {
 } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { EstacionamentoService, type EstacionamentoFormValue } from '../../services/estacionamento.service';
+import { FOTO_LIMITES, FOTO_TIPOS_ACEITOS, reduzirFoto, tamanhoLegivel } from '../../../../shared/ui/foto/foto.util';
+import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
 import { EstacionamentoFotosService, type FotoItem } from '../../services/estacionamento-fotos.service';
 import { ViacepService } from '../../services/viacep.service';
 import { EstacionamentoFormStepService } from '../../services/estacionamento-form-step.service';
@@ -125,7 +127,7 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
   loadedEnderecos: Record<string, unknown>[] = [];
   /** Merge do GET (datas, conta bruta) para PUT completo sem perder auditoria/ids. */
   private payloadMerge: EstacionamentoPayloadMergeContext | null = null;
-  /** Fotos do backend (listar/upload/deletar via API Azure). Máximo 4. */
+  /** Fotos do backend (listar/upload/deletar via API). Máximo 4. */
   fotoItems: FotoItem[] = [];
   fotoError: string | null = null;
   /** Loading da listagem de fotos (BuscarFotos). */
@@ -140,6 +142,19 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
   private readonly permissionCache = inject(PermissionCacheService);
   private readonly bancoDadosApi = inject(BancoDadosConexaoService);
 
+  /** Mesmas permissões das rotas de foto na API. */
+  get podeEnviarFoto(): boolean {
+    return this.permissionCache.allows('estacionamento', 'gravar');
+  }
+
+  get podeDefinirFotoPrincipal(): boolean {
+    return this.permissionCache.allows('estacionamento', 'alterar');
+  }
+
+  get podeRemoverFoto(): boolean {
+    return this.permissionCache.allows('estacionamento', 'excluir');
+  }
+
   get podePersistirEstacionamento(): boolean {
     if (this.isAdmin || this.permissionCache.has('*')) return true;
     return this.id == null
@@ -151,8 +166,8 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
   fotoAmpliadaUrl: string | null = null;
   /** True quando o usuário arrasta arquivos sobre a zona de drop. */
   fotoDragOver = false;
-  /** True se o backend não expõe endpoint para definir foto principal após envio (apenas PadraoIndex no upload). */
-  readonly endpointPrincipalFalta = true;
+  readonly fotoTiposAceitos = FOTO_TIPOS_ACEITOS;
+  readonly fotoLimite = `até ${FOTO_LIMITES.Estacionamento.ladoMaximo} px e ${tamanhoLegivel(FOTO_LIMITES.Estacionamento.bytesMaximos)}`;
 
   /** Consulta de CNPJ unificada (via `CnpjService`) com tratamento de timeout/erros por status. */
   cnpjLoading = false;
@@ -1419,7 +1434,7 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
     if (this.id == null || !Number.isFinite(this.id)) return;
     this.fotoLoading = true;
     this.fotoError = null;
-    this.fotosService.buscarFotos(this.id).subscribe({
+    this.fotosService.buscarFotos(this.id, this.resolverCodExportacaoConsulta()).subscribe({
       next: (items) => {
         this.ngZone.run(() => {
           this.fotoItems = items;
@@ -1429,9 +1444,8 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.ngZone.run(() => {
-          this.fotoError = 'Erro ao carregar fotos.';
+          this.fotoError = 'Não foi possível carregar as fotos. Abra a aba de novo para tentar outra vez.';
           this.fotoLoading = false;
-          this.toast.show('Erro ao carregar fotos.', 'error');
           this.cdr.markForCheck();
         });
       }
@@ -1481,59 +1495,46 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
     this.fotoDragOver = false;
   }
 
-  /**
-   * Upload de fotos via API UploadFotos (Azure). Valida quantidade e tipo; após sucesso recarrega a lista.
-   */
-  private uploadarArquivosFotos(files: File[]): void {
-    if (!this.podePersistirEstacionamento) return;
-    if (this.id == null || !Number.isFinite(this.id)) {
+  /** Reduz cada foto no navegador e envia de uma vez. */
+  private async uploadarArquivosFotos(files: File[]): Promise<void> {
+    if (!this.podeEnviarFoto || this.fotoUploading) return;
+    const id = this.id;
+    if (id == null || !Number.isFinite(id)) {
       this.toast.warning('Salve o cadastro antes de adicionar fotos.');
       return;
     }
-    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    const maxMb = 5;
-    const valid: File[] = [];
-    for (const file of files) {
-      if (this.fotoItems.length + valid.length >= MAX_FOTOS) {
-        this.fotoError = `Máximo ${MAX_FOTOS} fotos. As demais foram ignoradas.`;
-        break;
-      }
-      if (!allowed.includes(file.type)) {
-        this.fotoError = 'Use apenas JPEG, PNG ou WebP.';
-        continue;
-      }
-      if (file.size > maxMb * 1024 * 1024) {
-        this.fotoError = `Cada foto no máximo ${maxMb} MB.`;
-        continue;
-      }
-      valid.push(file);
-    }
-    if (valid.length === 0) return;
-    this.fotoError = null;
+    const vagas = Math.max(0, MAX_FOTOS - this.fotoItems.length);
+    const avisos: string[] = [];
+    if (files.length > vagas) avisos.push(`Máximo de ${MAX_FOTOS} fotos. As demais foram ignoradas.`);
+
     this.fotoUploading = true;
-    this.fotosService.uploadFotos(this.id, valid).subscribe({
-      next: () => {
-        this.ngZone.run(() => {
-          this.fotoUploading = false;
-          this.toast.success('Fotos enviadas.');
-          this.cdr.markForCheck();
-          // Pequeno delay para o backend persistir antes de listar
-          setTimeout(() => this.carregarFotos(), 400);
-        });
-      },
-      error: () => {
-        this.ngZone.run(() => {
-          this.fotoUploading = false;
-          this.fotoError = 'Erro ao enviar fotos. Tente novamente.';
-          this.toast.show('Erro ao enviar fotos.', 'error');
-          this.cdr.markForCheck();
-        });
+    this.fotoError = null;
+    this.cdr.markForCheck();
+    try {
+      const reduzidas: File[] = [];
+      for (const file of files.slice(0, vagas)) {
+        try {
+          reduzidas.push(await reduzirFoto(file, 'Estacionamento'));
+        } catch (e) {
+          avisos.push((e as Error).message);
+        }
       }
-    });
+      if (reduzidas.length > 0) {
+        await firstValueFrom(this.fotosService.uploadFotos(id, reduzidas, this.resolverCodExportacaoConsulta()));
+        this.toast.success(reduzidas.length === 1 ? 'Foto enviada.' : 'Fotos enviadas.');
+        this.carregarFotos();
+      }
+    } catch (e) {
+      avisos.push(mensagemErroApi(e, 'Não foi possível enviar as fotos. Tente de novo.'));
+    } finally {
+      this.fotoUploading = false;
+      this.fotoError = avisos.join(' ') || null;
+      this.cdr.markForCheck();
+    }
   }
 
   removerFoto(index: number): void {
-    if (!this.podePersistirEstacionamento) return;
+    if (!this.podeRemoverFoto) return;
     const item = this.fotoItems[index];
     if (!item) return;
     if (item.file && item.url.startsWith('blob:')) {
@@ -1567,19 +1568,29 @@ export class EstacionamentoFormComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         });
       },
-      error: () => {
+      error: (e: unknown) => {
         this.ngZone.run(() => {
           this.fotoDeleting = false;
-          this.toast.show('Erro ao remover foto.', 'error');
+          this.toast.error(mensagemErroApi(e, 'Não foi possível remover a foto.'));
           this.cdr.markForCheck();
         });
       }
     });
   }
 
-  /** Marca a foto no índice como principal. Não existe endpoint no backend para alterar principal em fotos já salvas; apenas PadraoIndex no upload. */
   definirFotoPrincipal(index: number): void {
-    this.toast.show('Definir como principal não possui endpoint no backend. A ordem principal pode ser enviada no upload (PadraoIndex).', 'info');
+    const item = this.fotoItems[index];
+    if (!this.podeDefinirFotoPrincipal || item?.id == null || item.principal || this.fotoDeleting) return;
+    this.fotosService.definirPrincipal(item.id).subscribe({
+      next: () => {
+        this.toast.success('Foto principal definida.');
+        this.carregarFotos();
+      },
+      error: (e: unknown) => {
+        this.toast.error(mensagemErroApi(e, 'Não foi possível definir a foto principal.'));
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   abrirFotoAmpliada(url: string): void {

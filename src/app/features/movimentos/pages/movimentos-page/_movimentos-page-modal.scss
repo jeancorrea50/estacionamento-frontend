@@ -119,8 +119,8 @@
 .saida-modal__placa {
   margin: 0;
   display: flex;
-  align-items: baseline;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.5rem;
   min-width: 0;
   line-height: 1.2;
   text-align: left;
@@ -171,7 +171,7 @@
 .saida-modal__tempo {
   margin-bottom: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 .saida-modal__tempo-grid {
@@ -201,10 +201,15 @@
   letter-spacing: 0.03em;
   color: var(--text, #0f172a);
   font-variant-numeric: tabular-nums;
+  /* Mesma altura do campo de saída, para as duas datas ficarem na mesma linha. */
+  display: flex;
+  align-items: center;
+  min-height: var(--btn-height, 40px);
 }
 
 .saida-modal__datetime {
   width: 100%;
+  height: var(--btn-height, 40px);
 }
 
 .saida-modal__valores {
@@ -307,6 +312,11 @@
 @media (max-width: 560px) {
   .saida-modal__tempo-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Empilhadas: sem campo ao lado para acompanhar. */
+  .saida-modal__tempo-valor {
+    min-height: 0;
   }
 
   .saida-modal__placa-valor {
@@ -428,9 +438,9 @@
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  background: #fff !important;
-  color: #0f172a;
-  border: 1px solid #e2e8f0;
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  border: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 .recibo-preview-modal__header {
@@ -440,13 +450,13 @@
   gap: 0.75rem;
   flex-shrink: 0;
   padding: 0.875rem 1rem;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 .recibo-preview-modal__header h2 {
   margin: 0;
   font-size: 1.0625rem;
-  color: #0f172a;
+  color: var(--text, #0f172a);
 }
 
 .recibo-preview-modal__frame {
@@ -462,8 +472,8 @@
   margin: 0;
   flex-shrink: 0;
   padding: 0.875rem 1rem;
-  border-top: 1px solid #e2e8f0;
-  background: #fff;
+  border-top: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--surface, #fff);
 }
 
 .recibo-confirm-overlay {
@@ -474,22 +484,22 @@
   width: min(420px, 92vw);
   padding: 1.25rem 1.35rem;
   text-align: center;
-  background: #fff !important;
-  color: #0f172a;
-  border: 1px solid #e2e8f0;
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  border: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 .recibo-confirm-dialog h3 {
   margin: 0 0 0.5rem;
   font-size: 1.125rem;
-  color: #0f172a;
+  color: var(--text, #0f172a);
 }
 
 .recibo-confirm-dialog p {
   margin: 0 0 1.15rem;
   font-size: 0.9375rem;
   line-height: 1.45;
-  color: #475569;
+  color: var(--muted, #475569);
 }
 
 .recibo-confirm-dialog__actions {
@@ -601,7 +611,6 @@
   .modal-content .modal-field-label,
   .modal-content .modal-meta,
   .modal-content .saida-modal__label,
-  .modal-content .saida-modal__status,
   .recibo-confirm-dialog p {
     color: var(--muted) !important;
   }
@@ -796,28 +805,6 @@
   gap: 8px;
   padding: 12px 18px 0;
   flex-shrink: 0;
-}
-
-.es-modal__search {
-  flex: 1 1 auto;
-  min-width: 0;
-  position: relative;
-  display: block;
-}
-
-.es-modal__search-ico {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 1.15rem;
-  color: var(--muted);
-  pointer-events: none;
-}
-
-.es-modal__search .input-control {
-  padding-left: 36px;
-  width: 100%;
 }
 
 .es-modal__chips {

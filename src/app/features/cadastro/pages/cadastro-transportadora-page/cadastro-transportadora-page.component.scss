@@ -1871,3 +1871,16 @@ html.theme-dark .estacao-tabs .tab.tab--active {
     max-width: 100%;
   }
 }
+
+.cad-form__privado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--gts-muted);
+  font-size: 0.75rem;
+
+  .material-symbols-outlined {
+    font-size: 16px;
+  }
+}

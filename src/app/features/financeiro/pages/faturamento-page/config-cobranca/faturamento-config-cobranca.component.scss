@@ -104,7 +104,7 @@
 }
 
 .cfg-search-bar__select {
-  height: 36px;
+  height: var(--btn-height, 40px);
   min-width: 180px;
   padding: 0 12px;
   border-radius: 8px;
@@ -160,7 +160,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 36px;
+  height: var(--btn-height, 40px);
   padding: 0 14px;
   border-radius: 8px;
   border: 1px solid transparent;

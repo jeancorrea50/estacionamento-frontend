@@ -965,92 +965,72 @@
           <div class="cadastro-stack">
           <section class="card card--cadastro-section est-card">
             <div class="card__header">
-              <h2 class="card__title">Fotos</h2>
-              <p class="card__description">Imagem do Estacionamento (opcional). Máximo {{ maxFotos }} fotos. Listagem, envio e remoção via backend (Azure).</p>
+              <h2 class="card__title">Fotos do estacionamento</h2>
+              <p class="card__description">Até {{ maxFotos }} fotos, opcionais. Cada uma é reduzida automaticamente para {{ fotoLimite }}.</p>
             </div>
-            <div class="form-grid">
-              <div class="field field--full">
-                <label class="field__label">Anexar foto</label>
-                @if (fotoLoading) {
-                  <p class="foto-loading">Carregando fotos…</p>
-                } @else {
-                @if (podePersistirEstacionamento) {
-                <div
-                  class="foto-drop-zone"
-                  [class.foto-drop-zone--over]="fotoDragOver"
-                  [class.foto-drop-zone--disabled]="fotoItems.length >= maxFotos || fotoUploading"
-                  (dragover)="onFotoDragOver($event)"
-                  (dragleave)="onFotoDragLeave()"
-                  (drop)="onFotoDrop($event)"
-                >
-                  <p class="foto-drop-zone__text">Arraste fotos aqui</p>
-                  <div class="file-upload">
-                    <span class="file-upload__wrap">
-                      <button
-                        type="button"
-                        class="file-upload__btn"
-                        [disabled]="fotoItems.length >= maxFotos || fotoUploading"
-                      >
-                        {{ fotoUploading ? 'Enviando…' : 'Selecionar imagem' }}
+            <div class="fotos-corpo">
+            @if (fotoLoading) {
+              <p class="foto-loading" role="status">Carregando fotos…</p>
+            } @else if (fotoItems.length > 0) {
+              <div class="esteira-fotos">
+                @for (item of fotoItems; track item.id ?? item.url) {
+                  <div class="esteira-fotos__item" [class.esteira-fotos__item--principal]="item.principal">
+                    <button
+                      type="button"
+                      class="esteira-fotos__thumb"
+                      (click)="abrirFotoAmpliada(item.url)"
+                      [attr.aria-label]="'Ampliar foto ' + ($index + 1)"
+                    >
+                      <img [src]="item.url" alt="" />
+                      @if (item.principal) {
+                        <span class="esteira-fotos__badge-principal">Principal</span>
+                      }
+                    </button>
+                    <div class="esteira-fotos__acoes">
+                      @if (podeDefinirFotoPrincipal && !item.principal) {
+                        <button type="button" (click)="definirFotoPrincipal($index)" title="Definir como principal"
+                          [attr.aria-label]="'Definir foto ' + ($index + 1) + ' como principal'">
+                          <span class="material-symbols-outlined" aria-hidden="true">star</span>
+                        </button>
+                      }
+                      <button type="button" (click)="abrirFotoAmpliada(item.url)" title="Ampliar"
+                        [attr.aria-label]="'Ampliar foto ' + ($index + 1)">
+                        <span class="material-symbols-outlined" aria-hidden="true">zoom_in</span>
                       </button>
-                      <input
-                        type="file"
-                        class="file-upload__input file-upload__input--overlay"
-                        accept="image/jpeg,image/png,image/webp"
-                        multiple
-                        [disabled]="fotoItems.length >= maxFotos || fotoUploading"
-                        (change)="onFotoChange($event)"
-                      />
-                    </span>
-                  </div>
-                </div>
-                }
-                }
-                @if (fotoError) {
-                  <span class="field__error">{{ fotoError }}</span>
-                }
-                @if (fotoItems.length > 0 && !fotoLoading) {
-                  <p class="foto-count">{{ fotoItems.length }} / {{ maxFotos }} fotos (ordenadas pela ordem do backend)</p>
-                  <div class="esteira-fotos">
-                    @for (item of fotoItems; track item.id ?? item.url) {
-                      <div class="esteira-fotos__item" [class.esteira-fotos__item--principal]="item.principal">
-                        <span class="esteira-fotos__ordem" aria-hidden="true">Ordem {{ (item.ordem ?? $index) + 1 }}</span>
-                        <button
-                          type="button"
-                          class="esteira-fotos__thumb"
-                          (click)="abrirFotoAmpliada(item.url)"
-                          aria-label="Ver em tamanho maior"
-                        >
-                          <img [src]="item.url" [alt]="item.file?.name ?? 'Foto'" />
-                          @if (item.principal) {
-                            <span class="esteira-fotos__badge-principal" aria-hidden="true">Principal</span>
-                          }
+                      @if (podeRemoverFoto) {
+                        <button type="button" class="esteira-fotos__remove" [disabled]="fotoDeleting"
+                          (click)="removerFoto($index)" title="Remover"
+                          [attr.aria-label]="'Remover foto ' + ($index + 1)">
+                          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                         </button>
-                        @if (podePersistirEstacionamento) {
-                        <button
-                          type="button"
-                          class="esteira-fotos__set-principal"
-                          (click)="definirFotoPrincipal($index)"
-                          [class.esteira-fotos__set-principal--active]="item.principal"
-                          [title]="endpointPrincipalFalta ? 'Endpoint para definir principal não disponível no backend.' : 'Definir como foto principal'"
-                        >
-                          {{ item.principal ? 'Principal' : 'Definir como principal' }}
-                        </button>
-                        <button
-                          type="button"
-                          class="esteira-fotos__remove"
-                          [disabled]="fotoDeleting"
-                          (click)="removerFoto($index)"
-                          aria-label="Remover foto"
-                        >
-                          {{ fotoDeleting ? 'Removendo…' : 'Remover' }}
-                        </button>
-                        }
-                      </div>
-                    }
+                      }
+                    </div>
                   </div>
                 }
               </div>
+            } @else if (!fotoError) {
+              <p class="foto-loading">Nenhuma foto cadastrada.</p>
+            }
+            @if (podeEnviarFoto && !fotoLoading && fotoItems.length < maxFotos) {
+              <div
+                class="foto-drop-zone"
+                [class.foto-drop-zone--over]="fotoDragOver"
+                [class.foto-drop-zone--disabled]="fotoUploading"
+                (dragover)="onFotoDragOver($event)"
+                (dragleave)="onFotoDragLeave()"
+                (drop)="onFotoDrop($event)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+                <p class="foto-drop-zone__text">Arraste fotos para cá ou selecione. JPG, PNG ou WebP.</p>
+                <button type="button" class="btn btn-primary" [disabled]="fotoUploading" (click)="fotoInput.click()">
+                  {{ fotoUploading ? 'Enviando…' : 'Selecionar foto' }}
+                </button>
+                <input #fotoInput type="file" hidden multiple [accept]="fotoTiposAceitos" (change)="onFotoChange($event)" />
+              </div>
+            }
+            @if (fotoError) {
+              <p class="field__error" role="alert">{{ fotoError }}</p>
+            }
             </div>
           </section>
           </div>
@@ -1066,7 +1046,7 @@
               </div>
               <div class="est-aside__tip" role="note">
                 <span class="material-symbols-outlined est-aside__tip-icon" aria-hidden="true">photo_camera</span>
-                <p>Use JPEG, PNG ou WebP. Cada arquivo até 5 MB.</p>
+                <p>Use fotos na horizontal, com a entrada ou o pátio bem visíveis.</p>
               </div>
             </div>
           </aside>

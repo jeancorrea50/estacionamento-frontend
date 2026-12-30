@@ -61,31 +61,17 @@
   }
 }
 
+/* A caixa é a do app-campo-busca; aqui só o lugar dele e do botão. */
 .eco-toolbar__search {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 0.35rem;
   flex: 1 1 220px;
   max-width: 360px;
-  padding: 0.2rem 0.45rem;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle, #363642);
-  background: color-mix(in srgb, #121218 80%, transparent);
+}
 
-  input {
-    flex: 1;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font-size: 0.8125rem;
-    outline: none;
-    min-width: 0;
-  }
-
-  .material-symbols-outlined {
-    font-size: 18px;
-    color: var(--muted);
-  }
+.eco-toolbar .eco-btn {
+  min-height: var(--btn-height, 40px);
 }
 
 .eco-toolbar__filters {
@@ -94,7 +80,7 @@
   gap: 0.4rem;
 
   select {
-    min-height: 32px;
+    min-height: var(--btn-height, 40px);
     border-radius: 8px;
     border: 1px solid var(--border-subtle, #363642);
     background: color-mix(in srgb, #1c1c24 90%, transparent);

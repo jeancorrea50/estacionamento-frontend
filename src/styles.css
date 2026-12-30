@@ -2817,6 +2817,15 @@ html.theme-light .modal-content .btn--primary {
   }
 }
 
+/* Celular: o aviso fica acima da barra inferior e dos botões fixos de Entrada e saída. */
+html.has-bottom-nav {
+  --gts-toast-fundo: calc(76px + env(safe-area-inset-bottom));
+}
+
+html.has-bottom-nav:has(.portaria-cta) {
+  --gts-toast-fundo: calc(140px + env(safe-area-inset-bottom));
+}
+
 /* Impressão de relatórios (ex.: Meus agendamentos): some o "chrome" do app. */
 @media print {
   app-sidebar,

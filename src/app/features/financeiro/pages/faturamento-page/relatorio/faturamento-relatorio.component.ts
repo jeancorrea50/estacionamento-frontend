@@ -28,11 +28,13 @@ import {
   RELATORIO_STATUS_OPCOES,
   RELATORIO_TIPO_OPCOES,
 } from './faturamento-relatorio.types';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-faturamento-relatorio',
   standalone: true,
   imports: [
+    BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatSnackBarModule,

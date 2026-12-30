@@ -10,139 +10,104 @@
       </div>
     </header>
 
-    <section class="rel-toolbar rel-toolbar--compact" aria-label="Filtros do relatório de movimentações">
-      <div class="rel-filters__primary">
-        <div class="rel-field rel-field--periodo">
-          <span class="rel-field__label">Período</span>
-          <app-periodo-data-picker
-            emptyLabel="Data"
-            ariaLabel="Selecionar período de abrangência"
-            [dataInicial]="dataInicial"
-            [dataFinal]="dataFinal"
-            (periodoChange)="onPeriodo($event)"
-          />
-        </div>
-
-        <label class="rel-field">
-          <span class="rel-field__label">Placa</span>
-          <input
-            type="text"
-            class="rel-field__control"
-            [(ngModel)]="placa"
-            placeholder="ABC1D23"
-          />
-        </label>
-
-        <label class="rel-field">
-          <span class="rel-field__label">Transportadora</span>
-          <select class="rel-field__control" [(ngModel)]="transportadoraId">
-            <option [ngValue]="null">Todas</option>
-            @for (t of transportadoras; track t.id) {
-              <option [ngValue]="t.id">{{ t.label }}</option>
-            }
-          </select>
-        </label>
-
-        <div class="rel-filters__actions">
-          <button type="button" class="btn btn-secondary" (click)="buscar()" [disabled]="loading()">
-            <span class="material-symbols-outlined" aria-hidden="true">search</span>
-            Buscar
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary rel-filters__mais"
-            [class.rel-filters__mais--ativo]="filtrosAvancadosAbertos()"
-            [attr.aria-expanded]="filtrosAvancadosAbertos()"
-            aria-controls="rel-filtros-avancados"
-            (click)="toggleFiltrosAvancados()"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-            Mais filtros
-            @if (filtrosAvancadosAtivosCount() > 0) {
-              <span class="rel-filters__badge" aria-hidden="true">{{ filtrosAvancadosAtivosCount() }}</span>
-            }
-          </button>
-          <span class="rel-filters__divider" aria-hidden="true"></span>
-          <button type="button" class="btn btn-secondary" (click)="limparFiltros()" [disabled]="loading()">
-            Limpar
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            (click)="imprimirPdf()"
-            [disabled]="loading() || exportando()"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-            PDF
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="exportarExcel()"
-            [disabled]="loading() || exportando()"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">table_view</span>
-            Excel
-          </button>
-        </div>
-      </div>
-
-      @if (filtrosAvancadosAbertos()) {
-        <div
-          id="rel-filtros-avancados"
-          class="rel-filters__advanced"
-          role="region"
-          aria-label="Filtros avançados"
-        >
-          <label class="rel-field">
-            <span class="rel-field__label">Status</span>
-            <select class="rel-field__control" [(ngModel)]="status">
-              <option [ngValue]="null">Todos</option>
-              @for (s of statusOpcoes; track s.value) {
-                <option [ngValue]="s.value">{{ s.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="rel-field">
-            <span class="rel-field__label">Faturado</span>
-            <select class="rel-field__control" [(ngModel)]="faturado">
-              @for (o of boolOpcoes; track $index) {
-                <option [ngValue]="o.value">{{ o.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="rel-field">
-            <span class="rel-field__label">Excedente</span>
-            <select class="rel-field__control" [(ngModel)]="ehExcedente">
-              @for (o of boolOpcoes; track $index) {
-                <option [ngValue]="o.value">{{ o.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="rel-field">
-            <span class="rel-field__label">Avulso</span>
-            <select class="rel-field__control" [(ngModel)]="avulso">
-              @for (o of boolOpcoes; track $index) {
-                <option [ngValue]="o.value">{{ o.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="rel-field rel-field--wide">
-            <span class="rel-field__label">Busca (descrição / observação)</span>
-            <input
-              type="text"
-              class="rel-field__control"
-              [(ngModel)]="descricao"
-              placeholder="Texto livre"
-            />
-          </label>
-        </div>
-      }
-    </section>
+    <app-barra-filtros (aplicar)="buscar()">
+      <app-campo-busca barraBusca (buscar)="buscar()">
+        <input
+          type="search"
+          placeholder="Buscar por placa"
+          [(ngModel)]="placa"
+          (keyup.enter)="buscar()"
+          autocomplete="off"
+          aria-label="Termo de busca"
+        />
+      </app-campo-busca>
+      <app-filtro
+        rotulo="Período"
+        icone="calendar_month"
+        [valor]="dataInicial | rotuloPeriodo: dataFinal"
+        [fixo]="true"
+      >
+        <app-periodo-data-picker
+          emptyLabel="Qualquer data"
+          ariaLabel="Selecionar período"
+          [dataInicial]="dataInicial"
+          [dataFinal]="dataFinal"
+          (periodoChange)="onPeriodo($event)"
+        />
+      </app-filtro>
+      <app-filtro
+        rotulo="Descrição"
+        icone="notes"
+        [valor]="descricao"
+        (limpar)="descricao = ''"
+      >
+        <input type="text" [(ngModel)]="descricao" placeholder="Descrição ou observação" aria-label="Descrição" />
+      </app-filtro>
+      <app-filtro
+        rotulo="Transportadora"
+        icone="local_shipping"
+        [valor]="transportadoraId | rotuloOpcao: transportadoras"
+        (limpar)="transportadoraId = null"
+      >
+        <select [(ngModel)]="transportadoraId" aria-label="Transportadora">
+          <option [ngValue]="null">Todas</option>
+          @for (o of transportadoras; track $index) {
+            <option [ngValue]="o.id">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Status"
+        icone="task_alt"
+        [valor]="status | rotuloOpcao: statusOpcoes"
+        (limpar)="status = null"
+      >
+        <select [(ngModel)]="status" aria-label="Status">
+          <option [ngValue]="null">Todos</option>
+          @for (o of statusOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Faturado"
+        icone="receipt_long"
+        [valor]="faturado | rotuloOpcao: boolOpcoes"
+        (limpar)="faturado = null"
+      >
+        <select [(ngModel)]="faturado" aria-label="Faturado">
+          @for (o of boolOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Excedente"
+        icone="more_time"
+        [valor]="ehExcedente | rotuloOpcao: boolOpcoes"
+        (limpar)="ehExcedente = null"
+      >
+        <select [(ngModel)]="ehExcedente" aria-label="Excedente">
+          @for (o of boolOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Avulso"
+        icone="confirmation_number"
+        [valor]="avulso | rotuloOpcao: boolOpcoes"
+        (limpar)="avulso = null"
+      >
+        <select [(ngModel)]="avulso" aria-label="Avulso">
+          @for (o of boolOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-barra-acao rotulo="Exportar PDF" icone="picture_as_pdf" [desabilitada]="loading() || exportando()" (acionar)="imprimirPdf()" />
+      <app-barra-acao rotulo="Exportar Excel" icone="table_view" [desabilitada]="loading() || exportando()" (acionar)="exportarExcel()" />
+    </app-barra-filtros>
 
     @if (loading()) {
       <p class="rel-loading">Carregando relatório…</p>
@@ -152,7 +117,7 @@
       <div class="rel-empty" role="status">
         <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
         <p>
-          Ajuste os filtros e clique em <strong>Buscar</strong> para pré-visualizar. Use
+          Escolha os filtros e toque em <strong>Aplicar</strong>, ou pesquise, para pré-visualizar. Use
           <strong>PDF</strong> ou <strong>Excel</strong> para exportar.
         </p>
       </div>

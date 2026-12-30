@@ -10,103 +10,70 @@
       </div>
     </header>
 
-    <section class="rel-toolbar" aria-label="Filtros do relatório de transportadoras">
-      <div class="rel-filters__grid">
-        <div class="rel-field rel-field--periodo">
-          <span class="rel-field__label">Período de criação</span>
-          <app-periodo-data-picker
-            emptyLabel="Criação"
-            ariaLabel="Selecionar período de criação"
-            [dataInicial]="dataInicial"
-            [dataFinal]="dataFinal"
-            (periodoChange)="onPeriodo($event)"
-          />
-        </div>
-
-        <label class="rel-field rel-field--wide">
-          <span class="rel-field__label">Busca / descrição</span>
-          <input
-            type="text"
-            class="rel-field__control"
-            [(ngModel)]="descricao"
-            placeholder="Razão social, fantasia…"
-          />
-        </label>
-
-        <label class="rel-field">
-          <span class="rel-field__label">CNPJ</span>
-          <input
-            type="text"
-            class="rel-field__control"
-            name="rel-cnpj"
-            [(ngModel)]="cnpj"
-            appCnpjFormat
-            inputmode="numeric"
-            placeholder="00.000.000/0000-00"
-            maxlength="18"
-          />
-        </label>
-
-        <label class="rel-field">
-          <span class="rel-field__label">Ativo</span>
-          <select class="rel-field__control" [(ngModel)]="ativo">
-            @for (o of ativoOpcoes; track $index) {
-              <option [ngValue]="o.value">{{ o.label }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="rel-field">
-          <span class="rel-field__label">Qtd. veículos (mín.)</span>
-          <input
-            type="number"
-            class="rel-field__control"
-            [(ngModel)]="quantidadeVeiculosMin"
-            min="0"
-            step="1"
-          />
-        </label>
-
-        <label class="rel-field">
-          <span class="rel-field__label">Qtd. veículos (máx.)</span>
-          <input
-            type="number"
-            class="rel-field__control"
-            [(ngModel)]="quantidadeVeiculosMax"
-            min="0"
-            step="1"
-          />
-        </label>
-      </div>
-
-      <div class="rel-filters__actions">
-        <button type="button" class="btn btn-secondary" (click)="limparFiltros()" [disabled]="loading()">
-          Limpar
-        </button>
-        <button type="button" class="btn btn-secondary" (click)="buscar()" [disabled]="loading()">
-          <span class="material-symbols-outlined" aria-hidden="true">search</span>
-          Buscar
-        </button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          (click)="imprimirPdf()"
-          [disabled]="loading() || exportando()"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-          PDF
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          (click)="exportarExcel()"
-          [disabled]="loading() || exportando()"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">table_view</span>
-          Excel
-        </button>
-      </div>
-    </section>
+    <app-barra-filtros (aplicar)="buscar()">
+      <app-campo-busca barraBusca (buscar)="buscar()">
+        <input
+          type="search"
+          placeholder="Buscar por razão social ou fantasia"
+          [(ngModel)]="descricao"
+          (keyup.enter)="buscar()"
+          autocomplete="off"
+          aria-label="Termo de busca"
+        />
+      </app-campo-busca>
+      <app-filtro
+        rotulo="Período de criação"
+        icone="calendar_month"
+        [valor]="dataInicial | rotuloPeriodo: dataFinal"
+        [fixo]="true"
+      >
+        <app-periodo-data-picker
+          emptyLabel="Qualquer data"
+          ariaLabel="Selecionar período de criação"
+          [dataInicial]="dataInicial"
+          [dataFinal]="dataFinal"
+          (periodoChange)="onPeriodo($event)"
+        />
+      </app-filtro>
+      <app-filtro
+        rotulo="CNPJ"
+        icone="badge"
+        [valor]="cnpj"
+        (limpar)="cnpj = ''"
+      >
+        <input type="text" [(ngModel)]="cnpj" placeholder="00.000.000/0000-00" aria-label="CNPJ" appCnpjFormat inputmode="numeric" maxlength="18" />
+      </app-filtro>
+      <app-filtro
+        rotulo="Situação"
+        icone="task_alt"
+        [valor]="ativo | rotuloOpcao: ativoOpcoes"
+        (limpar)="ativo = null"
+      >
+        <select [(ngModel)]="ativo" aria-label="Situação">
+          @for (o of ativoOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Mínimo de veículos"
+        icone="directions_car"
+        [valor]="quantidadeVeiculosMin === null ? '' : '' + quantidadeVeiculosMin"
+        (limpar)="quantidadeVeiculosMin = null"
+      >
+        <input type="number" [(ngModel)]="quantidadeVeiculosMin" min="0" step="1" aria-label="Mínimo de veículos" />
+      </app-filtro>
+      <app-filtro
+        rotulo="Máximo de veículos"
+        icone="directions_car"
+        [valor]="quantidadeVeiculosMax === null ? '' : '' + quantidadeVeiculosMax"
+        (limpar)="quantidadeVeiculosMax = null"
+      >
+        <input type="number" [(ngModel)]="quantidadeVeiculosMax" min="0" step="1" aria-label="Máximo de veículos" />
+      </app-filtro>
+      <app-barra-acao rotulo="Exportar PDF" icone="picture_as_pdf" [desabilitada]="loading() || exportando()" (acionar)="imprimirPdf()" />
+      <app-barra-acao rotulo="Exportar Excel" icone="table_view" [desabilitada]="loading() || exportando()" (acionar)="exportarExcel()" />
+    </app-barra-filtros>
 
     @if (loading()) {
       <p class="rel-loading">Carregando relatório…</p>
@@ -116,7 +83,7 @@
       <div class="rel-empty" role="status">
         <span class="material-symbols-outlined" aria-hidden="true">summarize</span>
         <p>
-          Ajuste os filtros e clique em <strong>Buscar</strong> para pré-visualizar. Use
+          Escolha os filtros e toque em <strong>Aplicar</strong>, ou pesquise, para pré-visualizar. Use
           <strong>PDF</strong> ou <strong>Excel</strong> para exportar.
         </p>
       </div>

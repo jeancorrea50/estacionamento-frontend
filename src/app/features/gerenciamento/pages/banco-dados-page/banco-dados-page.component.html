@@ -33,25 +33,30 @@
       }
       @default {
 <div class="tab-content tab-content--conexoes">
-  <div class="tab-content__actions tab-content__actions--toolbar">
-    <app-campo-busca class="bd-busca">
+  <app-barra-filtros>
+    <app-campo-busca barraBusca>
       <input
         type="search"
-        class="input-control bd-busca__input"
-        placeholder="Buscar por nome, host, database, autor..."
+        placeholder="Buscar por nome, host, database ou autor"
         aria-label="Buscar conexões"
         autocomplete="off"
         [value]="filtroRapido()"
         (input)="filtroRapido.set($any($event.target).value)"
       />
     </app-campo-busca>
-    <div class="tab-content__actions-end">
-      <button type="button" class="btn btn-secondary" [disabled]="migrandoTodos()" (click)="migrarTodos()">
-        {{ migrandoTodos() ? 'Migrando...' : 'Aplicar migrations (todos)' }}
-      </button>
-      <button type="button" class="btn btn-primary" (click)="openNovo()">Nova conexão</button>
-    </div>
-  </div>
+    <app-barra-acao [rotulo]="migrandoTodos() ? 'Migrando...' : 'Aplicar migrations em todos'" icone="database_upload" [desabilitada]="migrandoTodos()" (acionar)="migrarTodos()" />
+    <button
+      barraPrincipal
+      type="button"
+      class="barra-filtros__botao barra-filtros__botao--principal"
+      aria-label="Nova conexão"
+      title="Nova conexão"
+      (click)="openNovo()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+      <span class="barra-filtros__texto">Nova conexão</span>
+    </button>
+  </app-barra-filtros>
 
   @if (erro()) {
     <p class="error-msg" role="alert">{{ erro() }}</p>

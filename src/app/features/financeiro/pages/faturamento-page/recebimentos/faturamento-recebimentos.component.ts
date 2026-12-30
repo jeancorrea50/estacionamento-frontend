@@ -47,7 +47,7 @@ import type {
   RecebimentoPeriodoGranularidade,
   RecebimentoResumo
 } from './faturamento-recebimentos.types';
-import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 interface PeriodoGranularidadeOpcao {
   id: RecebimentoPeriodoGranularidade;
@@ -64,7 +64,7 @@ interface RecCalendarioCelula {
 @Component({
   selector: 'app-faturamento-recebimentos',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatButtonModule,
@@ -248,7 +248,6 @@ export class FaturamentoRecebimentosComponent implements OnInit {
           id: 'registrar',
           icon: 'payments',
           label: 'Registrar',
-          display: 'text',
           variant: 'primary',
           disabled: (r) => this.bloquearPagamentoPrincipal(r),
           run: (r) => this.registrarPagamento(r)
@@ -257,17 +256,15 @@ export class FaturamentoRecebimentosComponent implements OnInit {
           id: 'parcial',
           icon: 'pie_chart',
           label: 'Parcial',
-          display: 'text',
           disabled: (r) => this.bloquearPagamentoPrincipal(r),
           run: (r) => this.abrirPagamentoParcial(r)
         },
-        { id: 'editar', icon: 'edit', label: 'Editar pagamento', overflow: true, run: (r) => this.editarPagamento(r) },
+        { id: 'editar', icon: 'edit', label: 'Editar pagamento', run: (r) => this.editarPagamento(r) },
         {
           id: 'estornar',
           icon: 'undo',
           label: 'Estornar pagamento',
           variant: 'danger',
-          overflow: true,
           run: (r) => this.estornarPagamento(r)
         },
         {
@@ -275,7 +272,6 @@ export class FaturamentoRecebimentosComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir cobrança',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.auth.isAdmin(),
           run: (r) => this.excluirCobranca(r)
         }

@@ -37,7 +37,11 @@ import {
 } from '../../models/erro-sistema.models';
 import { ErroSistemaApiService } from '../../services/erro-sistema-api.service';
 import { criarTemaGraficos } from '../banco-dados-page/abas/bd-grafico-tema';
-import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
+import {
+  PeriodoDataPickerComponent,
+  type PeriodoDataSelecionado,
+} from '../../../../shared/ui/periodo-data-picker/periodo-data-picker.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 const TAMANHO_PAGINA = 25;
 const DIAS_PADRAO = 30;
@@ -60,7 +64,7 @@ const TOM_STATUS: Record<StatusErroSistema, GtsPillTone> = {
 @Component({
   selector: 'app-erros-page',
   standalone: true,
-  imports: [CampoDataComponent, DatePipe, DecimalPipe, FormsModule, MatSnackBarModule, NgApexchartsModule, AgGridAngular],
+  imports: [BARRA_FILTROS, PeriodoDataPickerComponent, DatePipe, DecimalPipe, FormsModule, MatSnackBarModule, NgApexchartsModule, AgGridAngular],
   templateUrl: './erros-page.component.html',
   styleUrls: ['./erros-page.component.scss'],
 })
@@ -281,13 +285,9 @@ export class ErrosPageComponent implements OnInit {
     this.carregar();
   }
 
-  limparFiltro(): void {
-    this.dataInicio = isoData(diasAtras(DIAS_PADRAO - 1));
-    this.dataFim = isoData(new Date());
-    this.status = null;
-    this.codExportacao = '';
-    this.texto = '';
-    this.aplicarFiltro();
+  onPeriodo(p: PeriodoDataSelecionado): void {
+    this.dataInicio = p.dataInicial;
+    this.dataFim = p.dataFinal;
   }
 
   carregar(): void {

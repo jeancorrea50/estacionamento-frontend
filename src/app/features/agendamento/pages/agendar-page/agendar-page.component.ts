@@ -52,7 +52,7 @@ import { JanelaAgendamentoService } from '../../services/janela-agendamento.serv
 import { JanelaDisponibilidadeRealtimeService } from '../../services/janela-disponibilidade-realtime.service';
 import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
 import { PlacaComponent } from '../../../../shared/ui/placa/placa.component';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 type Periodo = 'proximos' | 'hoje' | 'mes' | 'todos';
 type Situacao = 'agendado' | 'no_patio' | 'concluido' | 'cancelado';
@@ -187,7 +187,7 @@ function linhaDe(item: AgendamentoSearchItem): Linha {
 @Component({
   selector: 'app-agendar-page',
   standalone: true,
-  imports: [CampoBuscaComponent, PlacaComponent, FormsModule, DatePipe, MatMenuModule, AgGridAngular, AgendamentoNovoModalComponent],
+  imports: [BARRA_FILTROS, PlacaComponent, FormsModule, DatePipe, MatMenuModule, AgGridAngular, AgendamentoNovoModalComponent],
   templateUrl: './agendar-page.component.html',
   styleUrls: ['./agendar-page.component.scss'],
 })
@@ -238,10 +238,10 @@ export class AgendarPageComponent implements OnInit {
   readonly situacao = signal<Situacao | 'todas'>('todas');
   readonly frete = signal<Frete | 'todos'>('todos');
   readonly busca = signal('');
-  readonly filtrosAbertos = signal(false);
-  readonly filtrosAtivos = computed(
-    () => Number(this.situacao() !== 'todas') + Number(this.frete() !== 'todos'),
-  );
+  readonly rotuloSituacao = computed(() => {
+    const s = this.situacao();
+    return s === 'todas' ? '' : SITUACAO[s].label;
+  });
 
   // ─── Modal ────────────────────────────────────────────────────────────
   readonly showForm = signal(false);
@@ -469,7 +469,6 @@ export class AgendarPageComponent implements OnInit {
             id: 'agendar-de-novo',
             icon: 'event_repeat',
             label: 'Agendar de novo esta placa',
-            overflow: true,
             hidden: (row) => ehGrupo(row) || !this.podeCriar,
             run: (row) => this.agendarDeNovo(row as Linha),
           },
@@ -478,7 +477,6 @@ export class AgendarPageComponent implements OnInit {
             icon: 'event_busy',
             label: 'Cancelar agendamento',
             variant: 'danger',
-            overflow: true,
             hidden: (row) =>
               ehGrupo(row) || !this.podeCancelar || (row as Linha).situacao !== 'agendado',
             run: (row) => this.cancelar(row as Linha),

@@ -43,6 +43,8 @@ import { JanelaAgendamentoService } from '../../services/janela-agendamento.serv
 import { JanelaDisponibilidadeRealtimeService } from '../../services/janela-disponibilidade-realtime.service';
 import { formatIsoDateBr } from '../agendamentos-page/agendamento-dashboard.util';
 import { enriquecerJanelaListItem } from './janela-lista-resumo.util';
+import { FormsModule } from '@angular/forms';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 type FiltroAtivo = 'todas' | 'ativas' | 'inativas';
 
@@ -60,7 +62,8 @@ function iconeTexto(icone: string, texto: string): string {
 @Component({
   selector: 'app-janelas-page',
   standalone: true,
-  imports: [MatDialogModule, RouterLink, AgGridAngular],
+  imports: [BARRA_FILTROS,
+    FormsModule, MatDialogModule, RouterLink, AgGridAngular],
   templateUrl: './janelas-page.component.html',
   styleUrls: ['./janelas-page.component.scss'],
 })
@@ -190,7 +193,6 @@ export class JanelasPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           variant: 'primary',
           hidden: () => !this.podeAlterar,
           disabled: (r) => this.abrindoId() === r.id,
@@ -200,7 +202,6 @@ export class JanelasPageComponent implements OnInit {
           id: 'duplicar',
           icon: 'content_copy',
           label: 'Duplicar',
-          display: 'text',
           hidden: () => !this.podeCriar,
           run: (r) => this.duplicar(r),
         },
@@ -209,7 +210,6 @@ export class JanelasPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.podeExcluir,
           run: (r) => this.excluir(r),
         },

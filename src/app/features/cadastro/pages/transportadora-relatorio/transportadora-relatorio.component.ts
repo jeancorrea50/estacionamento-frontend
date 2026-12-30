@@ -26,11 +26,13 @@ import {
   gtsPillColumn,
   injectGtsGridTheme,
 } from '../../../../shared/grid';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-transportadora-relatorio',
   standalone: true,
   imports: [
+    BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatSnackBarModule,

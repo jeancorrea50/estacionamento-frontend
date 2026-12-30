@@ -55,6 +55,7 @@ import {
   mapVisaoResumoFinanceiro,
   type AlertaKpiVm
 } from './faturamento-visao-geral.mapper';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 type VisaoPeriodoGranularidade = 'dia' | 'mes' | 'ano';
 
@@ -74,6 +75,7 @@ interface LookupFiltro {
   selector: 'app-faturamento-visao-geral',
   standalone: true,
   imports: [
+    BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -110,7 +112,6 @@ export class FaturamentoVisaoGeralComponent implements OnInit {
   readonly estacionamentoFiltro = signal<number | 'all'>('all');
   readonly modalidadeFiltro = signal<string>('all');
   readonly statusFiltro = signal<string>('all');
-  readonly panelFiltrosAberto = signal(false);
   readonly loading = signal(false);
 
   readonly transportadorasOpcoes = signal<LookupFiltro[]>([]);
@@ -119,27 +120,6 @@ export class FaturamentoVisaoGeralComponent implements OnInit {
   readonly modalidadesOpcoes = ['PIX', 'Boleto', 'Transferência', 'Cartão'];
 
   readonly statusOpcoes: FaturaStatusVisao[] = ['Pago', 'Em aberto', 'Vencido', 'Parcial', 'Aguardando envio', 'Cancelada'];
-
-  readonly filtrosAtivosCount = computed(() => {
-    let c = 0;
-    if (this.transportadoraFiltro() !== 'all') c++;
-    if (this.estacionamentoFiltro() !== 'all') c++;
-    if (this.modalidadeFiltro() !== 'all') c++;
-    if (this.statusFiltro() !== 'all') c++;
-    return c;
-  });
-
-  limparFiltros(): void {
-    this.transportadoraFiltro.set('all');
-    this.estacionamentoFiltro.set('all');
-    this.modalidadeFiltro.set('all');
-    this.statusFiltro.set('all');
-    this.carregarDashboard();
-  }
-
-  onFiltroChange(): void {
-    this.carregarDashboard();
-  }
 
   ngOnInit(): void {
     this.carregarLookups();
@@ -482,14 +462,6 @@ export class FaturamentoVisaoGeralComponent implements OnInit {
     if (!target.closest('.rec-data-picker')) {
       this.panelDataAberto.set(false);
     }
-    if (!target.closest('.rec-filter-bar')) {
-      this.panelFiltrosAberto.set(false);
-    }
-  }
-
-  togglePanelFiltros(event: MouseEvent): void {
-    event.stopPropagation();
-    this.panelFiltrosAberto.update((v) => !v);
   }
 
   @HostListener('document:mouseup')

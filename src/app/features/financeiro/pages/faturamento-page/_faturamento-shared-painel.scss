@@ -839,15 +839,15 @@ html.theme-light .fat-quick-chip--active .fat-quick-chip__count {
 
 .rec-kpi-card__content.mat-mdc-card-content {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px !important;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px !important;
 }
 
 .rec-kpi-card__ico-wrap {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;

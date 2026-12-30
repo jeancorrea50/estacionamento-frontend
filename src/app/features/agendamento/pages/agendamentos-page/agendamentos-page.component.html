@@ -50,162 +50,72 @@
         </div>
       } @else {
         <!-- ═══ Barra: busca (principal) → filtros → ações secundárias ═══ -->
-        <form
-          class="card tb"
-          role="search"
-          aria-label="Filtrar agendamentos"
-          (ngSubmit)="buscarPelaBarra()"
-        >
-          <div class="tb__main">
-            <app-campo-busca class="input input--search tb__busca">
-              <input
-                type="search"
-                name="busca"
-                inputmode="search"
-                autocomplete="off"
-                placeholder="Placa, motorista ou CPF"
-                aria-label="Buscar por placa, motorista ou CPF"
-                [(ngModel)]="filtroBusca"
+        <app-barra-filtros (aplicar)="onBuscar()">
+          <app-campo-busca barraBusca (buscar)="onBuscar()">
+            <input
+              type="search"
+              placeholder="Buscar por placa, motorista ou CPF"
+              [(ngModel)]="filtroBusca"
+              (keyup.enter)="onBuscar()"
+              autocomplete="off"
+              aria-label="Termo de busca"
+            />
+          </app-campo-busca>
+          @if (podeOperarPatio) {
+            <app-filtro
+              rotulo="Transportadora"
+              icone="local_shipping"
+              [valor]="filtroTransportadoraId ? filtroTransportadoraNome : ''"
+              (limpar)="onFiltroTransportadoraId(null)"
+            >
+              <app-transportadora-lookup-field
+                [transportadoraId]="filtroTransportadoraId"
+                [transportadoraNome]="filtroTransportadoraNome"
+                placeholder="Todas as transportadoras"
+                ariaLabel="Filtrar por transportadora"
+                (transportadoraIdChange)="onFiltroTransportadoraId($event)"
+                (transportadoraNomeChange)="onFiltroTransportadoraNome($event)"
               />
-            </app-campo-busca>
-
-            <!-- Só no celular: abre os filtros secundários -->
+            </app-filtro>
+          }
+          @if (podeOperarPatio) {
+            <app-barra-acao rotulo="Destinar vagas" icone="assignment_add" (acionar)="abrirDestinarVagas()" />
+          }
+          <app-barra-acao rotulo="Exportar PDF" icone="picture_as_pdf" [desabilitada]="exportando()" (acionar)="exportarPdf()" />
+          <app-barra-acao rotulo="Exportar Excel" icone="table_view" [desabilitada]="exportando()" (acionar)="exportarExcel()" />
+          <div barraRapidos class="date-stepper" role="group" aria-label="Data ou período">
             <button
               type="button"
-              class="icon-btn tb__only-mobile tb__filtros-btn"
-              aria-controls="tb-filtros"
-              [attr.aria-expanded]="filtrosAbertos()"
-              [attr.aria-label]="
-                'Filtros' + (filtrosAtivos() ? ' (' + filtrosAtivos() + ' ativos)' : '')
-              "
-              (click)="filtrosAbertos.set(!filtrosAbertos())"
+              class="icon-btn"
+              [attr.aria-label]="variosDias() ? 'Período anterior' : 'Dia anterior'"
+              (click)="mudarDia(-1)"
             >
-              <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-              @if (filtrosAtivos()) {
-                <span class="tb__badge" aria-hidden="true">{{ filtrosAtivos() }}</span>
-              }
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
             </button>
+            <app-periodo-data-picker
+              class="date-stepper__periodo"
+              ariaLabel="Escolher um dia ou vários dias"
+              [maxDias]="maxDiasPeriodo"
+              [permiteLimpar]="false"
+              [dataInicial]="dataSelecionadaIso()"
+              [dataFinal]="dataFinalIso()"
+              (periodoChange)="onPeriodo($event)"
+            />
             <button
               type="button"
-              class="icon-btn tb__only-mobile"
-              aria-label="Mais ações"
-              [matMenuTriggerFor]="maisMenu"
+              class="icon-btn"
+              [attr.aria-label]="variosDias() ? 'Próximo período' : 'Próximo dia'"
+              (click)="mudarDia(1)"
             >
-              <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
             </button>
-          </div>
-
-          <div id="tb-filtros" class="tb__filtros" [class.is-open]="filtrosAbertos()">
-            @if (podeOperarPatio) {
-              <div class="tb__transp">
-                <app-transportadora-lookup-field
-                  [transportadoraId]="filtroTransportadoraId"
-                  [transportadoraNome]="filtroTransportadoraNome"
-                  placeholder="Todas as transportadoras"
-                  ariaLabel="Filtrar por transportadora"
-                  (transportadoraIdChange)="onFiltroTransportadoraId($event)"
-                  (transportadoraNomeChange)="onFiltroTransportadoraNome($event)"
-                />
-              </div>
-            }
-
-            <div class="date-stepper" role="group" aria-label="Data ou período">
-              <button
-                type="button"
-                class="icon-btn"
-                [attr.aria-label]="variosDias() ? 'Período anterior' : 'Dia anterior'"
-                (click)="mudarDia(-1)"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
-              </button>
-              <app-periodo-data-picker
-                class="date-stepper__periodo"
-                ariaLabel="Escolher um dia ou vários dias"
-                [maxDias]="maxDiasPeriodo"
-                [permiteLimpar]="false"
-                [dataInicial]="dataSelecionadaIso()"
-                [dataFinal]="dataFinalIso()"
-                (periodoChange)="onPeriodo($event)"
-              />
-              <button
-                type="button"
-                class="icon-btn"
-                [attr.aria-label]="variosDias() ? 'Próximo período' : 'Próximo dia'"
-                (click)="mudarDia(1)"
-              >
-                <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-              </button>
-              @if (!ehHoje()) {
-                <button type="button" class="btn btn--sm btn-ghost" (click)="irParaHoje()">
-                  Hoje
-                </button>
-              }
-            </div>
-
-            <button type="submit" class="btn btn-secondary tb__buscar">
-              <span
-                class="material-symbols-outlined"
-                aria-hidden="true"
-                [class.is-spinning]="loadingList() || loadingTimeline()"
-                >{{ loadingList() || loadingTimeline() ? 'progress_activity' : 'search' }}</span
-              >
-              Buscar
-            </button>
-          </div>
-
-          <!-- Desktop: ações secundárias agrupadas à direita -->
-          <div class="tb__acoes">
-            @if (podeOperarPatio) {
-              <button type="button" class="btn btn-ghost" (click)="abrirDestinarVagas()">
-                <span class="material-symbols-outlined" aria-hidden="true">assignment_add</span
-                >Destinar vagas
+            @if (!ehHoje()) {
+              <button type="button" class="btn btn--sm btn-ghost" (click)="irParaHoje()">
+                Hoje
               </button>
             }
-            <button
-              type="button"
-              class="btn btn-ghost"
-              [disabled]="exportando()"
-              [matMenuTriggerFor]="exportMenu"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">download</span>Exportar
-              <span class="material-symbols-outlined tb__caret" aria-hidden="true"
-                >expand_more</span
-              >
-            </button>
           </div>
-
-          <mat-menu #exportMenu="matMenu" xPosition="before" yPosition="below">
-            <button mat-menu-item (click)="exportarPdf()">
-              <span class="material-symbols-outlined pa-menu-ico" aria-hidden="true"
-                >picture_as_pdf</span
-              >PDF
-            </button>
-            <button mat-menu-item (click)="exportarExcel()">
-              <span class="material-symbols-outlined pa-menu-ico" aria-hidden="true"
-                >table_view</span
-              >Excel
-            </button>
-          </mat-menu>
-          <mat-menu #maisMenu="matMenu" xPosition="before" yPosition="below">
-            @if (podeOperarPatio) {
-              <button mat-menu-item (click)="abrirDestinarVagas()">
-                <span class="material-symbols-outlined pa-menu-ico" aria-hidden="true"
-                  >assignment_add</span
-                >Destinar vagas
-              </button>
-            }
-            <button mat-menu-item [disabled]="exportando()" (click)="exportarPdf()">
-              <span class="material-symbols-outlined pa-menu-ico" aria-hidden="true"
-                >picture_as_pdf</span
-              >Exportar PDF
-            </button>
-            <button mat-menu-item [disabled]="exportando()" (click)="exportarExcel()">
-              <span class="material-symbols-outlined pa-menu-ico" aria-hidden="true"
-                >table_view</span
-              >Exportar Excel
-            </button>
-          </mat-menu>
-        </form>
+        </app-barra-filtros>
 
         @if (erroList(); as erro) {
           <div class="trn-list-banner trn-list-banner--error" role="alert">

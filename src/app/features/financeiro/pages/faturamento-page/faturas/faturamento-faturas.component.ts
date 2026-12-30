@@ -46,14 +46,14 @@ import type {
   FaturaStatusLabel,
   FiltroRapidoFaturas
 } from './faturamento-faturas.types';
-import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 type CampoBuscaFaturas = 'geral' | 'numero' | 'transportadora' | 'descricao';
 
 @Component({
   selector: 'app-faturamento-faturas',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatCardModule,
@@ -209,7 +209,6 @@ export class FaturamentoFaturasComponent implements OnInit {
           id: 'visualizar',
           icon: 'visibility',
           label: 'Visualizar',
-          display: 'text',
           variant: 'primary',
           run: (r) => this.visualizar(r)
         },
@@ -217,17 +216,15 @@ export class FaturamentoFaturasComponent implements OnInit {
           id: 'pagamento',
           icon: 'payments',
           label: 'Pagamento',
-          display: 'text',
           disabled: (r) => !this.podeRegistrarPagamento(r),
           run: (r) => this.registrarPagamento(r)
         },
-        { id: 'pdf', icon: 'picture_as_pdf', label: 'Baixar PDF', overflow: true, run: (r) => this.baixarPdf(r) },
-        { id: 'excel', icon: 'table_view', label: 'Baixar Excel', overflow: true, run: (r) => this.baixarExcel(r) },
+        { id: 'pdf', icon: 'picture_as_pdf', label: 'Baixar PDF', run: (r) => this.baixarPdf(r) },
+        { id: 'excel', icon: 'table_view', label: 'Baixar Excel', run: (r) => this.baixarExcel(r) },
         {
           id: 'whatsapp',
           icon: 'chat',
           label: 'Enviar por WhatsApp',
-          overflow: true,
           disabled: () => true,
           run: () => undefined
         },
@@ -235,7 +232,6 @@ export class FaturamentoFaturasComponent implements OnInit {
           id: 'reenviar',
           icon: 'forward_to_inbox',
           label: 'Reenviar cobrança',
-          overflow: true,
           disabled: () => true,
           run: () => undefined
         },
@@ -244,11 +240,17 @@ export class FaturamentoFaturasComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir fatura',
           variant: 'danger',
-          overflow: true,
           run: (r) => this.excluir(r)
         }
       ]
     })
+  ];
+
+  readonly camposBusca = [
+    { id: 'geral', label: 'Todos os campos' },
+    { id: 'numero', label: 'Número' },
+    { id: 'transportadora', label: 'Transportadora' },
+    { id: 'descricao', label: 'Descrição' },
   ];
 
   get searchPlaceholder(): string {

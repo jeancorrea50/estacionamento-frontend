@@ -58,110 +58,59 @@
       </div>
     } @else {
       <!-- ═══ Toolbar: busca → filtros → período → ações ═════════════════ -->
-      <form
-        class="card tb no-print"
-        role="search"
-        aria-label="Filtrar agendamentos"
-        (ngSubmit)="$event.preventDefault()"
-      >
-        <div class="tb__main">
-          <app-campo-busca class="input input--search tb__busca">
-            <input
-              type="search"
-              name="busca"
-              inputmode="search"
-              autocomplete="off"
-              placeholder="Buscar placa ou motorista"
-              aria-label="Buscar placa ou motorista"
-              [ngModel]="busca()"
-              (ngModelChange)="busca.set($event)"
-            />
-          </app-campo-busca>
-          <button
-            type="button"
-            class="icon-btn tb__only-mobile tb__filtros-btn"
-            aria-controls="ma-tb-filtros"
-            [attr.aria-expanded]="filtrosAbertos()"
-            [attr.aria-label]="
-              'Filtros' + (filtrosAtivos() ? ' (' + filtrosAtivos() + ' ativos)' : '')
-            "
-            (click)="filtrosAbertos.set(!filtrosAbertos())"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-            @if (filtrosAtivos()) {
-              <span class="tb__badge" aria-hidden="true">{{ filtrosAtivos() }}</span>
-            }
-          </button>
-          <button
-            type="button"
-            class="icon-btn tb__only-mobile"
-            aria-label="Mais ações"
-            [matMenuTriggerFor]="maisMenu"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
-          </button>
-        </div>
-
-        <div id="ma-tb-filtros" class="tb__filtros" [class.is-open]="filtrosAbertos()">
-          <select
-            class="input tb__select"
-            aria-label="Situação"
-            [ngModel]="situacao()"
-            (ngModelChange)="situacao.set($event)"
-            name="situacao"
-          >
-            <option value="todas">Todas as situações</option>
+      <app-barra-filtros class="no-print">
+        <app-campo-busca barraBusca>
+          <input
+            type="search"
+            autocomplete="off"
+            placeholder="Buscar por placa ou motorista"
+            aria-label="Buscar placa ou motorista"
+            [ngModel]="busca()"
+            (ngModelChange)="busca.set($event)"
+          />
+        </app-campo-busca>
+        <app-filtro
+          rotulo="Situação"
+          icone="task_alt"
+          [valor]="situacao() === 'todas' ? '' : rotuloSituacao()"
+          (limpar)="situacao.set('todas')"
+        >
+          <select [ngModel]="situacao()" (ngModelChange)="situacao.set($event)" aria-label="Situação">
+            <option value="todas">Todas</option>
             @for (s of situacoes; track s) {
               <option [value]="s">{{ SITUACAO[s].label }}</option>
             }
           </select>
-          <select
-            class="input tb__select"
-            aria-label="Modalidade"
-            [ngModel]="frete()"
-            (ngModelChange)="frete.set($event)"
-            name="frete"
-          >
+        </app-filtro>
+        <app-filtro
+          rotulo="Modalidade"
+          icone="category"
+          [valor]="frete() === 'todos' ? '' : frete()"
+          (limpar)="frete.set('todos')"
+        >
+          <select [ngModel]="frete()" (ngModelChange)="frete.set($event)" aria-label="Modalidade">
             <option value="todos">CIF e FOB</option>
             <option value="CIF">Só CIF</option>
             <option value="FOB">Só FOB</option>
           </select>
-          <div class="seg" role="radiogroup" aria-label="Período">
-            @for (p of periodos; track p.id) {
-              <button
-                type="button"
-                role="radio"
-                class="seg__item"
-                [class.is-active]="periodo() === p.id"
-                [attr.aria-checked]="periodo() === p.id"
-                (click)="setPeriodo(p.id)"
-              >
-                {{ p.label }}
-              </button>
-            }
-          </div>
+        </app-filtro>
+        <app-barra-acao rotulo="Imprimir relatório" icone="print" (acionar)="imprimir()" />
+        <app-barra-acao rotulo="Exportar Excel" icone="table_view" (acionar)="exportarExcel()" />
+        <div barraRapidos class="seg" role="radiogroup" aria-label="Período">
+          @for (p of periodos; track p.id) {
+            <button
+              type="button"
+              role="radio"
+              class="seg__item"
+              [class.is-active]="periodo() === p.id"
+              [attr.aria-checked]="periodo() === p.id"
+              (click)="setPeriodo(p.id)"
+            >
+              {{ p.label }}
+            </button>
+          }
         </div>
-
-        <div class="tb__acoes">
-          <button type="button" class="btn btn-ghost" (click)="imprimir()">
-            <span class="material-symbols-outlined" aria-hidden="true">print</span>Imprimir
-          </button>
-          <button type="button" class="btn btn-ghost" (click)="exportarExcel()">
-            <span class="material-symbols-outlined" aria-hidden="true">table_view</span>Excel
-          </button>
-        </div>
-
-        <mat-menu #maisMenu="matMenu" xPosition="before" yPosition="below">
-          <button mat-menu-item (click)="imprimir()">
-            <span class="material-symbols-outlined ma-menu-ico" aria-hidden="true">print</span
-            >Imprimir relatório
-          </button>
-          <button mat-menu-item (click)="exportarExcel()">
-            <span class="material-symbols-outlined ma-menu-ico" aria-hidden="true">table_view</span
-            >Exportar Excel
-          </button>
-        </mat-menu>
-      </form>
+      </app-barra-filtros>
 
       <!-- ═══ KPIs ═══════════════════════════════════════════════════════ -->
       <section class="kpis no-print" aria-label="Resumo da sua transportadora">

@@ -11,7 +11,8 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog, type MatDialogRef } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import {
@@ -42,7 +43,6 @@ import {
   ResultadoLeitura,
   SituacaoLeitura,
   TipoFonteCamera,
-  type LeituraPlaca,
   type VisionCamera,
 } from '../../../configuracoes/models/vision.models';
 import { estadoCamera } from '../../../configuracoes/models/estado-camera.util';
@@ -75,7 +75,6 @@ const CONSULTA_RECENTE_MS = 60_000;
 const REPETIR_MS = 5 * 60_000;
 /** Tempo para a câmera terminar a entrada automática antes de perguntar ao operador. */
 const ESPERA_AUTOMATICA_MS = 4_000;
-const PASSAGENS = 5;
 /** O computador da leitura avisa a cada 15 s e o navegador a cada 30 s; o limite dá folga para isso. */
 const VERIFICAR_LIMITE_MS = 45_000;
 const VERIFICAR_INTERVALO_MS = 2_500;
@@ -88,9 +87,16 @@ const ANDAMENTO: Record<Exclude<AndamentoLeitura['etapa'], 'registrada'>, string
   recusada: 'Leitura não aceita. Use Registrar entrada.',
 };
 
+/** Câmeras na grade do PC. */
+const MAX_NA_TELA = 6;
+/** Limite do navegador por endereço (HTTP/1.1). */
+const MAX_CONEXOES = 6;
+/** Imagem vazia: trocar o endereço do vídeo por ela fecha a conexão sem contar como falha. */
+const SEM_IMAGEM = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
 /**
  * Câmeras de Entrada e saída: consulta o servidor, avisa o que aconteceu e abre a decisão do operador.
- * A fila e as últimas passagens são desenhadas pela tela. O cadastro fica em Configurações → Câmeras.
+ * A fila é desenhada pela tela. O cadastro fica em Configurações → Câmeras.
  */
 @Component({
   selector: 'app-portaria-cameras',
@@ -128,15 +134,46 @@ export class PortariaCamerasComponent implements OnInit {
   private readonly podeMudarJanela = this.acesso.canAccessRoute(JANELAS_ROUTE);
 
   readonly cameras = signal<VisionCamera[]>([]);
+  /**
+   * No PC, até 6, na ordem do cadastro; as demais ficam em "Ver todas". No tablet e no celular o carrossel tem todas.
+   * A câmera lida por este aparelho nunca sai: sem o vídeo aberto, a leitura para.
+   */
+  readonly naTela = computed(() => {
+    const cameras = this.cameras();
+    if (!this.telaGrande()) return cameras;
+    let vagas = MAX_NA_TELA - cameras.filter((c) => this.nesteAparelho(c)).length;
+    return cameras.filter((c) => this.nesteAparelho(c) || vagas-- > 0);
+  });
+  readonly ligadas = computed(() => this.cameras().filter((c) => c.agenteOnline && c.conectada).length);
+  /** Câmera em primeiro no carrossel (tablet e celular). */
+  readonly visivel = signal(0);
   /** `videoUrl` que não abriu: o token muda quando o agente reinicia, e aí a tela tenta de novo sozinha. */
   readonly videosComFalha = signal<ReadonlySet<string>>(new Set());
+  /** Acima de 1200px as câmeras ficam em grade ao lado; abaixo, em carrossel (mesmo limite do CSS). */
+  private readonly telaGrande = toSignal(
+    inject(BreakpointObserver).observe('(min-width: 1201px)').pipe(map((r) => r.matches)),
+    { requireSync: true }
+  );
+  private readonly janelaAberta = signal(false);
+  /**
+   * O navegador abre até 6 conexões por endereço, e cada vídeo ocupa uma. Com a janela das câmeras aberta,
+   * o último vídeo da tela cede a dele para ela mostrar as que ficaram de fora.
+   */
+  readonly pausada = computed<number | null>(() => {
+    if (!this.janelaAberta()) return null;
+    const comVideo = (c: VisionCamera) => !this.noNavegador(c) && this.temVideo(c);
+    const naTela = this.naTela();
+    const abertos = naTela.filter(comVideo);
+    const falta = this.cameras().some((c) => comVideo(c) && !naTela.includes(c));
+    return falta && abertos.length >= MAX_CONEXOES ? abertos[abertos.length - 1].id : null;
+  });
+  readonly semImagem = SEM_IMAGEM;
   /** Fila do operador, do que espera há mais tempo ao mais recente. */
   readonly pendentes = computed<PendenteCamera[]>(() =>
     this.cameras()
       .flatMap((c) => (c.pendentes ?? []).map((p) => ({ ...p, cameraId: c.id, camera: c.descricao })))
       .sort((a, b) => a.dataHoraUtc.localeCompare(b.dataHoraUtc) || a.leituraId - b.leituraId)
   );
-  readonly passagens = signal<LeituraPlaca[]>([]);
   /** Câmera cuja conexão está sendo verificada. */
   readonly verificandoId = signal<number | null>(null);
 
@@ -161,9 +198,8 @@ export class PortariaCamerasComponent implements OnInit {
   private readonly abertas = new Map<string, number>();
   private readonly vistaDesde = new Map<number, number>();
   private ultimaConsulta: number | null = null;
-  private assinaturaPassagens = '';
   private decisaoAberta = false;
-  private ampliada: MatDialogRef<CameraAmpliadaDialogComponent, number> | null = null;
+  private ampliada: MatDialogRef<CameraAmpliadaDialogComponent> | null = null;
 
   constructor() {
     // Sem isto o navegador mantém aberta a conexão do vídeo depois de sair da tela.
@@ -184,31 +220,52 @@ export class PortariaCamerasComponent implements OnInit {
       });
   }
 
-  verRegistros(cameraId: number | null = null): void {
+  verRegistros(): void {
     const cameras = this.cameras().map(({ id, descricao }) => ({ id, descricao }));
     this.dialog.open(
       LeiturasDialogComponent,
-      leiturasDialogConfig({ cameras, cameraId, timeZoneId: this.timeZoneId() })
+      leiturasDialogConfig({ cameras, cameraId: null, timeZoneId: this.timeZoneId() })
     );
+  }
+
+  aoRolar(lista: HTMLElement): void {
+    const fim = lista.scrollLeft + lista.clientWidth >= lista.scrollWidth - 4;
+    const indice = Math.round(lista.scrollLeft / passoDoCarrossel(lista));
+    this.visivel.set(fim && lista.scrollLeft > 0 ? this.naTela().length - 1 : indice);
+  }
+
+  mover(lista: HTMLElement, passo: 1 | -1): void {
+    lista.scrollBy({ left: passo * passoDoCarrossel(lista), behavior: 'smooth' });
   }
 
   /** Abre em tamanho grande a mesma imagem que a tela já mostra. */
   ampliar(c: VisionCamera): void {
+    this.abrirCameras(c.id);
+  }
+
+  /** Quadro com todas as câmeras ao mesmo tempo. */
+  verTodas(): void {
+    this.abrirCameras(null);
+  }
+
+  private abrirCameras(cameraId: number | null): void {
     const data: CameraAmpliadaData = {
-      cameraId: c.id,
+      cameraId,
       cameras: this.cameras,
       fonte: (x) => this.fonte(x),
       quadro: (id) => this.quadro(id),
+      falhou: (url) => this.videoFalhou(url),
       timeZoneId: this.timeZoneId(),
     };
-    const ref = this.dialog.open<CameraAmpliadaDialogComponent, CameraAmpliadaData, number>(
+    const ref = this.dialog.open<CameraAmpliadaDialogComponent, CameraAmpliadaData>(
       CameraAmpliadaDialogComponent,
       cameraAmpliadaConfig(data)
     );
     this.ampliada = ref;
-    ref.afterClosed().subscribe((cameraId) => {
+    this.janelaAberta.set(true);
+    ref.afterClosed().subscribe(() => {
       this.ampliada = null;
-      if (cameraId) this.verRegistros(cameraId);
+      this.janelaAberta.set(false);
     });
   }
 
@@ -221,6 +278,7 @@ export class PortariaCamerasComponent implements OnInit {
   }
 
   private quadro(cameraId: number): HTMLVideoElement | HTMLImageElement | null {
+    if (cameraId === this.pausada()) return null;
     return this.host.nativeElement.querySelector(`[data-camera="${cameraId}"] :is(video, img)`);
   }
 
@@ -339,7 +397,6 @@ export class PortariaCamerasComponent implements OnInit {
 
     this.avisarConexoes(cameras, recente);
     this.avisarLeituras(cameras, recente);
-    this.carregarPassagens(cameras);
     this.atualizarFila(recente);
   }
 
@@ -379,24 +436,6 @@ export class PortariaCamerasComponent implements OnInit {
   }
 
   /** Só busca a lista quando algo mudou nas câmeras ou na fila. */
-  private carregarPassagens(cameras: VisionCamera[]): void {
-    const assinatura = cameras
-      .map(({ ultimaLeitura: l, pendentes }) =>
-        [l?.id, l?.situacao, l?.resultado, ...(pendentes ?? []).map((p) => p.leituraId)].join()
-      )
-      .join('|');
-    if (!cameras.length || assinatura === this.assinaturaPassagens) return;
-    this.assinaturaPassagens = assinatura;
-    this.api
-      .listarLeituras({ numeroPagina: 1, tamanhoPagina: PASSAGENS })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ data }) => this.passagens.set(data),
-        // Tenta de novo na próxima consulta.
-        error: () => (this.assinaturaPassagens = ''),
-      });
-  }
-
   private atualizarFila(recente: boolean): void {
     const fila = this.pendentes();
     const agora = performance.now();
@@ -478,4 +517,9 @@ export class PortariaCamerasComponent implements OnInit {
       lista.map((c) => ({ ...c, pendentes: c.pendentes?.filter((x) => x.leituraId !== p.leituraId) }))
     );
   }
+}
+
+function passoDoCarrossel(lista: HTMLElement): number {
+  const [primeira, segunda] = Array.from(lista.children) as HTMLElement[];
+  return segunda ? segunda.offsetLeft - primeira.offsetLeft || 1 : 1;
 }

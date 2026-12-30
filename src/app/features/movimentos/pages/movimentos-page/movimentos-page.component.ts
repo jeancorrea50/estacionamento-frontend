@@ -40,7 +40,6 @@ import { abrirConfirmacaoCadastro } from '../../../cadastro/components/cadastro-
 import { AvisoPassagemComponent } from '../../components/aviso-passagem/aviso-passagem.component';
 import { AvisoPassagemService } from '../../components/aviso-passagem/aviso-passagem.service';
 import { ConexaoService } from '../../../leitura-placas/conexao.service';
-import { FilaLeituras } from '../../../leitura-placas/fila-leituras';
 import { FaixaConexaoComponent } from '../../components/faixa-conexao/faixa-conexao.component';
 import { PortariaCamerasComponent } from '../../components/portaria-cameras/portaria-cameras.component';
 import {
@@ -83,7 +82,6 @@ import { Observable, Subject, Subscription, forkJoin, fromEvent, map, of, switch
 import { auditTime, catchError, filter, finalize, skip, take, takeUntil, tap } from 'rxjs/operators';
 import { EntradaSaidaPostInput } from '../../models/entrada-saida.models';
 import { SignalrDashboardService } from '../../../../core/services/signalr-dashboard.service';
-import { PortariaAlertasStore } from '../../services/portaria-alertas.store';
 import { MovimentacaoAtualizadaItem } from '../../../../core/models/dashboard.models';
 import {
   datetimeLocalInputToApiIso,
@@ -150,7 +148,7 @@ import { CabecalhoPaginaComponent } from '../../../../shared/ui/cabecalho-pagina
 import { desenharPlaca } from '../../../../shared/ui/placa/placa.util';
 import { DadosObrigatoriosEntrada, type ParametrosEntrada } from '../../../configuracoes/models/parametros-entrada.models';
 import { ParametrosEntradaService } from '../../../configuracoes/services/parametros-entrada.service';
-import { FilaDecisoesComponent, UltimasPassagensComponent } from '../../components/portaria-cameras/portaria-leituras.component';
+import { FilaDecisoesComponent } from '../../components/portaria-cameras/portaria-leituras.component';
 import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
 
 type PermanenciaAcao = 'suspender' | 'retornar' | 'finalizar';
@@ -192,22 +190,12 @@ interface MovimentacaoTempoRealVm {
 
 interface MonitoramentoItemVm {
   id: string;
-  data: string;
-  horario: string;
+  dataHora: string;
   placa: string;
   motorista: string;
   transportadora: string;
   status: StatusMonitoramento;
   statusLabel: string;
-}
-
-interface AlertaItemVm {
-  id: string;
-  titulo: string;
-  /** Quando a descrição é "Placa X - transportadora": a placa vai desenhada. */
-  placa: string | null;
-  descricao: string;
-  tempoRelativo: string;
 }
 
 /** Linha de detalhe (full width) abaixo do movimento: histórico de suspensões. */
@@ -239,6 +227,9 @@ const HISTORICO_SORT_COLS: Readonly<Record<string, MovimentosListaSortCol>> = {
   acordo: 'acordo'
 };
 
+/** Movimentos de hoje mostrados no "Monitoramento em Tempo Real". */
+const REGISTROS_MONITORAMENTO = 20;
+
 const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>> = {
   entrada: 'success',
   saida: 'danger',
@@ -252,7 +243,6 @@ const MONITOR_STATUS_TONE: Readonly<Record<StatusMonitoramento, GtsPill['tone']>
     CabecalhoPaginaComponent,
     FilaDecisoesComponent,
     PlacaComponent,
-    UltimasPassagensComponent,
     CampoDataComponent,
     CommonModule,
     FormsModule,
@@ -272,7 +262,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   private readonly movimentoService = inject(MovimentoService);
   private readonly entradaAgendadaAvisos = inject(EntradaAgendadaAvisosService);
   private readonly signalrDashboardService = inject(SignalrDashboardService);
-  private readonly portariaAlertas = inject(PortariaAlertasStore);
   private readonly parametrosEntradaService = inject(ParametrosEntradaService);
   private readonly transportadoraService = inject(TransportadoraService);
   private readonly motoristaService = inject(MotoristaService);
@@ -293,7 +282,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   /** Fuso de Gerenciamento → Horário (`America/Cuiaba`, etc.). */
   readonly timeZoneId = signal<string | null>(null);
-  readonly fila = inject(FilaLeituras);
   private readonly conexao = inject(ConexaoService);
   /** Hora da última resposta do servidor, só enquanto está sem conexão. */
   readonly numerosDe = computed(() => {
@@ -1043,11 +1031,10 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.buscar();
   }
 
-  onLimparFiltrosAvancados(): void {
-    this.filtrosAvancados.set(criarFiltrosAvancadosVazios());
-    this.filtro.descricao = '';
-    this.numeroPagina.set(1);
-    this.buscar();
+  fecharResumo(): void {
+    this.resumoMovimentoId.set(null);
+    this.resumoDetalhe.set(null);
+    this.sincronizarSelecaoGrades();
   }
 
   exportarPdf(): void {
@@ -1270,12 +1257,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           const placa = item.placaVeiculo?.trim() || 'não informada';
           if (retornar) void this.avisoPassagem.mostrar({ tipo: 'retorno', placa });
           else this.toast.success('Permanência suspensa com sucesso.');
-          const transportadora = item.nomeTransportadora?.trim() || '—';
-          this.portariaAlertas.push({
-            id: `${retornar ? 'retorno' : 'suspensao'}-${item.id}-${Date.now()}`,
-            titulo: retornar ? 'Retorno ao pátio' : 'Permanência suspensa',
-            descricao: `Placa ${placa} - ${transportadora}`
-          });
           this.atualizarTela();
           if (this.saidaModalOpen()) {
             this.carregarVeiculosEmAbertoSaida();
@@ -1649,7 +1630,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           id: 'saida',
           icon: 'logout',
           label: 'Saída',
-          display: 'text',
           variant: 'primary',
           // Perfil Transportadora: só recibo (regra existente).
           hidden: () => !this.podeAcoesOperacionaisPatio,
@@ -1663,7 +1643,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           id: 'recibo',
           icon: 'receipt_long',
           label: (r) => (this.reciboBaixandoId() === movimentoDaLinha(r)?.id ? '...' : 'Recibo'),
-          display: 'text',
           title: (r) =>
             movimentoDaLinha(r)?.dataHoraSaida
               ? 'Visualizar recibo de saída (PDF)'
@@ -1686,7 +1665,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
             if (this.permanenciaProcessandoId() === m.id) return '...';
             return this.estaSuspenso(m) ? 'Retornar' : 'Suspender';
           },
-          display: 'text',
           variant: (r) => this.corSuspenderOuRetornar(movimentoDaLinha(r)),
           title: (r) => this.dicaSuspenderOuRetornar(movimentoDaLinha(r)),
           // Veículo que já saiu não tem o que suspender.
@@ -1705,7 +1683,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           id: 'excluir',
           icon: 'delete',
           label: 'Excluir',
-          overflow: true,
           variant: 'danger',
           hidden: () => !this.canExcluir,
           run: (r) => {
@@ -1759,15 +1736,8 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       }
     );
 
-  /** Portaria → "Monitoramento em Tempo Real" (5 itens mais recentes, já ordenados). */
+  /** Portaria → "Monitoramento em Tempo Real" (mais recentes primeiro): qual veículo, o que houve, quando e quem. */
   readonly monitorColumnDefs: ColDef<MonitoramentoItemVm>[] = [
-    gtsPillColumn<MonitoramentoItemVm>(
-      'Status',
-      (r) => ({ label: this.labelStatusMonitoramento(r), tone: MONITOR_STATUS_TONE[r.status] }),
-      { minWidth: 120 }
-    ),
-    { headerName: 'Data', field: 'data', width: 100, minWidth: 90, valueFormatter: (p) => gtsDash(p.value) },
-    { headerName: 'Horário', field: 'horario', width: 95, minWidth: 85, valueFormatter: (p) => gtsDash(p.value) },
     {
       headerName: 'Veículo',
       colId: 'placa',
@@ -1776,6 +1746,18 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
       minWidth: 124,
       cellClass: 'gts-grid__key',
       valueGetter: (p) => (p.data ? this.formatarPlaca(p.data.placa) : '')
+    },
+    gtsPillColumn<MonitoramentoItemVm>(
+      'Situação',
+      (r) => ({ label: this.labelStatusMonitoramento(r), tone: MONITOR_STATUS_TONE[r.status] }),
+      { minWidth: 120 }
+    ),
+    {
+      headerName: 'Data e hora',
+      headerTooltip: 'Hora da saída ou, se ainda não saiu, da entrada',
+      field: 'dataHora',
+      width: 145,
+      minWidth: 140
     },
     {
       headerName: 'Motorista',
@@ -1797,7 +1779,14 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   readonly monitorGridOptions = gtsGridOptions<MonitoramentoItemVm>(
     { emptyMessage: 'Sem dados de monitoramento no momento.' },
-    { pagination: false, domLayout: 'autoHeight', getRowId: (p) => p.data.id }
+    {
+      pagination: false,
+      domLayout: 'autoHeight',
+      getRowId: (p) => p.data.id,
+      // Divide a largura com as câmeras: nome longo é cortado (com dica) em vez de esconder a última coluna.
+      autoSizeStrategy: undefined,
+      onGridColumnsChanged: undefined
+    }
   );
 
   /**
@@ -1863,7 +1852,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           id: 'saida',
           icon: 'logout',
           label: 'Dar saída',
-          display: 'text',
           variant: 'primary',
           disabled: () => !this.canGravar,
           run: (r) => this.darSaidaDoModal(r)
@@ -1875,7 +1863,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
             if (this.permanenciaProcessandoId() === r.id) return '...';
             return this.estaSuspenso(r) ? 'Retornar' : 'Suspender';
           },
-          display: 'text',
           variant: (r) => this.corSuspenderOuRetornar(r),
           title: (r) => this.dicaSuspenderOuRetornar(r),
           disabled: (r) => !this.canGravar || this.permanenciaProcessandoId() === r.id,
@@ -1940,7 +1927,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
           id: 'selecionar',
           icon: 'check',
           label: 'Selecionar',
-          display: 'text',
           variant: 'primary',
           run: (m) => this.selecionarMotoristaVinculadoPlaca(m)
         }
@@ -2052,6 +2038,36 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
   readonly kpiSaidas = signal<KpiTendencia>(KPI_TENDENCIA_VAZIA);
   readonly kpiAgendados = signal<KpiTendencia>(KPI_TENDENCIA_VAZIA);
 
+  /** Cartões do topo de Entrada e saída, na ordem em que aparecem. */
+  readonly indicadores = computed(() => {
+    const doDia = (id: string, rotulo: string, icone: string, cor: string, k: KpiTendencia) => ({
+      id,
+      rotulo,
+      descricao: `${rotulo} hoje`,
+      icone,
+      cor,
+      ...k,
+      base: k.variacao === null ? 'hoje' : 'vs. ontem',
+    });
+    const agora = (id: string, rotulo: string, descricao: string, icone: string, cor: string, valor: number, base: string) => ({
+      id,
+      rotulo,
+      descricao,
+      icone,
+      cor,
+      ...KPI_TENDENCIA_VAZIA,
+      valor,
+      base,
+    });
+    return [
+      agora('patio', 'No pátio', 'Veículos no pátio', 'local_shipping', 'var(--primary, #3d8bff)', this.veiculosNoPatio(), 'veículos agora'),
+      doDia('entradas', 'Entradas', 'login', 'var(--success, #36c98f)', this.kpiEntradas()),
+      doDia('saidas', 'Saídas', 'logout', 'var(--danger, #f06468)', this.kpiSaidas()),
+      agora('suspensos', 'Suspensos', 'Veículos suspensos', 'pause_circle', '#f59e0b', this.veiculosSuspensos(), 'agora'),
+      doDia('agendados', 'Agendados', 'calendar_month', '#8b5cf6', this.kpiAgendados()),
+    ];
+  });
+
   readonly tempoMedioPatio = computed(() => {
     const rawValue = this.dashboardTempoReal()?.['tempoMedioPatio'];
     if (typeof rawValue !== 'string') {
@@ -2070,11 +2086,10 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
 
   readonly monitoramentoItens = computed((): MonitoramentoItemVm[] =>
     this.movimentacoesTempoReal()
-      .slice(0, 5)
+      .slice(0, REGISTROS_MONITORAMENTO)
       .map((item) => ({
         id: item.id,
-        data: this.formatarDataMonitoramento(item.dataHoraSaida || item.dataHoraEntrada),
-        horario: item.horario,
+        dataHora: this.formatarDataHoraMonitoramento(item.dataHoraSaida || item.dataHoraEntrada),
         placa: item.placa || '—',
         motorista: item.motorista || '—',
         transportadora: item.transportadora || '—',
@@ -2082,65 +2097,6 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
         statusLabel: item.statusLabel?.trim() || ''
       }))
   );
-
-  readonly ultimosAlertas = computed((): AlertaItemVm[] => {
-    const locais = this.portariaAlertas.items().map((alerta) => ({
-      id: alerta.id,
-      titulo: alerta.titulo,
-      descricao: alerta.descricao,
-      tempoRelativo: this.tempoRelativo(new Date(alerta.createdAtMs).toISOString()),
-      sortMs: alerta.createdAtMs
-    }));
-
-    const doFeed = this.movimentacoesTempoReal().map((item) => ({
-      id: `feed-${item.id}`,
-      titulo: this.tituloAlertaMonitoramento(item),
-      descricao: `Placa ${item.placa || 'não informada'} - ${item.transportadora || '—'}`,
-      tempoRelativo: this.tempoRelativo(item.dataHoraSaida || item.dataHoraEntrada),
-      sortMs: item.horarioSortMs
-    }));
-
-    const byId = new Map<string, (typeof locais)[number]>();
-    // A ação feita nesta tela já gerou o alerta, com a hora certa: não repete o mesmo pelo feed.
-    const chave = (a: { titulo: string; descricao: string }) => `${a.titulo}|${a.descricao}`;
-    const jaAvisados = new Set(locais.map(chave));
-    for (const item of doFeed) {
-      if (!jaAvisados.has(chave(item))) byId.set(item.id, item);
-    }
-    for (const item of locais) {
-      byId.set(item.id, item);
-    }
-
-    return [...byId.values()]
-      .sort((a, b) => b.sortMs - a.sortMs)
-      .slice(0, 5)
-      .map(({ id, titulo, descricao, tempoRelativo }) => {
-        const [, placa = null, resto = descricao] = /^Placa ([A-Z]{3}-?\w{4}) - (.*)$/i.exec(descricao) ?? [];
-        return { id, titulo, placa, descricao: resto, tempoRelativo };
-      });
-  });
-
-  private tituloAlertaMonitoramento(item: MovimentacaoTempoRealVm): string {
-    const label = (item.statusLabel || '').trim();
-    const normalized = label
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
-
-    if (item.status === 'saida' || normalized.includes('saida')) {
-      return 'Saída registrada com sucesso';
-    }
-    if (normalized.includes('suspens')) {
-      return 'Permanência suspensa';
-    }
-    if (normalized.includes('agend')) {
-      return 'Agendamento registrado';
-    }
-    if (item.status === 'entrada' || normalized.includes('entrada')) {
-      return 'Entrada registrada';
-    }
-    return label || 'Movimentação em andamento';
-  }
 
   labelStatusMonitoramento(item: MonitoramentoItemVm | StatusMonitoramento): string {
     if (typeof item === 'object' && item?.statusLabel) {
@@ -3335,27 +3291,11 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
-  private formatarDataMonitoramento(valor: string | null | undefined): string {
-    if (!valor?.trim()) return '--/--/----';
-    const d = new Date(valor);
-    if (Number.isNaN(d.getTime())) return '--/--/----';
-    return d.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
-  }
-
-  private tempoRelativo(valor: string | null | undefined): string {
-    if (!valor?.trim()) return 'agora';
-    const d = new Date(valor);
-    if (Number.isNaN(d.getTime())) return 'agora';
-    const diffMs = Math.max(0, Date.now() - d.getTime());
-    const minutos = Math.floor(diffMs / 60000);
-    if (minutos < 1) return 'agora';
-    if (minutos < 60) return `${minutos} min atrás`;
-    const horas = Math.floor(minutos / 60);
-    return `${horas} h atrás`;
+  private formatarDataHoraMonitoramento(valor: string | null | undefined): string {
+    const d = new Date(valor?.trim() || NaN);
+    if (Number.isNaN(d.getTime())) return '—';
+    const data = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    return `${data} ${this.formatarHorario(valor)}`;
   }
 
   private buscarDadosRegistroRapidoPorPlaca(placaNorm: string): void {
@@ -3802,7 +3742,7 @@ export class MovimentosPageComponent implements OnInit, OnDestroy {
     this.entradaSaidaService
       .buscar({
         numeroPagina: 1,
-        tamanhoPagina: 10,
+        tamanhoPagina: REGISTROS_MONITORAMENTO,
         estacionamentoId: this.estacionamentoIdDaSessao() ?? undefined,
         dataInicial: toIsoDateTimeStart(hoje),
         dataFinal: toIsoDateTimeEnd(hoje),

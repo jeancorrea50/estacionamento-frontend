@@ -73,7 +73,7 @@
 }
 
 @media (max-width: 960px) {
-  .operacao-layout {
+  .operacao-layout--resumo {
     grid-template-columns: 1fr;
   }
 
@@ -87,8 +87,7 @@
     order: 1;
   }
 
-  .portaria-acoes,
-  .portaria-cta {
+  .portaria-acoes {
     grid-template-columns: 1fr;
   }
 
@@ -112,21 +111,6 @@
 }
 
 @media (max-width: 640px) {
-  /* Portaria: Entrada e Saída lado a lado, só com ícone e nome. */
-  .portaria-cta {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .portaria-cta__btn {
-    min-height: 44px;
-    padding: 6px 10px;
-  }
-
-  .portaria-cta__sub {
-    display: none;
-  }
-
   /* Movimentações: linhas cheias, em vez de botões soltos à direita. */
   .resumo-chips {
     justify-content: flex-start;

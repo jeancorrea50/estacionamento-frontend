@@ -72,7 +72,7 @@ import {
 } from '../../../../shared/grid';
 import { GtsGridTemplateRenderer, type GtsGridTemplateContext, type GtsGridTemplateParams } from '../../../../shared/grid';
 import { gtsPlacaRenderer } from '../../../../shared/grid/gts-grid-placa.renderer';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 export type TransportadoraTab = 'cadastro' | 'frota' | 'motoristas';
 type ModalFrotaTab = 'veiculo' | 'motoristasVinculados';
@@ -101,7 +101,7 @@ const STATUS_CADASTRO_PILL: Record<StatusCadastroTransportadora, GtsPill> = {
   selector: 'app-cadastro-transportadora-page',
   standalone: true,
   providers: [MotoristaFotosStore],
-  imports: [CampoBuscaComponent, CampoFotoComponent,
+  imports: [BARRA_FILTROS, CampoFotoComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -256,7 +256,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
             id: 'ver',
             icon: 'visibility',
             label: 'Visualizar',
-            display: 'text',
             variant: 'primary',
             run: (r) => this.visualizarTransportadora(r),
           },
@@ -264,7 +263,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
             id: 'reenviar',
             icon: 'send',
             label: 'Reenviar',
-            display: 'text',
             hidden: (r) => !this.isConvitePendente(r) || !this.canGravar,
             run: (r) => this.reenviarConvite(r),
           },
@@ -273,7 +271,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
             icon: 'close',
             label: 'Cancelar convite',
             variant: 'danger',
-            overflow: true,
             hidden: (r) => !this.isConvitePendente(r) || !this.canAlterar,
             run: (r) => this.cancelarConvite(r),
           },
@@ -281,7 +278,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
             id: 'editar',
             icon: 'edit',
             label: 'Editar',
-            display: 'text',
             hidden: (r) => this.isConvitePendente(r) || !this.canAlterar,
             run: (r) => void this.router.navigate([this.transportadorasRoute, 'editar', r.id]),
           },
@@ -290,14 +286,12 @@ export class CadastroTransportadoraPageComponent implements OnInit {
             icon: 'delete',
             label: 'Excluir',
             variant: 'danger',
-            overflow: true,
             hidden: (r) => this.isConvitePendente(r) || !this.canExcluir,
             run: (r) => this.excluirTransportadoraLista(r),
           },
         ],
       },
       // Por linha: Visualizar + (Reenviar | Editar) + ⋮ (Cancelar convite | Excluir).
-      { width: 236, minWidth: 236, maxWidth: 276 },
     ),
   ];
 
@@ -376,7 +370,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           id: 'ver',
           icon: 'visibility',
           label: 'Visualizar',
-          display: 'text',
           variant: 'primary',
           run: (r) => this.visualizarVeiculoFrota(r.veiculo),
         },
@@ -384,7 +377,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           hidden: () => !this.canAlterarVeiculo,
           run: (r) => this.editarVeiculo(r.veiculo),
         },
@@ -393,7 +385,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.canExcluirVeiculo,
           run: (r) => this.excluirVeiculo(r.veiculo),
         },
@@ -477,7 +468,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           id: 'ver',
           icon: 'visibility',
           label: 'Visualizar',
-          display: 'text',
           variant: 'primary',
           run: (r) => this.visualizarCondutorFrota(r),
         },
@@ -485,7 +475,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           hidden: () => !this.canAlterarMotorista,
           run: (r) => this.editarCondutor(r),
         },
@@ -494,7 +483,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.canExcluirMotorista,
           run: (r) => this.excluirCondutor(r),
         },
@@ -530,7 +518,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
           id: 'principal',
           icon: 'star',
           label: 'Definir principal',
-          display: 'text',
           disabled: (r) => r.principal,
           run: (r) => this.definirVinculoPrincipal(r.id),
         },
@@ -561,6 +548,14 @@ export class CadastroTransportadoraPageComponent implements OnInit {
   jaBuscou = false;
   termoBusca = '';
   campoBusca: TransportadoraSearchField = 'geral';
+  readonly camposBusca: { id: TransportadoraSearchField; label: string }[] = [
+    { id: 'geral', label: 'Todos os campos' },
+    { id: 'cnpj', label: 'CNPJ' },
+    { id: 'razaoSocial', label: 'Razão social' },
+    { id: 'nomeFantasia', label: 'Nome fantasia' },
+    { id: 'email', label: 'E-mail' },
+    { id: 'id', label: 'ID' },
+  ];
   numeroPagina = 1;
   totalCount = 0;
   /** Itens por página na grade (enviado ao GET Buscar). */

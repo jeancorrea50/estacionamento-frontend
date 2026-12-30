@@ -14,7 +14,7 @@ import {
 } from './services/estacionamento-form-step.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PermissionCacheService } from '../../core/services/permission-cache.service';
-import { CampoBuscaComponent } from '../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../shared/ui/barra-filtros';
 
 /** Etapa do formulário pela URL. Aceita a rota canônica (`estacionamentos`) e a legada (`estacionamento`). */
 export function modoFormularioEstacionamento(url: string): 'novo' | 'editar' | null {
@@ -25,7 +25,7 @@ export function modoFormularioEstacionamento(url: string): 'novo' | 'editar' | n
 @Component({
   selector: 'app-estacionamento-layout',
   standalone: true,
-  imports: [CampoBuscaComponent, CommonModule, RouterOutlet, RouterLink, FormsModule],
+  imports: [BARRA_FILTROS, CommonModule, RouterOutlet, RouterLink, FormsModule],
   templateUrl: './estacionamento-layout.component.html',
   styleUrls: ['./estacionamento-layout.component.scss']
 })
@@ -73,6 +73,15 @@ export class EstacionamentoLayoutComponent implements OnInit, OnDestroy {
   private updateShowStepper(): void {
     this.showStepper.set(modoFormularioEstacionamento(this.router.url) !== null);
   }
+
+  readonly camposBusca: { id: EstacionamentoSearchField; label: string }[] = [
+    { id: 'geral', label: 'Todos os campos' },
+    { id: 'cnpj', label: 'CNPJ' },
+    { id: 'nomeRazaoSocial', label: 'Nome / Razão social' },
+    { id: 'descricao', label: 'Nome fantasia' },
+    { id: 'email', label: 'E-mail' },
+    { id: 'id', label: 'ID' },
+  ];
 
   onBuscar(): void {
     this.toolbar.triggerSearch();

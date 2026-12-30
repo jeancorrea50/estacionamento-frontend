@@ -46,7 +46,7 @@ import type {
   InadimplenciaStatusCobranca
 } from './faturamento-inadimplencia.types';
 import { StatusCobrancaFatura } from '../../../models/fatura.models';
-import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 type InadimplenciaPeriodoGranularidade = 'dia' | 'mes' | 'ano';
 
@@ -65,7 +65,7 @@ interface InadCalendarioCelula {
 @Component({
   selector: 'app-faturamento-inadimplencia',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatButtonModule,
@@ -242,47 +242,41 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
           id: 'lembrete',
           icon: 'mail',
           label: 'Lembrete',
-          display: 'text',
           variant: 'primary',
           run: (r) => this.enviarLembreteEmail(r)
         },
-        { id: 'fatura', icon: 'receipt_long', label: 'Ver fatura', display: 'text', run: (r) => this.baixarPdfFatura(r) },
+        { id: 'fatura', icon: 'receipt_long', label: 'Ver fatura', run: (r) => this.baixarPdfFatura(r) },
         {
           id: 'whatsapp',
           icon: 'chat',
           label: 'Enviar por WhatsApp',
-          overflow: true,
           run: (r) => this.enviarLembreteWhatsApp(r)
         },
         {
           id: 'reenviar',
           icon: 'forward_to_inbox',
           label: 'Reenviar cobrança por e-mail',
-          overflow: true,
           disabled: (r) => this.bloquearReenviar(r),
           run: (r) => this.enviarLembreteEmail(r)
         },
-        { id: 'acordo', icon: 'handshake', label: 'Registrar acordo', overflow: true, run: (r) => this.abrirAcordo(r) },
+        { id: 'acordo', icon: 'handshake', label: 'Registrar acordo', run: (r) => this.abrirAcordo(r) },
         {
           id: 'vencimento',
           icon: 'edit_calendar',
           label: 'Editar vencimento',
-          overflow: true,
           run: (r) => this.editarVencimento(r)
         },
         {
           id: 'acrescimo',
           icon: 'add_circle',
           label: 'Aplicar acréscimo',
-          overflow: true,
           run: (r) => this.aplicarAcrescimo(r)
         },
-        { id: 'desconto', icon: 'percent', label: 'Aplicar desconto', overflow: true, run: (r) => this.aplicarDesconto(r) },
+        { id: 'desconto', icon: 'percent', label: 'Aplicar desconto', run: (r) => this.aplicarDesconto(r) },
         {
           id: 'historico',
           icon: 'history',
           label: 'Ver histórico de cobranças',
-          overflow: true,
           run: (r) => this.verHistorico(r)
         },
         {
@@ -290,7 +284,6 @@ export class FaturamentoInadimplenciaComponent implements OnInit {
           icon: 'block',
           label: 'Marcar como sem retorno',
           variant: 'danger',
-          overflow: true,
           run: (r) => this.marcarSemRetorno(r)
         }
       ]

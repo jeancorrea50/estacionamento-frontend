@@ -1,4 +1,7 @@
-import { CampoDataComponent } from '../../../../shared/ui/campo-data/campo-data.component';
+import {
+  PeriodoDataPickerComponent,
+  type PeriodoDataSelecionado,
+} from '../../../../shared/ui/periodo-data-picker/periodo-data-picker.component';
 import { formatDate } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -35,7 +38,7 @@ import { ChamadoApiService } from '../../services/chamado-api.service';
 import { contatoTexto } from '../../utils/contato.util';
 import { telasDoSistema } from '../../utils/telas-sistema.util';
 import { duracao } from '../../utils/tempo.util';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 /** Primeiro dia do mês até hoje, pela abertura do chamado. */
 export function filtroDoMes(hoje = new Date()): ChamadoRelatorioFiltro {
@@ -60,7 +63,7 @@ export function filtroDoMes(hoje = new Date()): ChamadoRelatorioFiltro {
 @Component({
   selector: 'app-backlog-relatorio-page',
   standalone: true,
-  imports: [CampoBuscaComponent, AgGridAngular, CampoDataComponent, FormsModule, RouterLink],
+  imports: [BARRA_FILTROS, AgGridAngular, PeriodoDataPickerComponent, FormsModule, RouterLink],
   templateUrl: './backlog-relatorio-page.component.html',
   styleUrl: './backlog-relatorio-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -188,9 +191,9 @@ export class BacklogRelatorioPageComponent {
     }
   }
 
-  limpar(): void {
-    this.filtro = filtroDoMes();
-    void this.buscar();
+  onPeriodo(p: PeriodoDataSelecionado): void {
+    this.filtro.dataInicial = p.dataInicial;
+    this.filtro.dataFinal = p.dataFinal;
   }
 
   private abrir(id: number): void {

@@ -38,12 +38,12 @@ import type {
   FechamentoSituacao,
   FechamentoValidacaoAlerta
 } from './faturamento-fechamentos.types';
-import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-faturamento-fechamentos',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatButtonModule,
@@ -200,7 +200,6 @@ export class FaturamentoFechamentosComponent implements OnInit {
           id: 'gerar',
           icon: 'receipt_long',
           label: 'Gerar fatura',
-          display: 'text',
           variant: 'primary',
           disabled: (r) => this.bloquearGeracao(r.situacao) || this.gerandoFaturaId() !== null,
           run: (r) => this.gerarFatura(r)
@@ -209,22 +208,19 @@ export class FaturamentoFechamentosComponent implements OnInit {
           id: 'previsualizar',
           icon: 'visibility',
           label: 'Prévia',
-          display: 'text',
           run: (r) => this.acaoMock('previsualizar', r)
         },
-        { id: 'recalcular', icon: 'calculate', label: 'Recalcular', overflow: true, run: (r) => this.acaoMock('recalcular', r) },
+        { id: 'recalcular', icon: 'calculate', label: 'Recalcular', run: (r) => this.acaoMock('recalcular', r) },
         {
           id: 'movimentacoes',
           icon: 'list_alt',
           label: 'Ver movimentações',
-          overflow: true,
           run: (r) => this.acaoMock('movimentacoes', r)
         },
         {
           id: 'divergencias',
           icon: 'difference',
           label: 'Ver divergências',
-          overflow: true,
           run: (r) => this.acaoMock('divergencias', r)
         },
         {
@@ -232,7 +228,6 @@ export class FaturamentoFechamentosComponent implements OnInit {
           icon: 'block',
           label: 'Cancelar',
           variant: 'danger',
-          overflow: true,
           run: (r) => this.acaoMock('cancelar', r)
         }
       ]

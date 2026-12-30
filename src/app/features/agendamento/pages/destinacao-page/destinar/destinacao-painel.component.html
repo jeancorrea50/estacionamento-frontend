@@ -47,43 +47,45 @@
       </div>
     </header>
 
-    <form class="toolbar list__filters" role="search" (ngSubmit)="buscar()">
-      <app-campo-busca class="input input--search">
+    <app-barra-filtros (aplicar)="buscar()" class="list__filters">
+      <app-campo-busca barraBusca (buscar)="buscar()">
         <input
           type="search"
-          name="busca"
-          placeholder="Transportadora, destinador ou pagador…"
-          aria-label="Buscar por transportadora, destinador ou pagador"
+          placeholder="Buscar transportadora, destinador ou pagador"
           [ngModel]="buscaDigitada()"
           (ngModelChange)="buscaDigitada.set($event)"
+          (keyup.enter)="buscar()"
+          autocomplete="off"
+          aria-label="Termo de busca"
         />
       </app-campo-busca>
-      <select
-        class="input"
-        name="modalidade"
-        aria-label="Filtrar por modalidade"
-        [ngModel]="filtroModalidade()"
-        (ngModelChange)="setFiltroModalidade($event)"
+      <app-filtro
+        rotulo="Modalidade"
+        icone="category"
+        [valor]="filtroModalidade() === 'todas' ? '' : filtroModalidade() === 'ambos' ? 'Ambos' : filtroModalidade() === 'limpeza' ? 'Limpeza' : 'Estacionamento'"
+        (limpar)="setFiltroModalidade('todas')"
       >
-        <option value="todas">Todas modalidades</option>
-        <option value="estacionamento">Estacionamento</option>
-        <option value="limpeza">Limpeza</option>
-        <option value="ambos">Ambos</option>
-      </select>
-      <select
-        class="input"
-        name="status"
-        aria-label="Filtrar por status"
-        [ngModel]="filtroStatus()"
-        (ngModelChange)="setFiltroStatus($event)"
+        <select [ngModel]="filtroModalidade()" (ngModelChange)="setFiltroModalidade($event)" aria-label="Modalidade">
+          <option value="todas">Todas</option>
+          <option value="estacionamento">Estacionamento</option>
+          <option value="limpeza">Limpeza</option>
+          <option value="ambos">Ambos</option>
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Status"
+        icone="task_alt"
+        [valor]="filtroStatus() === 'ativa' ? '' : filtroStatus() === 'todas' ? 'Todos' : filtroStatus() === 'pausada' ? 'Pausadas' : 'Encerradas'"
+        (limpar)="setFiltroStatus('ativa')"
       >
-        <option value="ativa">Ativas</option>
-        <option value="pausada">Pausadas</option>
-        <option value="encerrada">Encerradas</option>
-        <option value="todas">Todos os status</option>
-      </select>
-      <button type="submit" class="btn btn-secondary">Buscar</button>
-    </form>
+        <select [ngModel]="filtroStatus()" (ngModelChange)="setFiltroStatus($event)" aria-label="Status">
+          <option value="ativa">Ativas</option>
+          <option value="pausada">Pausadas</option>
+          <option value="encerrada">Encerradas</option>
+          <option value="todas">Todos</option>
+        </select>
+      </app-filtro>
+    </app-barra-filtros>
 
     @if (erroCarga() && !carregando()) {
       <div class="empty" role="alert">

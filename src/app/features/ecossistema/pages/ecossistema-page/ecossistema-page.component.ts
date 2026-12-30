@@ -56,7 +56,7 @@ import { SessionAccessService } from '../../../../core/services/session-access.s
 import { PermissionCacheService } from '../../../../core/services/permission-cache.service';
 import { ECOSSISTEMA_ROUTE } from '../../ecossistema-rotas';
 import { finalize } from 'rxjs/operators';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 type DragMode = 'none' | 'pan' | 'node';
 
@@ -75,7 +75,7 @@ interface EdgeGeom {
 @Component({
   selector: 'app-ecossistema-page',
   standalone: true,
-  imports: [CampoBuscaComponent, CommonModule, NgTemplateOutlet, FormsModule, RouterLink],
+  imports: [BARRA_FILTROS, CommonModule, NgTemplateOutlet, FormsModule, RouterLink],
   templateUrl: './ecossistema-page.component.html',
   styleUrl: './ecossistema-page.component.scss',
 })

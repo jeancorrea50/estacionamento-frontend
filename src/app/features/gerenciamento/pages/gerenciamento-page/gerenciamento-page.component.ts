@@ -58,12 +58,12 @@ import { ApiError } from '../../../../core/api/models';
 import { UsuarioApiService } from '../../../../core/api/services/usuario-api.service';
 import { CampoFotoComponent } from '../../../../shared/ui/foto/campo-foto.component';
 import { mensagemErroApi } from '../../../../shared/utils/mensagem-erro-api';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-gerenciamento-page',
   standalone: true,
-  imports: [CampoFotoComponent, CampoBuscaComponent, CommonModule, FormsModule, MatDialogModule, AgGridAngular, CabecalhoPaginaComponent],
+  imports: [BARRA_FILTROS, CampoFotoComponent, CommonModule, FormsModule, MatDialogModule, AgGridAngular, CabecalhoPaginaComponent],
   templateUrl: './gerenciamento-page.component.html',
   styleUrls: ['./gerenciamento-page.component.scss']
 })
@@ -321,7 +321,6 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
           id: 'visualizar',
           icon: 'visibility',
           label: 'Visualizar',
-          display: 'text',
           variant: 'primary',
           disabled: () => !this.canVisualizar,
           run: (u) => this.abrirVisualizar(u),
@@ -330,7 +329,6 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           hidden: () => !this.canAlterar,
           disabled: (u) => !this.podeEditarUsuario(u),
           run: (u) => this.abrirEditar(u),
@@ -339,7 +337,6 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
           id: 'reenviar',
           icon: 'forward_to_inbox',
           label: 'Reenviar e-mail de confirmação',
-          overflow: true,
           hidden: () => !this.canAlterar,
           // Só para e-mail ainda não confirmado.
           disabled: (u) => u.emailConfirmed !== false || this.reenviandoId() === u.id,
@@ -350,7 +347,6 @@ export class GerenciamentoPageComponent implements OnInit, OnDestroy {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.canExcluir,
           run: (u) => this.excluir(u),
         },

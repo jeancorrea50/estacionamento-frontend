@@ -19,6 +19,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { FilaLeituras } from '../../features/leitura-placas/fila-leituras';
 import { GravacaoBarraComponent } from '../../features/backlog/components/gravacao-barra.component';
+import { GtsAlturaTabelaDirective } from '../../shared/grid/gts-altura-tabela.directive';
 import { NavService } from './shell/nav.service';
 import { ShellSidebarComponent } from './shell/sidebar/sidebar.component';
 import { ShellTopbarComponent, TopbarContexto, TopbarPatio } from './shell/topbar/topbar.component';
@@ -58,6 +59,7 @@ interface AccessContext {
     RouterOutlet,
     RouterModule,
     A11yModule,
+    GtsAlturaTabelaDirective,
     ShellSidebarComponent,
     ShellTopbarComponent,
     InactivityWarningComponent,

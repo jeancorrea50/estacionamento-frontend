@@ -33,11 +33,13 @@ import {
   PAGAMENTO_RELATORIO_FORMA_OPCOES,
   PAGAMENTO_RELATORIO_STATUS_OPCOES,
 } from './pagamento-relatorio.types';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-pagamento-relatorio',
   standalone: true,
   imports: [
+    BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatSnackBarModule,

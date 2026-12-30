@@ -37,7 +37,7 @@ import {
   injectGtsGridTheme,
 } from '../../../../shared/grid';
 import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
-import { CampoBuscaComponent } from '../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 type MotoristaSearchField = 'geral' | 'cpf';
 
@@ -45,7 +45,7 @@ type MotoristaSearchField = 'geral' | 'cpf';
   selector: 'app-cadastro-motoristas-page',
   standalone: true,
   providers: [MotoristaFotosStore],
-  imports: [CampoBuscaComponent, CampoFotoComponent,
+  imports: [BARRA_FILTROS, CampoFotoComponent,
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
@@ -144,7 +144,6 @@ export class CadastroMotoristasPageComponent implements OnInit {
           id: 'ver',
           icon: 'visibility',
           label: 'Visualizar',
-          display: 'text',
           variant: 'primary',
           run: (r) => this.visualizarCondutor(r),
         },
@@ -152,7 +151,6 @@ export class CadastroMotoristasPageComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           hidden: () => !this.canAlterar,
           run: (r) => this.editarCondutor(r),
         },
@@ -161,7 +159,6 @@ export class CadastroMotoristasPageComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           hidden: () => !this.canExcluir,
           run: (r) => this.excluirCondutor(r),
         },

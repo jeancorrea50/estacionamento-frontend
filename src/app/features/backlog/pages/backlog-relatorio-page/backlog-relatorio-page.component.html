@@ -20,72 +20,97 @@
       </div>
     </header>
 
-    <form class="br__filtros" (ngSubmit)="buscar()">
-      <label>Aberto de <app-campo-data rotulo="Aberto de" name="de" [(ngModel)]="filtro.dataInicial" /></label>
-      <label>até <app-campo-data rotulo="Aberto até" name="ate" [(ngModel)]="filtro.dataFinal" /></label>
-      <label>
-        Situação
-        <select name="status" [(ngModel)]="filtro.status">
+    <app-barra-filtros (aplicar)="buscar()">
+      <app-campo-busca barraBusca (buscar)="buscar()">
+        <input
+          type="search"
+          placeholder="Buscar por número, texto, usuário ou pátio"
+          [(ngModel)]="filtro.texto"
+          (keyup.enter)="buscar()"
+          autocomplete="off"
+          aria-label="Termo de busca"
+        />
+      </app-campo-busca>
+      <app-filtro
+        rotulo="Aberto em"
+        icone="calendar_month"
+        [valor]="filtro.dataInicial | rotuloPeriodo: filtro.dataFinal"
+        (limpar)="filtro.dataInicial = ''; filtro.dataFinal = ''"
+      >
+        <app-periodo-data-picker
+          emptyLabel="Qualquer data"
+          ariaLabel="Selecionar aberto em"
+          [dataInicial]="filtro.dataInicial"
+          [dataFinal]="filtro.dataFinal"
+          (periodoChange)="onPeriodo($event)"
+        />
+      </app-filtro>
+      <app-filtro
+        rotulo="Situação"
+        icone="task_alt"
+        [valor]="filtro.status | rotuloOpcao: situacoes"
+        (limpar)="filtro.status = null"
+      >
+        <select [(ngModel)]="filtro.status" aria-label="Situação">
           <option [ngValue]="null">Todas</option>
-          @for (s of situacoes; track s.valor) {
-            <option [ngValue]="s.valor">{{ s.rotulo }}</option>
+          @for (o of situacoes; track o.valor) {
+            <option [ngValue]="o.valor">{{ o.rotulo }}</option>
           }
         </select>
-      </label>
-      <label>
-        Tipo
-        <select name="tipo" [(ngModel)]="filtro.tipo">
+      </app-filtro>
+      <app-filtro
+        rotulo="Tipo"
+        icone="sell"
+        [valor]="filtro.tipo | rotuloOpcao: tipos"
+        (limpar)="filtro.tipo = null"
+      >
+        <select [(ngModel)]="filtro.tipo" aria-label="Tipo">
           <option [ngValue]="null">Todos</option>
-          @for (t of tipos; track t.valor) {
-            <option [ngValue]="t.valor">{{ t.rotulo }}</option>
+          @for (o of tipos; track o.valor) {
+            <option [ngValue]="o.valor">{{ o.rotulo }}</option>
           }
         </select>
-      </label>
-      <label>
-        Prioridade
-        <select name="prioridade" [(ngModel)]="filtro.prioridade">
+      </app-filtro>
+      <app-filtro
+        rotulo="Ambiente"
+        icone="dns"
+        [valor]="filtro.ambiente | rotuloOpcao: ambientes"
+        (limpar)="filtro.ambiente = null"
+      >
+        <select [(ngModel)]="filtro.ambiente" aria-label="Ambiente">
+          <option [ngValue]="null">Todos</option>
+          @for (o of ambientes; track o.valor) {
+            <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Prioridade"
+        icone="flag"
+        [valor]="filtro.prioridade | rotuloOpcao: prioridades"
+        (limpar)="filtro.prioridade = null"
+      >
+        <select [(ngModel)]="filtro.prioridade" aria-label="Prioridade">
           <option [ngValue]="null">Todas</option>
-          @for (p of prioridades; track p.valor) {
-            <option [ngValue]="p.valor">{{ p.rotulo }}</option>
+          @for (o of prioridades; track o.valor) {
+            <option [ngValue]="o.valor">{{ o.rotulo }}</option>
           }
         </select>
-      </label>
-      <label>
-        Ambiente
-        <select name="ambiente" [(ngModel)]="filtro.ambiente">
-          <option [ngValue]="null">Todos</option>
-          @for (a of ambientes; track a.valor) {
-            <option [ngValue]="a.valor">{{ a.rotulo }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        Tela
-        <select name="tela" [(ngModel)]="filtro.telaRota">
+      </app-filtro>
+      <app-filtro
+        rotulo="Tela"
+        icone="web_asset"
+        [valor]="filtro.telaRota | rotuloOpcao: telas"
+        (limpar)="filtro.telaRota = ''"
+      >
+        <select [(ngModel)]="filtro.telaRota" aria-label="Tela">
           <option value="">Todas</option>
           @for (t of telas; track t.rota) {
             <option [value]="t.rota">{{ t.nome }}</option>
           }
         </select>
-      </label>
-      <label class="br__busca">
-        Busca
-        <app-campo-busca>
-          <input
-            type="search"
-            name="texto"
-            placeholder="Número, texto, usuário ou pátio"
-            [(ngModel)]="filtro.texto"
-          />
-        </app-campo-busca>
-      </label>
-      <button type="submit" class="br__btn br__btn--primario" [disabled]="carregando()">
-        {{ carregando() ? 'Buscando...' : 'Buscar' }}
-      </button>
-      <button type="button" class="br__btn" [disabled]="carregando()" (click)="limpar()">
-        Limpar
-      </button>
-    </form>
+      </app-filtro>
+    </app-barra-filtros>
 
     @if (erro()) {
       <p class="br__estado" role="alert">{{ erro() }}</p>

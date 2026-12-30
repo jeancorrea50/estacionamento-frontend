@@ -45,13 +45,13 @@
   />
   <!-- A rolagem das telas fica aqui (telas usam sticky dentro do main-content). -->
   <main id="conteudo" class="main-content shell__content" tabindex="-1">
-    <div class="content-container" [class.content-container--full-width]="isFullWidthContent()">
+    <div class="content-container" gtsAlturaTabela [class.content-container--full-width]="isFullWidthContent()">
       <router-outlet></router-outlet>
     </div>
   </main>
 </div>
 
-<!-- Celular: atalhos das telas mais usadas + "Menu" -->
+<!-- Celular: atalhos das telas mais usadas + "Meu perfil" (o menu completo abre pelo ☰ do topo) -->
 @if (nav.celular()) {
   <nav class="shell__bottom" aria-label="Atalhos">
     @for (d of nav.destinosMobile(); track d.item.id) {
@@ -65,16 +65,15 @@
         <span>{{ d.item.curto ?? d.item.label }}</span>
       </a>
     }
-    <button
-      type="button"
+    <a
       class="shell__tab"
-      aria-controls="gts-gaveta"
-      [attr.aria-expanded]="nav.gavetaAberta()"
-      (click)="nav.gavetaAberta.set(true)"
+      routerLink="/app/perfil"
+      routerLinkActive="is-active"
+      ariaCurrentWhenActive="page"
     >
-      <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-      <span>Menu</span>
-    </button>
+      <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+      <span>Meu perfil</span>
+    </a>
   </nav>
 }
 

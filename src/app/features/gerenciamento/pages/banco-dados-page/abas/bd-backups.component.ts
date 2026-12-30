@@ -124,7 +124,6 @@ export class BdBackupsComponent {
           id: 'restaurar',
           icon: 'settings_backup_restore',
           label: 'Restaurar',
-          display: 'text',
           variant: 'primary',
           // Regra existente: restauração só aparece quando o backend a habilita (fora da produção).
           hidden: () => !this.painel()?.restauracaoHabilitada,

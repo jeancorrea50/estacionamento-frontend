@@ -103,7 +103,7 @@
             name="camera"
             aria-label="Câmera"
             [ngModel]="campos().cameraId"
-            (ngModelChange)="editar({ cameraId: $event })"
+            (ngModelChange)="escolherCamera($event)"
           >
             <option [ngValue]="null">Todas as câmeras</option>
             @for (c of data.cameras; track c.id) {

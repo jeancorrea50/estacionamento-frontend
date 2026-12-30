@@ -4,25 +4,24 @@
 </div>
 
 @if (itens()) {
-  <div class="mc__filtros">
-    <div role="group" aria-label="Situação" class="mc__abas">
+  <app-barra-filtros class="mc__filtros">
+    <app-campo-busca barraBusca>
+      <input
+        #busca
+        type="search"
+        aria-label="Buscar nos meus chamados"
+        placeholder="Buscar por número ou assunto"
+        (input)="texto.set(busca.value)"
+      />
+    </app-campo-busca>
+    <div barraRapidos role="group" aria-label="Situação" class="mc__abas">
       @for (a of abas(); track a.valor) {
         <button type="button" [attr.aria-pressed]="aba() === a.valor" (click)="aba.set(a.valor)">
           {{ a.rotulo }} <span>{{ a.total }}</span>
         </button>
       }
     </div>
-    <app-campo-busca>
-      <input
-        #busca
-        type="search"
-        name="busca"
-        aria-label="Buscar nos meus chamados"
-        placeholder="Buscar por número ou assunto"
-        (input)="texto.set(busca.value)"
-      />
-    </app-campo-busca>
-  </div>
+  </app-barra-filtros>
   @if (visiveis().length) {
     <app-lista-chamados [itens]="visiveis()" />
   } @else {

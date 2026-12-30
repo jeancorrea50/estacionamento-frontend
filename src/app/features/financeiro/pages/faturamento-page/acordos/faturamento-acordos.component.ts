@@ -45,11 +45,13 @@ import {
   ConfigCobrancaAcordoDialogComponent,
   type ConfigCobrancaAcordoDialogData,
 } from '../config-cobranca/dialogs/config-cobranca-acordo-dialog.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-faturamento-acordos',
   standalone: true,
   imports: [
+    BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatDialogModule,

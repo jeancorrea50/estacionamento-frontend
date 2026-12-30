@@ -33,7 +33,6 @@ import {
 } from '../../../cadastro/utils/placa-br';
 import { TransportadoraLookupFieldComponent } from '../../../movimentos/entrada-saida/components/transportadora-lookup-field/transportadora-lookup-field.component';
 import { ModalBuscaVeiculoComponent } from '../../../movimentos/entrada-saida/components/modal-busca-veiculo/modal-busca-veiculo.component';
-import { PortariaAlertasStore } from '../../../movimentos/services/portaria-alertas.store';
 import { PaginatedSearchItem } from '../../../../shared/models/paginated-search.models';
 import { datetimeLocalInputToApiIso } from '../../../../shared/utils/local-iso-datetime';
 import { AgendamentoPostInput } from '../../models/agendamento.models';
@@ -175,7 +174,6 @@ export class AgendamentoNovoModalComponent {
   private readonly realtime = inject(JanelaDisponibilidadeRealtimeService);
   private readonly veiculoApi = inject(VeiculoService);
   private readonly toast = inject(ToastService);
-  private readonly portariaAlertas = inject(PortariaAlertasStore);
   private readonly cobrancaApi = inject(ConfiguracaoCobrancaService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -1359,16 +1357,6 @@ export class AgendamentoNovoModalComponent {
         const falhas = results.filter((r) => !r.success);
         const quando = `${this.dia()!.split('-').reverse().slice(0, 2).join('/')} às ${normHora(s.horaInicio)}`;
 
-        if (ok.length) {
-          const transportadoraLabel = this.transportadoraFormNome().trim() || '—';
-          for (const item of ok) {
-            this.portariaAlertas.push({
-              id: `agendamento-${item.placa}-${Date.now()}-${Math.random()}`,
-              titulo: 'Agendamento registrado',
-              descricao: `Placa ${formatPlacaDisplay(item.placa) || item.placa} - ${transportadoraLabel}`,
-            });
-          }
-        }
         if (ok.length && !falhas.length) {
           this.toast.success(
             ok.length === 1

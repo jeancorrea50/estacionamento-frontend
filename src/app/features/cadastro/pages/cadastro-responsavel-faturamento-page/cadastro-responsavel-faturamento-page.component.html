@@ -9,38 +9,56 @@
           <h1 id="rfat-dash-title" class="est-dash-hero__title">Responsável de Faturamento</h1>
           <p class="est-dash-hero__subtitle">Consulte e gerencie as empresas responsáveis pelo faturamento.</p>
         </div>
+        @if (canGravar) {
+          <button
+            type="button"
+            class="barra-filtros__botao barra-filtros__botao--principal barra-filtros__novo-celular"
+            aria-label="Novo"
+            title="Novo"
+            (click)="abrirNovo()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          </button>
+        }
       </header>
 
-      <section class="est-dash-filter trn-dash-filter" aria-label="Filtros da listagem">
-        <div class="est-dash-filter__select-wrap">
-          <select class="est-dash-filter__select input-control trn-dash-filter__select" [(ngModel)]="filtroAtivo" aria-label="Status">
-            <option [ngValue]="null">Todos os status</option>
-            <option [ngValue]="true">Ativos</option>
-            <option [ngValue]="false">Inativos</option>
-          </select>
-        </div>
-        <app-campo-busca class="est-dash-filter__search">
+      <app-barra-filtros (aplicar)="onBuscar()">
+        <app-campo-busca barraBusca (buscar)="onBuscar()">
           <input
-            type="text"
-            class="est-dash-filter__search-input"
-            placeholder="Buscar por nome ou CNPJ…"
+            type="search"
+            placeholder="Buscar por nome ou CNPJ"
             [(ngModel)]="termoBusca"
             (keyup.enter)="onBuscar()"
             autocomplete="off"
             aria-label="Termo de busca"
           />
         </app-campo-busca>
-        <button type="button" class="est-dash-btn est-dash-btn--neutral trn-dash-btn-buscar" (click)="onBuscar()">
-          <span class="material-symbols-outlined" aria-hidden="true">search</span>
-          Buscar
-        </button>
+        <app-filtro
+          rotulo="Status"
+          icone="task_alt"
+          [valor]="filtroAtivo === null ? '' : filtroAtivo ? 'Ativos' : 'Inativos'"
+          (limpar)="filtroAtivo = null"
+        >
+          <select [(ngModel)]="filtroAtivo" aria-label="Status">
+            <option [ngValue]="null">Todos</option>
+            <option [ngValue]="true">Ativos</option>
+            <option [ngValue]="false">Inativos</option>
+          </select>
+        </app-filtro>
         @if (canGravar) {
-          <button type="button" class="est-dash-btn est-dash-btn--primary" (click)="abrirNovo()">
+          <button
+            barraPrincipal
+            type="button"
+            class="barra-filtros__botao barra-filtros__botao--principal barra-filtros__so-pc"
+            aria-label="Novo"
+            title="Novo"
+            (click)="abrirNovo()"
+          >
             <span class="material-symbols-outlined" aria-hidden="true">add</span>
-            Novo
+            <span class="barra-filtros__texto">Novo</span>
           </button>
         }
-      </section>
+      </app-barra-filtros>
 
       @if (erroList) {
         <div class="trn-list-banner trn-list-banner--error" role="alert">

@@ -3,7 +3,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 
 import { SignalrDashboardService } from '../../services/signalr-dashboard.service';
-import { PortariaAlertasStore } from '../../../features/movimentos/services/portaria-alertas.store';
 import {
   PATIO_SWITCHER_CONFIG,
   PatioSwitcherData,
@@ -13,14 +12,13 @@ import {
 
 /**
  * Abre a escolha de pátio (Admin/Transportadora) e aplica os efeitos da troca:
- * limpa os alertas da portaria e reconecta o hub com o pátio novo.
+ * reconecta o hub com o pátio novo.
  * Usado pela barra do topo, pela busca Ctrl+K e pelo guard das telas que precisam de pátio.
  */
 @Injectable({ providedIn: 'root' })
 export class PatioSessaoService {
   private readonly dialog = inject(MatDialog);
   private readonly hub = inject(SignalrDashboardService);
-  private readonly alertas = inject(PortariaAlertasStore);
 
   /** Muda a cada troca (ou retirada) de pátio feita pelo diálogo. */
   readonly versao = signal(0);
@@ -41,12 +39,10 @@ export class PatioSessaoService {
     const r = await firstValueFrom(ref.afterClosed());
 
     if (r?.tipo === 'selecionado') {
-      this.alertas.clear();
       // Hub + HTTP passam a usar o JWT do pátio novo (EmpresaId/CodExportacao).
       await this.hub.reconnectForSession().catch(() => undefined);
       this.versao.update((v) => v + 1);
     } else if (r?.tipo === 'sem-patio') {
-      this.alertas.clear();
       this.hub.clearState();
       await this.hub.disconnect().catch(() => undefined);
       this.versao.update((v) => v + 1);

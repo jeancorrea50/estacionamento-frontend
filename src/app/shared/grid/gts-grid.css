@@ -12,9 +12,25 @@
   width: 100%;
 }
 
+/*
+ * Com poucos registros, o cartão da tabela vai até o fim da tela em vez de deixar um vazio embaixo.
+ * `--gts-topo` é o que a tela ocupa acima e abaixo da tabela, medido por GtsAlturaTabelaDirective.
+ */
+@media (min-width: 769px) {
+  .shell__content :is(.trn-list-table-card:not(.ag-list-card), .cvl-table-card, .usuarios-data-card, .historico-card, .rel-results-card, .cfg-data-card) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--gts-topo, 330px));
+  }
+
+  .shell__content :is(.trn-list-table-card:not(.ag-list-card), .cvl-table-card, .usuarios-data-card, .historico-card, .rel-results-card, .cfg-data-card) > :first-child {
+    flex: 1 0 auto;
+  }
+}
+
 /* Grade com paginação no cliente: altura útil fixa, linhas excedentes rolam dentro dela. */
 .gts-grid--fill {
-  height: max(420px, calc(100dvh - 360px));
+  height: max(420px, calc(100dvh - var(--gts-topo, 360px)));
 }
 
 .gts-grid--compact {
@@ -276,6 +292,18 @@
     padding-left: 10px;
     padding-right: 10px;
   }
+}
+
+/* O AG Grid encolhe o conteúdo da célula: sem isto o ⋮ ficava fora do centro da coluna "Ações". */
+.gts-grid .ag-cell[col-id='acoes'] {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.gts-grid .ag-cell[col-id='acoes'] :is(.ag-cell-wrapper, .ag-cell-value) {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
 }
 
 /* Itens do mat-menu de ações (painel em overlay fora do host). */

@@ -148,13 +148,3 @@ export function formatarPeriodoLabel(inicio: Date, fim: Date, granularidade: Mov
   }
   return `${inicio.toLocaleDateString('pt-BR')} – ${fim.toLocaleDateString('pt-BR')}`;
 }
-
-export function contarFiltrosAvancadosAtivos(f: MovimentosFiltrosAvancados): number {
-  let n = 0;
-  if (f.placa.trim()) n++;
-  if (f.motoristaId != null && f.motoristaId > 0) n++;
-  if (f.transportadoraId != null && f.transportadoraId > 0) n++;
-  if (f.periodoAtivo) n++;
-  if (f.excedente !== 'all') n++;
-  return n;
-}

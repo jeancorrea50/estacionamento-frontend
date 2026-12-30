@@ -13,6 +13,7 @@ import {
 } from '../../../../shared/grid';
 import type { AuditoriaEvento } from '../../models/banco-dados-conexao.models';
 import { BancoDadosConexaoService } from '../../services/banco-dados-conexao.service';
+import { BARRA_FILTROS } from '../../../../shared/ui/barra-filtros';
 
 const TAMANHO_PAGINA = 25;
 const ENTIDADE_PADRAO = 'BancoDadosConexao';
@@ -20,7 +21,7 @@ const ENTIDADE_PADRAO = 'BancoDadosConexao';
 @Component({
   selector: 'app-auditoria-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, AgGridAngular],
+  imports: [BARRA_FILTROS, CommonModule, FormsModule, AgGridAngular],
   templateUrl: './auditoria-page.component.html',
   styleUrls: ['./auditoria-page.component.scss'],
 })

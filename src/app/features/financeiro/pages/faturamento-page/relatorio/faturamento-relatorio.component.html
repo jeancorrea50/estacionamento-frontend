@@ -10,185 +10,149 @@
       </div>
     </header>
 
-    <section class="rel-toolbar rel-toolbar--compact" aria-label="Filtros do relatório de faturamento">
-      <div class="rel-filters__primary rel-filters__primary--fat">
-        <label class="rel-field">
-          <span class="rel-field__label">Período (campo)</span>
-          <select class="rel-field__control" [(ngModel)]="periodoCampo">
-            @for (o of periodoCampoOpcoes; track o.value) {
-              <option [ngValue]="o.value">{{ o.label }}</option>
-            }
-          </select>
-        </label>
-
-        <div class="rel-field rel-field--periodo">
-          <span class="rel-field__label">Período</span>
-          <app-periodo-data-picker
-            emptyLabel="Data"
-            ariaLabel="Selecionar período principal"
-            [dataInicial]="dataInicial"
-            [dataFinal]="dataFinal"
-            (periodoChange)="onPeriodoPrincipal($event)"
-          />
-        </div>
-
-        <label class="rel-field">
-          <span class="rel-field__label">Transportadora</span>
-          <select class="rel-field__control" [(ngModel)]="transportadoraId">
-            <option [ngValue]="null">Todas</option>
-            @for (t of transportadoras; track t.id) {
-              <option [ngValue]="t.id">{{ t.label }}</option>
-            }
-          </select>
-        </label>
-
-        <div class="rel-filters__actions">
-          <button type="button" class="btn btn-secondary" (click)="buscar()" [disabled]="loading()">
-            <span class="material-symbols-outlined" aria-hidden="true">search</span>
-            Buscar
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary rel-filters__mais"
-            [class.rel-filters__mais--ativo]="filtrosAvancadosAbertos()"
-            [attr.aria-expanded]="filtrosAvancadosAbertos()"
-            aria-controls="fat-rel-filtros-avancados"
-            (click)="toggleFiltrosAvancados()"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">tune</span>
-            Mais filtros
-            @if (filtrosAvancadosAtivosCount() > 0) {
-              <span class="rel-filters__badge" aria-hidden="true">{{ filtrosAvancadosAtivosCount() }}</span>
-            }
-          </button>
-          <span class="rel-filters__divider" aria-hidden="true"></span>
-          <button type="button" class="btn btn-secondary" (click)="limparFiltros()" [disabled]="loading()">
-            Limpar
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            (click)="imprimirPdf()"
-            [disabled]="loading() || exportando()"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-            PDF
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary"
-            (click)="exportarExcel()"
-            [disabled]="loading() || exportando()"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">table_view</span>
-            Excel
-          </button>
-        </div>
-      </div>
-
-      @if (filtrosAvancadosAbertos()) {
-        <div
-          id="fat-rel-filtros-avancados"
-          class="rel-filters__advanced"
-          role="region"
-          aria-label="Filtros avançados"
-        >
-          <label class="rel-field">
-            <span class="rel-field__label">Status</span>
-            <select class="rel-field__control" [(ngModel)]="status">
-              <option [ngValue]="null">Todos</option>
-              @for (s of statusOpcoes; track s.value) {
-                <option [ngValue]="s.value">{{ s.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="rel-field">
-            <span class="rel-field__label">Modalidade</span>
-            <select class="rel-field__control" [(ngModel)]="modalidadeRecebimento">
-              <option [ngValue]="null">Todas</option>
-              @for (m of modalidadeOpcoes; track m.value) {
-                <option [ngValue]="m.value">{{ m.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="rel-field">
-            <span class="rel-field__label">Tipo</span>
-            <select class="rel-field__control" [(ngModel)]="tipoFatura">
-              <option [ngValue]="null">Todos</option>
-              @for (t of tipoOpcoes; track t.value) {
-                <option [ngValue]="t.value">{{ t.label }}</option>
-              }
-            </select>
-          </label>
-
-          <label class="rel-field">
-            <span class="rel-field__label">Número</span>
-            <input
-              type="text"
-              class="rel-field__control"
-              [(ngModel)]="numero"
-              placeholder="Ex.: FAT-2026"
-            />
-          </label>
-
-          <label class="rel-field rel-field--wide">
-            <span class="rel-field__label">Busca (descrição / transportadora)</span>
-            <input
-              type="text"
-              class="rel-field__control"
-              [(ngModel)]="descricao"
-              placeholder="Texto livre"
-            />
-          </label>
-
-          <div class="rel-field rel-field--periodo">
-            <span class="rel-field__label">Vencimento</span>
-            <app-periodo-data-picker
-              emptyLabel="Vencimento"
-              ariaLabel="Selecionar período de vencimento"
-              [dataInicial]="dataVencimentoInicial"
-              [dataFinal]="dataVencimentoFinal"
-              (periodoChange)="onPeriodoVencimento($event)"
-            />
-          </div>
-
-          <div class="rel-field rel-field--periodo">
-            <span class="rel-field__label">Pagamento</span>
-            <app-periodo-data-picker
-              emptyLabel="Pagamento"
-              ariaLabel="Selecionar período de pagamento"
-              [dataInicial]="dataPagamentoInicial"
-              [dataFinal]="dataPagamentoFinal"
-              (periodoChange)="onPeriodoPagamento($event)"
-            />
-          </div>
-
-          <label class="rel-field">
-            <span class="rel-field__label">Valor mínimo</span>
-            <input
-              type="number"
-              class="rel-field__control"
-              [(ngModel)]="valorMinimo"
-              min="0"
-              step="0.01"
-            />
-          </label>
-
-          <label class="rel-field">
-            <span class="rel-field__label">Valor máximo</span>
-            <input
-              type="number"
-              class="rel-field__control"
-              [(ngModel)]="valorMaximo"
-              min="0"
-              step="0.01"
-            />
-          </label>
-        </div>
-      }
-    </section>
+    <app-barra-filtros (aplicar)="buscar()">
+      <app-campo-busca barraBusca (buscar)="buscar()">
+        <input
+          type="search"
+          placeholder="Buscar por descrição ou transportadora"
+          [(ngModel)]="descricao"
+          (keyup.enter)="buscar()"
+          autocomplete="off"
+          aria-label="Termo de busca"
+        />
+      </app-campo-busca>
+      <app-filtro
+        rotulo="Período por"
+        icone="event_note"
+        [valor]="''"
+      >
+        <select [(ngModel)]="periodoCampo" aria-label="Data usada no período">
+          @for (o of periodoCampoOpcoes; track o.value) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Período"
+        icone="calendar_month"
+        [valor]="dataInicial | rotuloPeriodo: dataFinal"
+        [fixo]="true"
+      >
+        <app-periodo-data-picker
+          emptyLabel="Qualquer data"
+          ariaLabel="Selecionar período"
+          [dataInicial]="dataInicial"
+          [dataFinal]="dataFinal"
+          (periodoChange)="onPeriodoPrincipal($event)"
+        />
+      </app-filtro>
+      <app-filtro
+        rotulo="Transportadora"
+        icone="local_shipping"
+        [valor]="transportadoraId | rotuloOpcao: transportadoras"
+        (limpar)="transportadoraId = null"
+      >
+        <select [(ngModel)]="transportadoraId" aria-label="Transportadora">
+          <option [ngValue]="null">Todas</option>
+          @for (o of transportadoras; track $index) {
+            <option [ngValue]="o.id">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Status"
+        icone="task_alt"
+        [valor]="status | rotuloOpcao: statusOpcoes"
+        (limpar)="status = null"
+      >
+        <select [(ngModel)]="status" aria-label="Status">
+          <option [ngValue]="null">Todos</option>
+          @for (o of statusOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Modalidade"
+        icone="category"
+        [valor]="modalidadeRecebimento | rotuloOpcao: modalidadeOpcoes"
+        (limpar)="modalidadeRecebimento = null"
+      >
+        <select [(ngModel)]="modalidadeRecebimento" aria-label="Modalidade">
+          <option [ngValue]="null">Todas</option>
+          @for (o of modalidadeOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Tipo"
+        icone="sell"
+        [valor]="tipoFatura | rotuloOpcao: tipoOpcoes"
+        (limpar)="tipoFatura = null"
+      >
+        <select [(ngModel)]="tipoFatura" aria-label="Tipo">
+          <option [ngValue]="null">Todos</option>
+          @for (o of tipoOpcoes; track $index) {
+            <option [ngValue]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </app-filtro>
+      <app-filtro
+        rotulo="Número"
+        icone="tag"
+        [valor]="numero"
+        (limpar)="numero = ''"
+      >
+        <input type="text" [(ngModel)]="numero" placeholder="Ex.: FAT-2026" aria-label="Número" />
+      </app-filtro>
+      <app-filtro
+        rotulo="Vencimento"
+        icone="calendar_month"
+        [valor]="dataVencimentoInicial | rotuloPeriodo: dataVencimentoFinal"
+        (limpar)="dataVencimentoInicial = ''; dataVencimentoFinal = ''"
+      >
+        <app-periodo-data-picker
+          emptyLabel="Qualquer data"
+          ariaLabel="Selecionar vencimento"
+          [dataInicial]="dataVencimentoInicial"
+          [dataFinal]="dataVencimentoFinal"
+          (periodoChange)="onPeriodoVencimento($event)"
+        />
+      </app-filtro>
+      <app-filtro
+        rotulo="Pagamento"
+        icone="calendar_month"
+        [valor]="dataPagamentoInicial | rotuloPeriodo: dataPagamentoFinal"
+        (limpar)="dataPagamentoInicial = ''; dataPagamentoFinal = ''"
+      >
+        <app-periodo-data-picker
+          emptyLabel="Qualquer data"
+          ariaLabel="Selecionar pagamento"
+          [dataInicial]="dataPagamentoInicial"
+          [dataFinal]="dataPagamentoFinal"
+          (periodoChange)="onPeriodoPagamento($event)"
+        />
+      </app-filtro>
+      <app-filtro
+        rotulo="Valor mínimo"
+        icone="attach_money"
+        [valor]="valorMinimo === null ? '' : '' + valorMinimo"
+        (limpar)="valorMinimo = null"
+      >
+        <input type="number" [(ngModel)]="valorMinimo" min="0" step="0.01" aria-label="Valor mínimo" />
+      </app-filtro>
+      <app-filtro
+        rotulo="Valor máximo"
+        icone="attach_money"
+        [valor]="valorMaximo === null ? '' : '' + valorMaximo"
+        (limpar)="valorMaximo = null"
+      >
+        <input type="number" [(ngModel)]="valorMaximo" min="0" step="0.01" aria-label="Valor máximo" />
+      </app-filtro>
+      <app-barra-acao rotulo="Exportar PDF" icone="picture_as_pdf" [desabilitada]="loading() || exportando()" (acionar)="imprimirPdf()" />
+      <app-barra-acao rotulo="Exportar Excel" icone="table_view" [desabilitada]="loading() || exportando()" (acionar)="exportarExcel()" />
+    </app-barra-filtros>
 
     @if (loading()) {
       <p class="rel-loading">Carregando relatório…</p>
@@ -198,7 +162,7 @@
       <div class="rel-empty" role="status">
         <span class="material-symbols-outlined" aria-hidden="true">summarize</span>
         <p>
-          Ajuste os filtros e clique em <strong>Buscar</strong> para pré-visualizar. Use
+          Escolha os filtros e toque em <strong>Aplicar</strong>, ou pesquise, para pré-visualizar. Use
           <strong>PDF</strong> ou <strong>Excel</strong> para exportar.
         </p>
       </div>

@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
@@ -36,13 +37,14 @@ describe('PortariaCamerasComponent', () => {
     andamento = new Subject();
   });
 
-  async function criar(cameras: VisionCamera[] | Error) {
+  async function criar(cameras: VisionCamera[] | Error, pc = true) {
     api.listarCameras.mockReturnValue(cameras instanceof Error ? throwError(() => cameras) : of(cameras));
     TestBed.configureTestingModule({
       imports: [PortariaCamerasComponent],
       providers: [
         provideRouter([]),
         { provide: VisionService, useValue: api },
+        { provide: BreakpointObserver, useValue: { observe: () => of({ matches: pc }) } },
         { provide: ToastService, useValue: toast },
         { provide: FilaLeituras, useValue: { iniciar: vi.fn(), andamento } },
         { provide: AuthService, useValue: { isAdmin: () => true } },
@@ -69,12 +71,68 @@ describe('PortariaCamerasComponent', () => {
     const rotulos = [...f.nativeElement.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
     expect(f.nativeElement.querySelector('.ocr-camera__video img').src).toBe(camera.videoUrl);
     expect(rotulos).toEqual([
+      null, // Ver todas
       'Ampliar a câmera Pista 1',
-      'Histórico de fotos da câmera Pista 1',
       'Verificar conexão da câmera Pista 2',
       'Ampliar a câmera Pista 2',
-      'Histórico de fotos da câmera Pista 2',
+      'Câmera anterior',
+      'Próxima câmera',
     ]);
+    expect(texto(f)).toContain('1 de 2 ligada');
+  });
+
+  it('com 3 câmeras ou mais mostra duas por fileira; com uma só, nada de carrossel nem "Ver todas"', async () => {
+    const varias = await criar([1, 2, 3].map((id) => ({ ...camera, id })));
+    expect(varias.nativeElement.querySelector('.ocr__lista--varias')).not.toBeNull();
+    expect(varias.nativeElement.querySelectorAll('.ocr__ponto').length).toBe(3);
+    TestBed.resetTestingModule();
+    const uma = await criar([camera]);
+    expect(uma.nativeElement.querySelector('.ocr__lista--varias, .ocr__passos, .ocr__todas')).toBeNull();
+  });
+
+  it('no PC mostra no máximo 6 câmeras; as demais ficam no "Ver todas", e com ele aberto a última cede a conexão', async () => {
+    const f = await criar([1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ ...camera, id, videoUrl: `http://127.0.0.1/${id}` })));
+    const videos = () => [...f.nativeElement.querySelectorAll('.ocr-camera__video img')].map((i) => i.getAttribute('src'));
+    expect(videos().length).toBe(6);
+    expect(f.nativeElement.querySelectorAll('.ocr__ponto').length).toBe(6);
+    expect(texto(f)).toContain('8 de 8 ligadas');
+    expect(f.nativeElement.querySelector('.ocr__todas').textContent).toContain('(8)');
+
+    const fechou = new Subject<void>();
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => fechou } as never);
+    f.componentInstance.verTodas();
+    f.detectChanges();
+    expect(videos()[4]).toBe('http://127.0.0.1/5');
+    expect(videos()[5]).toMatch(/^data:/);
+    fechou.next();
+    f.detectChanges();
+    expect(videos()[5]).toBe('http://127.0.0.1/6');
+  });
+
+  it('no tablet e no celular o carrossel tem todas', async () => {
+    const f = await criar([1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ ...camera, id })), false);
+    expect(f.nativeElement.querySelectorAll('.ocr-camera').length).toBe(8);
+    expect(f.nativeElement.querySelector('.ocr__todas').textContent).not.toContain('(8)');
+  });
+
+  it('"Ver todas" abre o quadro, sem câmera escolhida', async () => {
+    const f = await criar([camera, { ...camera, id: 2 }]);
+    const abrir = vi.spyOn(TestBed.inject(MatDialog), 'open');
+    f.nativeElement.querySelector('.ocr__todas').click();
+    expect(abrir.mock.calls[0][0]).toBe(CameraAmpliadaDialogComponent);
+    expect((abrir.mock.calls[0][1]!.data as { cameraId: number | null }).cameraId).toBeNull();
+  });
+
+  it('o carrossel marca a câmera visível conforme rola', async () => {
+    const c = (await criar([1, 2, 3].map((id) => ({ ...camera, id })))).componentInstance;
+    const lista = (scrollLeft: number) =>
+      ({ scrollLeft, clientWidth: 300, scrollWidth: 840, children: [{ offsetLeft: 0 }, { offsetLeft: 280 }] }) as unknown as HTMLElement;
+    c.aoRolar(lista(290));
+    expect(c.visivel()).toBe(1);
+    c.aoRolar(lista(540));
+    expect(c.visivel()).toBe(2);
+    c.aoRolar(lista(0));
+    expect(c.visivel()).toBe(0);
   });
 
   it('placa que ficou no aparelho avisa no centro da tela e, ao registrar, busca o resultado', async () => {
@@ -358,14 +416,6 @@ describe('PortariaCamerasComponent', () => {
       chegar(caida);
       expect(toast.show).toHaveBeenCalledOnce();
       expect(toast.show.mock.calls[0]).toEqual([expect.stringContaining('Câmera Pista 1 desconectada.'), 'warning']);
-    });
-
-    it('busca as passagens só quando algo muda', async () => {
-      const { chegar } = await preparar(lida(1, 1));
-      chegar(lida(1, 1));
-      expect(api.listarLeituras).toHaveBeenCalledOnce();
-      chegar(lida(2, 1));
-      expect(api.listarLeituras).toHaveBeenCalledTimes(2);
     });
   });
 });

@@ -1,0 +1,127 @@
+<div class="barra-filtros__linha">
+  <ng-content select="[barraBusca]" />
+
+  @if (filtros().length) {
+    <button
+      #botao
+      type="button"
+      class="barra-filtros__botao"
+      [class.barra-filtros__botao--ativo]="aberto() || quantidade() > 0"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="aberto()"
+      [attr.aria-label]="quantidade() ? 'Filtros, ' + quantidade() + ' ativos' : 'Filtros'"
+      title="Filtros"
+      (click)="abrir()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">tune</span>
+      <span class="barra-filtros__texto">Filtros</span>
+      @if (quantidade()) {
+        <span class="barra-filtros__contador" aria-hidden="true">{{ quantidade() }}</span>
+      }
+    </button>
+  }
+
+  <span class="barra-filtros__espaco"></span>
+
+  @if (acoes().length) {
+    @for (a of acoes(); track a) {
+      <button
+        type="button"
+        class="barra-filtros__botao barra-filtros__botao--acao"
+        [disabled]="a.desabilitada()"
+        [attr.aria-label]="a.rotulo()"
+        [title]="a.rotulo()"
+        (click)="a.acionar.emit()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">{{ a.icone() }}</span>
+      </button>
+    }
+    <button
+      type="button"
+      class="barra-filtros__botao barra-filtros__botao--mais"
+      aria-label="Mais ações"
+      title="Mais ações"
+      [matMenuTriggerFor]="menuAcoes"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">more_vert</span>
+    </button>
+    <mat-menu #menuAcoes="matMenu" xPosition="before">
+      @for (a of acoes(); track a) {
+        <button type="button" mat-menu-item [disabled]="a.desabilitada()" (click)="a.acionar.emit()">
+          <span class="material-symbols-outlined barra-filtros__menu-icone" aria-hidden="true">{{
+            a.icone()
+          }}</span>
+          {{ a.rotulo() }}
+        </button>
+      }
+    </mat-menu>
+  }
+
+  <ng-content select="[barraPrincipal]" />
+</div>
+
+@if (etiquetas().length) {
+  <div class="barra-filtros__etiquetas" role="group" aria-label="Filtros ativos">
+    @for (e of etiquetas(); track e.filtro) {
+      @if (e.fixo) {
+        <span class="barra-filtros__etiqueta barra-filtros__etiqueta--fixa">{{ e.texto }}</span>
+      } @else {
+        <button
+          type="button"
+          class="barra-filtros__etiqueta"
+          [attr.aria-label]="'Remover filtro ' + e.texto"
+          title="Remover filtro"
+          (click)="remover(e.filtro)"
+        >
+          <span class="barra-filtros__etiqueta-texto">{{ e.texto }}</span>
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      }
+    }
+    @if (quantidade() > 1) {
+      <button type="button" class="barra-filtros__limpar" (click)="limparTudo()">Limpar tudo</button>
+    }
+  </div>
+}
+
+<div class="barra-filtros__rapidos">
+  <ng-content select="[barraRapidos]" />
+</div>
+
+@if (aberto()) {
+  <div class="barra-filtros__fundo" (click)="fechar()"></div>
+}
+<div
+  #painel
+  class="barra-filtros__painel"
+  [class.barra-filtros__painel--aberto]="aberto()"
+  [class.barra-filtros__painel--largo]="filtros().length > 2"
+  role="dialog"
+  aria-label="Filtros"
+  tabindex="-1"
+>
+  <header class="barra-filtros__topo">
+    <span>Filtros</span>
+    <button
+      type="button"
+      class="barra-filtros__botao barra-filtros__botao--fechar"
+      aria-label="Fechar filtros"
+      (click)="fechar()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+  </header>
+  <div class="barra-filtros__campos">
+    <ng-content />
+  </div>
+  <footer class="barra-filtros__rodape">
+    <button type="button" class="barra-filtros__botao" (click)="limparTudo()">Limpar</button>
+    <button
+      type="button"
+      class="barra-filtros__botao barra-filtros__botao--principal"
+      (click)="confirmar()"
+    >
+      Aplicar
+    </button>
+  </footer>
+</div>

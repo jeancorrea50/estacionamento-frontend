@@ -41,12 +41,12 @@ import {
   type ConfigCobrancaFormDialogResult
 } from './dialogs/config-cobranca-form-dialog.component';
 import { ConfigCobrancaViewRuleDialogComponent } from './dialogs/config-cobranca-view-rule-dialog.component';
-import { CampoBuscaComponent } from '../../../../../shared/ui/campo-busca/campo-busca.component';
+import { BARRA_FILTROS } from '../../../../../shared/ui/barra-filtros';
 
 @Component({
   selector: 'app-faturamento-config-cobranca',
   standalone: true,
-  imports: [CampoBuscaComponent, 
+  imports: [BARRA_FILTROS,
     CommonModule,
     FormsModule,
     MatButtonModule,
@@ -158,7 +158,6 @@ export class FaturamentoConfigCobrancaComponent implements OnInit {
           id: 'editar',
           icon: 'edit',
           label: 'Editar',
-          display: 'text',
           variant: 'primary',
           run: (r) => this.editarLinha(r)
         },
@@ -166,7 +165,6 @@ export class FaturamentoConfigCobrancaComponent implements OnInit {
           id: 'visualizar',
           icon: 'visibility',
           label: 'Visualizar',
-          display: 'text',
           run: (r) => this.visualizarRegra(r)
         },
         {
@@ -174,11 +172,16 @@ export class FaturamentoConfigCobrancaComponent implements OnInit {
           icon: 'delete',
           label: 'Excluir',
           variant: 'danger',
-          overflow: true,
           run: (r) => this.removerLinha(r)
         }
       ]
     })
+  ];
+
+  readonly camposBusca = [
+    { id: 'geral', label: 'Todos os campos' },
+    { id: 'transportadora', label: 'Transportadora' },
+    { id: 'email', label: 'E-mail financeiro' },
   ];
 
   get searchPlaceholder(): string {

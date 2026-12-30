@@ -190,7 +190,6 @@ export class VagaReservaPanelComponent implements OnInit, OnChanges {
               id: 'inativar',
               icon: 'block',
               label: 'Inativar',
-              display: 'text',
               variant: 'danger',
               disabled: (r) => !r.ativo,
               run: (r) => this.inativar(r.id),

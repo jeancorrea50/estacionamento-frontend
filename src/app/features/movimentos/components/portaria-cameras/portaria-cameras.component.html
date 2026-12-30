@@ -8,9 +8,6 @@
         </a>
       }
     </header>
-    @if (semComunicacao()) {
-      <p class="ocr__alerta" role="status">Sem comunicação com o servidor. Os dados podem estar desatualizados.</p>
-    }
 
     @for (c of cameras(); track c.id) {
       @let st = estado(c);
@@ -18,7 +15,7 @@
       <article class="ocr-camera">
         <div class="ocr-camera__video" [attr.data-camera]="c.id">
           @if (nesteAparelho(c)) {
-            <app-leitor-aparelho [camera]="c" (andamento)="acompanhar($event)" />
+            <app-leitor-aparelho [camera]="c" />
           } @else if (noNavegador(c)) {
             <p>{{ c.agenteOnline ? 'Lendo em outro aparelho.' : 'Nenhum aparelho está lendo por esta câmera.' }}</p>
           } @else if (temVideo(c)) {

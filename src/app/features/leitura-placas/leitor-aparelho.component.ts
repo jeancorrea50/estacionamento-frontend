@@ -6,7 +6,6 @@ import {
   OnInit,
   inject,
   input,
-  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -14,7 +13,7 @@ import {
 import type { VisionCamera } from '../configuracoes/models/vision.models';
 import { VisionService } from '../configuracoes/services/vision.service';
 import { abrirCamera, camerasDoAparelho, mensagemErroCamera, pararCamera } from './aparelho';
-import { FilaLeituras, type AndamentoLeitura } from './fila-leituras';
+import { FilaLeituras } from './fila-leituras';
 import type { PedidoLeitor, RespostaLeitor } from './leitor.models';
 
 const INTERVALO_QUADRO_MS = 250;
@@ -42,9 +41,6 @@ const NOVA_TENTATIVA_MS = 10_000;
           </button>
         }
       </div>
-    }
-    @if (fila.pendentes() > 1) {
-      <span class="leitor__fila">{{ fila.pendentes() }} leituras aguardando envio</span>
     }
   `,
   styles: `
@@ -77,16 +73,6 @@ const NOVA_TENTATIVA_MS = 10_000;
     .leitor__aviso p {
       margin: 0;
     }
-    .leitor__fila {
-      position: absolute;
-      left: 8px;
-      bottom: 8px;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.75rem;
-      background: rgb(0 0 0 / 65%);
-      color: #fff;
-    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -97,9 +83,7 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
   readonly camera = input.required<VisionCamera>();
   readonly mensagem = signal('Abrindo a câmera...');
   readonly falhou = signal(false);
-  /** Cada passo da placa lida aqui, do quadro da câmera até o registro. */
-  readonly andamento = output<AndamentoLeitura>();
-  readonly fila = new FilaLeituras(this.api, (a) => this.andamento.emit(a));
+  private readonly fila = inject(FilaLeituras);
 
   private worker: Worker | null = null;
   private stream: MediaStream | null = null;
@@ -137,7 +121,6 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
     if (this.soltarTrava) this.avisarServidor(false);
     this.worker?.terminate();
     pararCamera(this.stream);
-    this.fila.encerrar();
     this.soltarTrava?.();
     void this.telaLigada?.release();
   }
@@ -255,7 +238,7 @@ export class LeitorAparelhoComponent implements OnInit, OnDestroy {
     ]);
     if (this.encerrado) return;
     if (r.tipo === 'erro') throw new Error(`A leitura parou. (${r.mensagem})`);
-    if (r.tipo === 'quadro') r.passagens.forEach((p) => this.fila.adicionar(c.id, p));
+    if (r.tipo === 'quadro') r.passagens.forEach((p) => this.fila.adicionar(c, p));
   }
 
   private avisarServidor(conectada = !this.falhou() && !this.mensagem()): void {

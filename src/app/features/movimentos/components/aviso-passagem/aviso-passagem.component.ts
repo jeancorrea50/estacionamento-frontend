@@ -5,6 +5,7 @@ import { AvisoPassagemService, type TipoPassagem } from './aviso-passagem.servic
 const TEXTO: Record<TipoPassagem, { titulo: string; icone: string }> = {
   entrada: { titulo: 'Entrada registrada', icone: 'login' },
   saida: { titulo: 'Saída registrada', icone: 'logout' },
+  guardado: { titulo: 'Salvo neste aparelho', icone: 'save' },
   retorno: { titulo: 'Retorno ao pátio registrado', icone: 'keyboard_return' },
 };
 

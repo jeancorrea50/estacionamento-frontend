@@ -1,4 +1,7 @@
 <app-aviso-passagem />
+@if (canVisualizar && isPortariaView()) {
+  <app-faixa-conexao [timeZoneId]="timeZoneId()" />
+}
 <div class="page-container">
   @if (!canVisualizar) {
     <p class="empty-msg">Sem permissão para visualizar Entrada/Saída.</p>
@@ -102,6 +105,13 @@
       </article>
     </section>
 
+        @if (numerosDe(); as hora) {
+          <p class="portaria-numeros" role="status">
+            <span class="material-symbols-outlined" aria-hidden="true">history</span>
+            Números de {{ hora }}, antes da queda da conexão.
+          </p>
+        }
+
         <ng-template #kpiVariacao let-kpi>
           @if (kpi.variacao != null) {
             <p
@@ -159,7 +169,7 @@
                 <span class="material-symbols-outlined">login</span>
               </span>
               <span class="portaria-cta__text">
-                <span class="portaria-cta__title">Registrar entrada manual</span>
+                <span class="portaria-cta__title">Registrar entrada</span>
               </span>
             </button>
             <button
@@ -172,7 +182,7 @@
                 <span class="material-symbols-outlined">logout</span>
               </span>
               <span class="portaria-cta__text">
-                <span class="portaria-cta__title">Registrar saída manual</span>
+                <span class="portaria-cta__title">Registrar saída</span>
               </span>
             </button>
           </div>
@@ -181,6 +191,7 @@
         @if (portariaCameras.cameras().length) {
           <app-ultimas-passagens
             [passagens]="portariaCameras.passagens()"
+            [guardadas]="fila.registros()"
             [timeZoneId]="timeZoneId()"
             (verTodas)="portariaCameras.verRegistros()"
           />

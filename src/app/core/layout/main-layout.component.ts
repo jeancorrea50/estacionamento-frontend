@@ -17,6 +17,7 @@ import { RouterOutlet, Router, RouterModule, NavigationEnd } from '@angular/rout
 import { A11yModule } from '@angular/cdk/a11y';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
+import { FilaLeituras } from '../../features/leitura-placas/fila-leituras';
 import { GravacaoBarraComponent } from '../../features/backlog/components/gravacao-barra.component';
 import { NavService } from './shell/nav.service';
 import { ShellSidebarComponent } from './shell/sidebar/sidebar.component';
@@ -150,6 +151,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
   private dashboardHub = inject(SignalrDashboardService);
   private notificationHub = inject(SignalrNotificationService);
   private readonly patioSessao = inject(PatioSessaoService);
+  private readonly filaLeituras = inject(FilaLeituras);
 
   sidebarCollapsed = false;
   readonly sessionEstacionamento = signal<{
@@ -229,6 +231,8 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     this.updateFullWidthContent(this.router.url);
     this.bootstrapEstacionamentoSessao();
     void this.notificationHub.connect();
+    // Placas que ficaram guardadas neste aparelho seguem para o servidor em qualquer tela.
+    this.filaLeituras.iniciar();
     this.routerSub = this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd)
     ).subscribe((e) => {

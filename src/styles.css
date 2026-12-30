@@ -2882,7 +2882,7 @@ html.theme-light .modal-content .btn--primary {
 /* Campo de busca padrão (app-campo-busca): o mesmo tamanho e cor em todas as telas. O estilo é global
    porque o <input> pertence à tela; os !important vencem os estilos de .input-control e afins. */
 app-campo-busca {
-  display: flex;
+  display: flex !important;
   flex: 1 1 220px;
   align-items: center;
   gap: 8px !important;

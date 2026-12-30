@@ -451,14 +451,6 @@ export class AgendamentosPageComponent implements OnInit, OnDestroy {
   );
   readonly listaColumnDefs: ColDef<AgendamentoSearchItem>[] = [
     {
-      headerName: 'ID',
-      field: 'id',
-      width: 90,
-      minWidth: 80,
-      cellClass: 'gts-grid__num',
-      headerClass: 'gts-grid__th-right',
-    },
-    {
       headerName: 'Placa',
       cellRenderer: gtsPlacaRenderer,
       field: 'placaVeiculo',

@@ -95,7 +95,6 @@ export class CadastroMotoristasPageComponent implements OnInit {
     emptyMessage: 'Nenhum motorista encontrado.',
   }, { getRowId: (p) => String(p.data.id) });
   readonly columnDefs: ColDef<MotoristaListItemDTO>[] = [
-    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Nome',
       field: 'nomeCompleto',

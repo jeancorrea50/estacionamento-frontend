@@ -220,7 +220,6 @@ export class CadastroTransportadoraPageComponent implements OnInit {
     { getRowId: (p) => String(p.data.id) },
   );
   readonly transportadoraColumnDefs: ColDef<TransportadoraListItemDTO>[] = [
-    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Razão social',
       colId: 'razaoSocial',

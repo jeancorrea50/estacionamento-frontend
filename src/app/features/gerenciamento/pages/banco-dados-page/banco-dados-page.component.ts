@@ -357,14 +357,6 @@ export class BancoDadosPageComponent implements OnInit, OnDestroy {
 
   readonly estacsColumnDefs: ColDef<BancoDadosConexaoEstacionamento>[] = [
     {
-      headerName: 'Id',
-      field: 'estacionamentoId',
-      width: 80,
-      minWidth: 72,
-      cellClass: ['gts-grid__num', 'gts-grid__key'],
-      headerClass: 'gts-grid__th-right',
-    },
-    {
       headerName: 'Descrição',
       colId: 'descricao',
       flex: 1.4,

@@ -60,7 +60,6 @@ export class CadastroResponsavelFaturamentoPageComponent implements OnInit {
     emptyMessage: 'Nenhum responsável encontrado.',
   }, { getRowId: (p) => String(p.data.id) });
   readonly columnDefs: ColDef<ResponsavelFaturamentoListItemDTO>[] = [
-    { headerName: 'ID', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' },
     {
       headerName: 'Razão social',
       colId: 'razaoSocial',

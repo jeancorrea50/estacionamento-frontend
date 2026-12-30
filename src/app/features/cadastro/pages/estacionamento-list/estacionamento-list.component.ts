@@ -99,7 +99,6 @@ export class EstacionamentoListComponent implements OnDestroy {
     suppressMultiSort: true,
   });
   readonly columnDefs: ColDef<EstacionamentoListItemDTO>[] = [
-    this.colOrdenavelApi({ headerName: 'Id', colId: 'id', field: 'id', width: 90, minWidth: 80, cellClass: 'gts-grid__num', headerClass: 'gts-grid__th-right' }),
     this.colOrdenavelApi({ headerName: 'Nome fantasia', colId: 'descricao', field: 'descricao', flex: 1.5, minWidth: 180, valueFormatter: (p) => gtsDash(p.value), tooltipField: 'descricao' }),
     this.colOrdenavelApi({
       headerName: 'Nome / Razão social',

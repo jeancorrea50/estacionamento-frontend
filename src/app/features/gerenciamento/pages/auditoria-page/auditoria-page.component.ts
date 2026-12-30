@@ -55,15 +55,6 @@ export class AuditoriaPageComponent implements OnInit {
       tooltipField: 'entidade',
     },
     {
-      headerName: 'Id',
-      field: 'entidadeId',
-      width: 90,
-      minWidth: 80,
-      cellClass: 'gts-grid__num',
-      headerClass: 'gts-grid__th-right',
-      valueFormatter: (p) => gtsDash(p.value || ''),
-    },
-    {
       headerName: 'Ação',
       field: 'acao',
       width: 130,
